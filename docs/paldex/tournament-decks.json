@@ -1500,6 +1500,177 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Masters League 26/27 - Malpensa, Italy",
+      "date": "2026-12-01",
+      "date_kind": "published",
+      "published": "2026-12-01",
+      "source_url": "https://en.palworld-official-cardgame.com/deckrecipe/ml26-27_malpensa",
+      "decks": [
+        {
+          "placement": "Champion",
+          "player": "Cornfl4kes",
+          "deck_code": "15LE1",
+          "source_id": 68,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=68",
+          "cards": [
+            {"number": "EBP01-026", "count": 4, "zone": "pal"},
+            {"number": "ETD01-012", "count": 4, "zone": "pal"},
+            {"number": "ESS01-005", "count": 4, "zone": "pal"},
+            {"number": "EBP01-025", "count": 4, "zone": "pal"},
+            {"number": "EBP02-085", "count": 4, "zone": "pal"},
+            {"number": "EBP01-028", "count": 4, "zone": "pal"},
+            {"number": "EBP02-036", "count": 4, "zone": "pal"},
+            {"number": "EBP01-098", "count": 4, "zone": "pal"},
+            {"number": "EBP01-032", "count": 4, "zone": "pal"},
+            {"number": "EBP02-033", "count": 4, "zone": "pal"},
+            {"number": "ETD02-023", "count": 4, "zone": "pal"},
+            {"number": "ETD02-021", "count": 2, "zone": "event"},
+            {"number": "EBP01-095", "count": 4, "zone": "event"}
+          ]
+        },
+        {
+          "placement": "2nd",
+          "player": "supercattiva",
+          "deck_code": "ZKKX",
+          "source_id": 69,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=69",
+          "cards": [
+            {"number": "EBP01-026", "count": 4, "zone": "pal"},
+            {"number": "EBP01-038", "count": 3, "zone": "pal"},
+            {"number": "ESS01-002", "count": 1, "zone": "pal"},
+            {"number": "ESS01-002OSR", "count": 1, "zone": "pal"},
+            {"number": "ETD01-012", "count": 4, "zone": "pal"},
+            {"number": "ESS01-005", "count": 2, "zone": "pal"},
+            {"number": "ESS01-005OSR", "count": 1, "zone": "pal"},
+            {"number": "EBP01-025", "count": 4, "zone": "pal"},
+            {"number": "ETD01-016", "count": 4, "zone": "pal"},
+            {"number": "EBP01-028", "count": 4, "zone": "pal"},
+            {"number": "EBP02-036", "count": 3, "zone": "pal"},
+            {"number": "EBP01-098", "count": 4, "zone": "pal"},
+            {"number": "EBP02-033", "count": 3, "zone": "pal"},
+            {"number": "EBP02-040", "count": 2, "zone": "structure"},
+            {"number": "EBP02-094OSR", "count": 1, "zone": "event"},
+            {"number": "EBP01-047", "count": 2, "zone": "event"},
+            {"number": "ETD02-021", "count": 3, "zone": "event"},
+            {"number": "EBP01-095", "count": 4, "zone": "event"}
+          ]
+        },
+        {
+          "placement": "3rd",
+          "player": "ElfimesThePalGoat",
+          "deck_code": "4Q84H",
+          "source_id": 70,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=70",
+          "cards": [
+            {"number": "EBP01-005", "count": 3, "zone": "pal"},
+            {"number": "EBP02-003", "count": 2, "zone": "pal"},
+            {"number": "EBP02-003OSR", "count": 2, "zone": "pal"},
+            {"number": "EBP01-038", "count": 4, "zone": "pal"},
+            {"number": "EBP02-099", "count": 2, "zone": "pal"},
+            {"number": "ESS01-005", "count": 4, "zone": "pal"},
+            {"number": "ETD01-004", "count": 4, "zone": "pal"},
+            {"number": "EBP01-006", "count": 3, "zone": "pal"},
+            {"number": "EBP01-006SR", "count": 1, "zone": "pal"},
+            {"number": "EBP02-018", "count": 3, "zone": "gear"},
+            {"number": "EBP02-018SR", "count": 1, "zone": "gear"},
+            {"number": "EBP02-019", "count": 3, "zone": "gear"},
+            {"number": "EBP02-043", "count": 3, "zone": "gear"},
+            {"number": "EBP02-043SR", "count": 1, "zone": "gear"},
+            {"number": "EBP01-019", "count": 4, "zone": "gear"},
+            {"number": "EBP01-023", "count": 3, "zone": "event"},
+            {"number": "EBP01-047", "count": 4, "zone": "event"},
+            {"number": "EBP02-023", "count": 3, "zone": "event"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Masters League 26/27 - Ho Chi Minh City, Vietnam",
+      "date": "2026-12-01",
+      "date_kind": "published",
+      "published": "2026-12-01",
+      "source_url": "https://en.palworld-official-cardgame.com/deckrecipe/ml26-27_hochiminhcity",
+      "decks": [
+        {
+          "placement": "Champion",
+          "player": "LuX",
+          "deck_code": "2C2FB",
+          "source_id": 71,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=71",
+          "cards": [
+            {"number": "EBP01-027", "count": 3, "zone": "pal"},
+            {"number": "ETD02-012", "count": 1, "zone": "pal"},
+            {"number": "EBP01-026", "count": 4, "zone": "pal"},
+            {"number": "EBP01-077", "count": 4, "zone": "pal"},
+            {"number": "EBP01-038", "count": 4, "zone": "pal"},
+            {"number": "ETD01-012", "count": 4, "zone": "pal"},
+            {"number": "ETD02-017", "count": 1, "zone": "pal"},
+            {"number": "EBP01-025", "count": 4, "zone": "pal"},
+            {"number": "ETD01-016", "count": 4, "zone": "pal"},
+            {"number": "EBP01-028", "count": 4, "zone": "pal"},
+            {"number": "ETD01-014", "count": 4, "zone": "pal"},
+            {"number": "EBP01-044", "count": 4, "zone": "gear"},
+            {"number": "ETD01-021", "count": 3, "zone": "gear"},
+            {"number": "ETD02-021", "count": 2, "zone": "event"},
+            {"number": "EBP01-095", "count": 4, "zone": "event"}
+          ]
+        },
+        {
+          "placement": "2nd",
+          "player": "Tora",
+          "deck_code": "6YB9F",
+          "source_id": 72,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=72",
+          "cards": [
+            {"number": "EBP01-027", "count": 3, "zone": "pal"},
+            {"number": "ETD02-012", "count": 1, "zone": "pal"},
+            {"number": "EBP01-026", "count": 4, "zone": "pal"},
+            {"number": "EBP01-077", "count": 2, "zone": "pal"},
+            {"number": "EBP01-038", "count": 4, "zone": "pal"},
+            {"number": "ETD01-012", "count": 4, "zone": "pal"},
+            {"number": "ETD02-017", "count": 2, "zone": "pal"},
+            {"number": "EBP01-025", "count": 4, "zone": "pal"},
+            {"number": "ETD01-016", "count": 4, "zone": "pal"},
+            {"number": "EBP01-028", "count": 3, "zone": "pal"},
+            {"number": "EBP01-028SR", "count": 1, "zone": "pal"},
+            {"number": "EBP01-098", "count": 2, "zone": "pal"},
+            {"number": "ETD01-014", "count": 3, "zone": "pal"},
+            {"number": "ETD01-014TSR", "count": 1, "zone": "pal"},
+            {"number": "EBP01-044", "count": 4, "zone": "gear"},
+            {"number": "ETD01-021", "count": 2, "zone": "gear"},
+            {"number": "ETD02-021", "count": 2, "zone": "event"},
+            {"number": "EBP01-095", "count": 4, "zone": "event"}
+          ]
+        },
+        {
+          "placement": "3rd",
+          "player": "KiryuRyo",
+          "deck_code": "5LTKK",
+          "source_id": 73,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=73",
+          "cards": [
+            {"number": "EBP01-027", "count": 1, "zone": "pal"},
+            {"number": "ETD02-012", "count": 3, "zone": "pal"},
+            {"number": "EBP01-026", "count": 4, "zone": "pal"},
+            {"number": "EBP01-077", "count": 2, "zone": "pal"},
+            {"number": "EBP01-038", "count": 4, "zone": "pal"},
+            {"number": "ETD01-012", "count": 4, "zone": "pal"},
+            {"number": "EBP01-025", "count": 4, "zone": "pal"},
+            {"number": "ETD01-016", "count": 4, "zone": "pal"},
+            {"number": "EBP01-028", "count": 2, "zone": "pal"},
+            {"number": "EBP01-098", "count": 4, "zone": "pal"},
+            {"number": "ETD01-014", "count": 2, "zone": "pal"},
+            {"number": "EBP01-044", "count": 3, "zone": "gear"},
+            {"number": "ETD01-021", "count": 2, "zone": "gear"},
+            {"number": "EBP01-047", "count": 1, "zone": "event"},
+            {"number": "ETD02-021", "count": 3, "zone": "event"},
+            {"number": "EBP01-095", "count": 4, "zone": "event"},
+            {"number": "EBP01-048", "count": 3, "zone": "event"}
+          ]
+        }
+      ]
     }
   ]
 }
