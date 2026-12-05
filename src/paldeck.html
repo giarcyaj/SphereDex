@@ -1329,6 +1329,9 @@
   :root[data-theme="dark"] .sealcard .sbox:not(.preph),
   :root[data-theme="dark"] .sdimg:not(.preph){ background:var(--surface-2); }
   .sealdet h2 { font-family:var(--font-display); font-weight:800; margin:15px 0 8px; font-size:1.4rem; letter-spacing:-.01em; }
+  /* Contents sit under the short type pill. The pill is a fixed 19px band, so a long contents line
+     cannot live inside it. */
+  .sealcontents { margin:0 auto 6px; max-width:36em; font-size:.82rem; line-height:1.45; color:var(--ink-soft); }
   .sdstep { align-self:flex-start; }
   .buylabel { font-size:.68rem; letter-spacing:.11em; text-transform:uppercase; color:var(--ink-faint); font-weight:700; margin-top:6px; }
   .buyrow { display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:5px; scrollbar-width:thin; }
@@ -8368,7 +8371,12 @@ label.acctsetrow { align-items:center; }
     // A feed row replaces this day only when its asOf is a newer absolute instant. The same URL
     // without asOf is not a newer edit. Trial decks stay 18 Dec.
     { id:"box-bp03", set:"Eternal Ascent", name:"Booster Box", sub:"12 packs", box:"", banner:"BOX_BANNER_BP03", code:"BP03", q:"Palworld Eternal Ascent Booster Box", nk:["BP03","Eternal Ascent"], pre:true, date:"Jan 30, 2027", link:"https://en.palworld-official-cardgame.com/news/post-15", srcAt:"2026-11-06T03:13:14Z" },
-    { id:"pack-bp03", set:"Eternal Ascent", name:"Booster Pack", sub:"7 cards", box:"", banner:"BOX_BANNER_BP03", q:"Palworld Eternal Ascent Booster Pack", nk:["BP03","Eternal Ascent"], pre:true, date:"Jan 30, 2027", link:"https://en.palworld-official-cardgame.com/news/post-15", srcAt:"2026-11-06T03:13:14Z" }
+    { id:"pack-bp03", set:"Eternal Ascent", name:"Booster Pack", sub:"7 cards", box:"", banner:"BOX_BANNER_BP03", q:"Palworld Eternal Ascent Booster Pack", nk:["BP03","Eternal Ascent"], pre:true, date:"Jan 30, 2027", link:"https://en.palworld-official-cardgame.com/news/post-15", srcAt:"2026-11-06T03:13:14Z" },
+    // Event exclusive special set, sold only at selected Masters League stops. The street day and
+    // the contents are the labelled facts on the official product page. srcAt is that page's
+    // modified_gmt, already UTC. nk is the full product name so the Legends Awaken card of the
+    // same name cannot move the day. The individual cards are not published, so they are not added.
+    { id:"special-saya", set:"Special Set Saya's Crescent Moon", name:"Event exclusive", sub:"Sold at Masters League events · 7 cards (2 OSR, 5 Soul Cards) · 75 sleeves (92mm x 67mm) · storage box (234mm x 105mm x 80mm) · deck box (98mm x 75mm x 65mm)", box:"BOX_BANNER_SS_SAYA", banner:"BOX_BANNER_SS_SAYA", q:"Palworld Special Set Saya's Crescent Moon", nk:["Special Set Saya's Crescent Moon"], pre:true, date:"Jan 30, 2027", link:"https://en.palworld-official-cardgame.com/products/special-set-sayas-crescent-moon", srcAt:"2026-11-30T03:17:47Z" }
   ];
   // ---- Auto release-date updates from the news feed ----
   // The backend refreshes the official news nightly; the app parses a concrete "Month D, YYYY" out of any
@@ -8593,7 +8601,7 @@ label.acctsetrow { align-items:center; }
   var SEALED_IMAGES_URL = "https://spheredex.app/sealed/images.json";
   var SEALED_IMAGES_LS = "palvault-sealed-images";
   var SEALED_IMAGES_TTL = 30*24*60*60*1000;
-  var SEALED_IMAGES_FALLBACK = {"updated_at":"2026-10-09T10:45:00Z","products":[{"id":"box-bp02","edition":"en","box":"https://spheredex.app/sealed/img/BOX_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"box-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true},{"id":"box-ebp01-2e","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_EBP01_2E.webp","source_url":"https://x.com/PalworldOCG_EN/status/2095723842740314301","official":true},{"id":"pack-bp02","edition":"en","box":"https://spheredex.app/sealed/img/PACK_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"pack-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true},{"id":"ss-vol1","edition":"en","box":"https://spheredex.app/sealed/img/BOX_SS01.webp","source_url":"https://en.palworld-official-cardgame.com/news/post-13","official":true,"replace":true},{"id":"td-ea-bp","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp","source_url":"https://en.palworld-official-cardgame.com/products/td04","official":true}]};
+  var SEALED_IMAGES_FALLBACK = {"updated_at":"2026-12-02T17:07:00Z","products":[{"id":"box-bp02","edition":"en","box":"https://spheredex.app/sealed/img/BOX_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"box-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true},{"id":"box-ebp01-2e","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_EBP01_2E.webp","source_url":"https://x.com/PalworldOCG_EN/status/2095723842740314301","official":true},{"id":"pack-bp02","edition":"en","box":"https://spheredex.app/sealed/img/PACK_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"pack-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true},{"id":"special-saya","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp","source_url":"https://en.palworld-official-cardgame.com/products/special-set-sayas-crescent-moon","official":true},{"id":"ss-vol1","edition":"en","box":"https://spheredex.app/sealed/img/BOX_SS01.webp","source_url":"https://en.palworld-official-cardgame.com/news/post-13","official":true,"replace":true},{"id":"td-ea-bp","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp","source_url":"https://en.palworld-official-cardgame.com/products/td04","official":true}]};
   // The feed last applied, kept so products that /api/releases adds later still get their pictures.
   var _sealedImagesFeed = null;
   // Replacement pictures that have actually loaded on this device, by URL.
@@ -9426,7 +9434,8 @@ label.acctsetrow { align-items:center; }
     applyReleased();   // the app may have been open since before midnight on release day
     var keepShops=scrim.classList.contains("open") && stockShopsOpen(p.id);   // a rebuild of this same sheet
     var title=p.set||p.name, typ=(p.set&&p.name)?p.name:"", detail=p.sub||"";
-    var subline=typ?(typ+(detail?" · "+detail:"")):detail;
+    // The type pill is one short band. Contents wrap underneath when the product has both.
+    var pill=typ||detail, contents=(typ&&detail)?detail:"";
     if(p.pre){
       var dbox=(window.CARD_IMG&&window.CARD_IMG[p.box])?window.CARD_IMG[p.box]:"";
       $("mMain").innerHTML=
@@ -9434,7 +9443,8 @@ label.acctsetrow { align-items:center; }
         '<div class="sealdet">'+
           '<div class="sdimg'+(dbox?'':' preph')+'">'+(dbox?'<img src="'+dbox+'" alt="'+esc(title)+'"><span class="prtag prcorner">Preorder</span>':'<span class="prtag">Preorder</span><span class="prname">'+esc(title)+'</span>')+'</div>'+
           '<h2>'+esc(title)+'</h2>'+
-          '<div class="mtags"><span class="eltag" style="background:var(--accent)">'+esc(subline)+'</span><span class="eltag" style="background:var(--r-RR);color:#241300">Preorder</span></div>'+
+          '<div class="mtags"><span class="eltag" style="background:var(--accent)">'+esc(pill)+'</span><span class="eltag" style="background:var(--r-RR);color:#241300">Preorder</span></div>'+
+          (contents?'<p class="sealcontents">'+esc(contents)+'</p>':'')+
           '<div class="predate big">Releases '+esc(sealDate(p)||"soon")+'</div>'+
           '<div id="sdStock" data-pid="'+esc(p.id)+'">'+stockGlanceHtml(p.id, stockPre(p))+'</div>'+
           '<div class="meditor">'+
@@ -9456,7 +9466,8 @@ label.acctsetrow { align-items:center; }
       '<div class="sealdet">'+
         '<div class="sdimg">'+(box?'<img src="'+box+'" alt="'+esc(title)+'">':'')+'</div>'+
         '<h2>'+esc(title)+'</h2>'+
-        '<div class="mtags"><span class="eltag" style="background:var(--accent)">'+esc(subline)+'</span><span class="eltag" style="background:var(--r-R)">'+esc((SEAL_EDITIONS[SEAL_ED]||{}).label||"English")+'</span></div>'+
+        '<div class="mtags"><span class="eltag" style="background:var(--accent)">'+esc(pill)+'</span><span class="eltag" style="background:var(--r-R)">'+esc((SEAL_EDITIONS[SEAL_ED]||{}).label||"English")+'</span></div>'+
+        (contents?'<p class="sealcontents">'+esc(contents)+'</p>':'')+
         (sealDate(p)?'<div class="predate" style="margin:2px 0 10px">Released '+esc(sealDate(p))+'</div>':'')+
         (function(){ var willLoad=apiBase() && (!pr.pAt || (Date.now()-pr.pAt)>18*3600*1000);
         return '<div class="bubrow glance sealbubs">'+
@@ -14890,7 +14901,7 @@ label.acctsetrow { align-items:center; }
   // Checked before the set map below, because "Dawn of Palpagos 2nd Edition" also names the first set.
   function featNewsBanner(news){
     var text=(String((news&&news.title)||"")+" "+String((news&&news.summary)||"")).toLowerCase();
-    var map=[["2nd edition","BOX_BANNER_EBP01_2E"],["td03","BOX_BANNER_TD03"],["td04","BOX_BANNER_TD04"],
+    var map=[["special set saya","BOX_BANNER_SS_SAYA"],["2nd edition","BOX_BANNER_EBP01_2E"],["td03","BOX_BANNER_TD03"],["td04","BOX_BANNER_TD04"],
              ["legends awaken","BOX_BANNER_BP02"],["bp02","BOX_BANNER_BP02"],["eternal ascent","BOX_BANNER_BP03"],
              ["bp03","BOX_BANNER_BP03"],["card set vol","BOX_BANNER_SS01"],["sleeve","BOX_BANNER_SS01"]];
     var imgs=(typeof window!=="undefined" && window.CARD_IMG) || {};

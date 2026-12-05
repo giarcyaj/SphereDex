@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-10-09T10:45:00Z",
+  "updated_at": "2026-12-02T17:07:00Z",
   "products": [
     {
       "id": "box-bp02",
@@ -34,6 +34,14 @@
       "edition": "en",
       "banner": "https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp",
       "source_url": "https://en.palworld-official-cardgame.com/products/bp03",
+      "official": true
+    },
+    {
+      "id": "special-saya",
+      "edition": "en",
+      "box": "https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp",
+      "banner": "https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp",
+      "source_url": "https://en.palworld-official-cardgame.com/products/special-set-sayas-crescent-moon",
       "official": true
     },
     {
