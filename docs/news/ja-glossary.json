@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-10-14T16:01:39Z",
+  "updated_at": "2026-12-05T10:29:17Z",
   "terms": [
     {"ja": "パルワールド オフィシャルカードゲーム", "en": "Palworld OFFICIAL CARD GAME", "kind": "term"},
     {"ja": "夜になったら本気出す – ンダコアラ", "en": "Depresso – Late Night Hustler", "kind": "card"},
@@ -7,6 +7,7 @@
     {"ja": "ノリノリサーファー – カモノスケ", "en": "Fuack – Manic Wave Ripper", "kind": "card"},
     {"ja": "マグマを統べる者 – ボルカイザー", "en": "Blazamut – Molten Sovereign", "kind": "card"},
     {"ja": "そこにいる！？ – ニャンバット", "en": "Tombat – Out of Nowhere!?", "kind": "card"},
+    {"ja": "アップグレードセット Vol.1", "en": "Upgrade Set Vol.1", "kind": "set"},
     {"ja": "スイスイスイマー – シーペント", "en": "Surfent – Swift Swimmer", "kind": "card"},
     {"ja": "立ちはだかる獄炎 – ゴクエンオ", "en": "Blazehowl – Hellflame Defender", "kind": "card"},
     {"ja": "立ちはだかる黒炎 – シンエンオ", "en": "Blazehowl Noct – Darkflame Defender", "kind": "card"},
