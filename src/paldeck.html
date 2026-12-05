@@ -419,7 +419,9 @@
   .valueguess .tbtn { margin:2px 0; padding:6px 12px; font-size:.76rem; }
   .valueguess .vgbody { padding:4px 7px 8px 0; }
   .valueguess .vghelp { margin:2px 0 10px; }
-  .valueguess .vggrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  /* Bottom aligned, so a rarity whose name wraps to two or three lines in a narrow column still leaves
+     its box in line with the others. Rows of equal length labels look exactly as they always did. */
+  .valueguess .vggrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; align-items:end; }
   .valueguess .vggrid .field { min-width:0; } .valueguess .vggrid label { font-size:.76rem; } .valueguess .vggrid input { width:100%; min-width:0; }
   .valueguess .vgtotal { margin:12px 0 10px; font-size:1rem; color:var(--ink); }
   /* Printable deck list: a plain black on white sheet, the same on screen (for a screenshot) and on paper. */
@@ -1327,6 +1329,9 @@
   :root[data-theme="dark"] .sealcard .sbox:not(.preph),
   :root[data-theme="dark"] .sdimg:not(.preph){ background:var(--surface-2); }
   .sealdet h2 { font-family:var(--font-display); font-weight:800; margin:15px 0 8px; font-size:1.4rem; letter-spacing:-.01em; }
+  /* Contents sit under the short type pill. The pill is a fixed 19px band, so a long contents line
+     cannot live inside it. */
+  .sealcontents { margin:0 auto 6px; max-width:36em; font-size:.82rem; line-height:1.45; color:var(--ink-soft); }
   .sdstep { align-self:flex-start; }
   .buylabel { font-size:.68rem; letter-spacing:.11em; text-transform:uppercase; color:var(--ink-faint); font-weight:700; margin-top:6px; }
   .buyrow { display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:5px; scrollbar-width:thin; }
@@ -2078,14 +2083,14 @@ label.acctsetrow { align-items:center; }
 
   /* rarity key */
   .keygrid { display:flex; flex-direction:column; gap:8px; max-width:680px; }
-  .keyrow { width:100%; text-align:left; font:inherit; color:inherit; cursor:pointer; display:grid; grid-template-columns:auto 1fr auto; gap:3px 12px; align-items:center; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; padding:11px 14px; transition:border-color .14s, transform .14s, background .14s; }
+  .keyrow { width:100%; text-align:left; font:inherit; color:inherit; cursor:pointer; display:grid; grid-template-columns:auto 1fr auto; gap:3px 10px; align-items:center; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; padding:11px 14px; transition:border-color .14s, transform .14s, background .14s; }
   .keyrow:hover { border-color:var(--accent); transform:translateX(2px); background:color-mix(in srgb,var(--accent) 6%,var(--surface)); }
   .keyrow:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .kgo { color:var(--ink-faint); font-weight:700; margin-left:7px; opacity:0; transition:opacity .14s; }
   .keyrow:hover .kgo { opacity:1; color:var(--accent-ink); }
   .keygem { width:16px; height:16px; border-radius:4px; transform:rotate(45deg); flex:none; box-shadow:0 0 0 1.5px rgba(0,0,0,.18) inset; }
   .keyrow .kn { font-size:.9rem; } .keyrow .kn b { font-family:var(--font-mono); }
-  .ktag { font-size:.56rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent-ink); background:color-mix(in srgb,var(--accent) 14%,transparent); padding:1px 6px; border-radius:20px; margin-left:5px; }
+  .ktag { font-size:.56rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent-ink); background:color-mix(in srgb,var(--accent) 14%,transparent); padding:1px 6px; border-radius:20px; margin-right:7px; }
   .ktag.var { color:var(--el-Dark); background:color-mix(in srgb,var(--el-Dark) 18%,transparent); }
   .keyrow .kc { font-family:var(--font-mono); color:var(--ink-faint); font-size:.8rem; }
   .keyrow .kd { grid-column:2 / -1; font-size:.8rem; color:var(--ink-soft); }
@@ -4175,8 +4180,8 @@ label.acctsetrow { align-items:center; }
   var ELEMENTS = ["Neutral","Fire","Water","Electric","Grass","Ice","Ground","Dark","Dragon"];
   var COLORS = ["Red","Blue","Green","Purple","Colorless"];
   var KINDS = ["Pal","Structure","Gear","Event","Soul"];
-  var RARES = ["C","U","R","RR","SR","SP","SSP","OSR","TD","TSR","TSP","PR","SSS"];
-  var RARE_NAME = {C:"Common",U:"Uncommon",R:"Rare",RR:"Double Rare",SR:"Super Rare",SP:"Special",SSP:"Super Special",OSR:"Alt Art (OSR)",TD:"Trial Deck",TSR:"Trial Super Rare",TSP:"Trial Special",PR:"Promo",SSS:"Soul"};
+  var RARES = ["PR","TD","C","U","R","RR","SR","OSR","SP","SSP","TSR","TSP","SSS"];
+  var RARE_NAME = {C:"Common",U:"Uncommon",R:"Rare",RR:"Double Rare",SR:"Super Rare",SP:"Super Parallel",SSP:"Super Special",OSR:"Alt Art (OSR)",TD:"Trial Deck",TSR:"Trial Deck Super Rare",TSP:"Trial Deck Super Parallel",PR:"Promo",SSS:"Soul"};
   var RARE_ORDER = {}; RARES.forEach(function(r,i){ RARE_ORDER[r]=i; });
   var BASE_RARE = {C:1,U:1,R:1,RR:1,TD:1,PR:1};
   var GRADERS = ["PSA","BGS","CGC","SGC","HGA","GMA","ACE","TAG","Other"];
@@ -4297,12 +4302,17 @@ label.acctsetrow { align-items:center; }
   var LS_WARN="Your browser is blocking storage, so changes will not be saved";
   // App version shown at the bottom of the app. Convention: bump +0.1 on every new build/push
   // Keep it in step with iOS MARKETING_VERSION and Android versionName.
-  var APP_VERSION = "2.4.9";
+  var APP_VERSION = "2.4.10";
   // Three short lines per version for the Home "latest update" headliner.
   // A behind install shows the newer version; everyone else sees this build's lines.
   // When a version ships, bump APP_VERSION above and APP_LATEST on the server to that
   // same number, and add the next version's 3 lines here so the *following* update is ready.
   var RELEASE_HIGHLIGHTS = {
+    "2.4.10": [
+      "Binder photos match cards again on Android, and printings follow the official rarity order",
+      "Promo and Trial Deck cards rank below Common, and SP is named Super Parallel",
+      "Trial Deck Super Rare and Trial Deck Super Parallel use their official names"
+    ],
     "2.4.8": [
       "Print your collection, share wants and spares, and track cards out for grading",
       "Closest winning decks, built decks that hold their copies, and a place for each card",
@@ -4394,7 +4404,8 @@ label.acctsetrow { align-items:center; }
     "2.4.5": "img/UPDATE_2_4_5.webp",
     "2.4.6": "img/UPDATE_2_4_6.webp",
     "2.4.7": "img/UPDATE_2_4_7.webp",
-    "2.4.8": "img/UPDATE_2_4_8.webp"
+    "2.4.8": "img/UPDATE_2_4_8.webp",
+    "2.4.10": "img/UPDATE_2_4_10.webp"
   };
   // Where someone whose store build is newer than this one goes to get it. Both wrappers hand http(s)
   // links to the system (Android shouldOverrideUrlLoading / onCreateWindow, iOS decidePolicyFor), so
@@ -7522,11 +7533,16 @@ label.acctsetrow { align-items:center; }
   // printings share that id and are told apart by edition. Other trackers print the number without the "E"
   // (BP01-001, SOUL-001) and the parallel after a separator (BP01-001-OSR) or in a column of its own.
   var IMPORT_PARALLELS={SR:1, OSR:1, SP:1, SSP:1, TSR:1, TSP:1, S:1};
-  // Rarity and variant words that mean the regular printing. SphereDex's own export writes RARE_NAME words.
+  // Rarity and variant words that mean the regular printing.
   var IMPORT_BASE_WORDS={C:1, U:1, R:1, RR:1, TD:1, PR:1, SSS:1, COMMON:1, UNCOMMON:1, RARE:1, "DOUBLE RARE":1, "TRIAL DECK":1,
     PROMO:1, SOUL:1, NORMAL:1, BASE:1, REGULAR:1, STANDARD:1, NONE:1, NO:1, N:1, FALSE:1, "NON FOIL":1, NONFOIL:1, "NON HOLO":1};
-  var IMPORT_PARALLEL_WORDS={"SUPER RARE":"SR", "SPECIAL":"SP", "SUPER SPECIAL":"SSP", "ALT ART":"OSR", "ALTERNATE ART":"OSR",
-    "TRIAL SUPER RARE":"TSR", "TRIAL SPECIAL":"TSP"};
+  // Words that name a parallel. SphereDex's own export writes RARE_NAME words into its Rarity column, so this
+  // keeps every word a past version wrote as well as the current one: drop an old spelling and a file exported
+  // before that rename imports those cards as the wrong printing, or is rejected outright.
+  var IMPORT_PARALLEL_WORDS={"SUPER RARE":"SR", "SUPER PARALLEL":"SP", "SUPER SPECIAL":"SSP", "ALT ART":"OSR", "ALTERNATE ART":"OSR",
+    "TRIAL DECK SUPER RARE":"TSR", "TRIAL DECK SUPER PARALLEL":"TSP",
+    // Older SphereDex exports, before SP/TSR/TSP took their official names. Keep these.
+    "SPECIAL":"SP", "TRIAL SUPER RARE":"TSR", "TRIAL SPECIAL":"TSP"};
   var IMPORT_LANGS={en:"en", eng:"en", english:"en", "英語":"en", "英文":"en",
     jp:"jp", ja:"jp", jpn:"jp", japanese:"jp", "日本語":"jp", "日文":"jp",
     cn:"cn", zh:"cn", chi:"cn", zho:"cn", chs:"cn", chinese:"cn", "简体中文":"cn", "中文":"cn", "简中":"cn"};
@@ -8361,7 +8377,12 @@ label.acctsetrow { align-items:center; }
     // A feed row replaces this day only when its asOf is a newer absolute instant. The same URL
     // without asOf is not a newer edit. Trial decks stay 18 Dec.
     { id:"box-bp03", set:"Eternal Ascent", name:"Booster Box", sub:"12 packs", box:"", banner:"BOX_BANNER_BP03", code:"BP03", q:"Palworld Eternal Ascent Booster Box", nk:["BP03","Eternal Ascent"], pre:true, date:"Jan 30, 2027", link:"https://en.palworld-official-cardgame.com/news/post-15", srcAt:"2026-11-06T03:13:14Z" },
-    { id:"pack-bp03", set:"Eternal Ascent", name:"Booster Pack", sub:"7 cards", box:"", banner:"BOX_BANNER_BP03", q:"Palworld Eternal Ascent Booster Pack", nk:["BP03","Eternal Ascent"], pre:true, date:"Jan 30, 2027", link:"https://en.palworld-official-cardgame.com/news/post-15", srcAt:"2026-11-06T03:13:14Z" }
+    { id:"pack-bp03", set:"Eternal Ascent", name:"Booster Pack", sub:"7 cards", box:"", banner:"BOX_BANNER_BP03", q:"Palworld Eternal Ascent Booster Pack", nk:["BP03","Eternal Ascent"], pre:true, date:"Jan 30, 2027", link:"https://en.palworld-official-cardgame.com/news/post-15", srcAt:"2026-11-06T03:13:14Z" },
+    // Event exclusive special set, sold only at selected Masters League stops. The street day and
+    // the contents are the labelled facts on the official product page. srcAt is that page's
+    // modified_gmt, already UTC. nk is the full product name so the Legends Awaken card of the
+    // same name cannot move the day. The individual cards are not published, so they are not added.
+    { id:"special-saya", set:"Special Set Saya's Crescent Moon", name:"Event exclusive", sub:"Sold at Masters League events · 7 cards (2 OSR, 5 Soul Cards) · 75 sleeves (92mm x 67mm) · storage box (234mm x 105mm x 80mm) · deck box (98mm x 75mm x 65mm)", box:"BOX_BANNER_SS_SAYA", banner:"BOX_BANNER_SS_SAYA", q:"Palworld Special Set Saya's Crescent Moon", nk:["Special Set Saya's Crescent Moon"], pre:true, date:"Jan 30, 2027", link:"https://en.palworld-official-cardgame.com/products/special-set-sayas-crescent-moon", srcAt:"2026-11-30T03:17:47Z" }
   ];
   // ---- Auto release-date updates from the news feed ----
   // The backend refreshes the official news nightly; the app parses a concrete "Month D, YYYY" out of any
@@ -8586,7 +8607,7 @@ label.acctsetrow { align-items:center; }
   var SEALED_IMAGES_URL = "https://spheredex.app/sealed/images.json";
   var SEALED_IMAGES_LS = "palvault-sealed-images";
   var SEALED_IMAGES_TTL = 30*24*60*60*1000;
-  var SEALED_IMAGES_FALLBACK = {"updated_at":"2026-10-09T10:45:00Z","products":[{"id":"box-bp02","edition":"en","box":"https://spheredex.app/sealed/img/BOX_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"box-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true},{"id":"box-ebp01-2e","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_EBP01_2E.webp","source_url":"https://x.com/PalworldOCG_EN/status/2095723842740314301","official":true},{"id":"pack-bp02","edition":"en","box":"https://spheredex.app/sealed/img/PACK_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"pack-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true},{"id":"ss-vol1","edition":"en","box":"https://spheredex.app/sealed/img/BOX_SS01.webp","source_url":"https://en.palworld-official-cardgame.com/news/post-13","official":true,"replace":true},{"id":"td-ea-bp","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp","source_url":"https://en.palworld-official-cardgame.com/products/td04","official":true}]};
+  var SEALED_IMAGES_FALLBACK = {"updated_at":"2026-12-02T17:07:00Z","products":[{"id":"box-bp02","edition":"en","box":"https://spheredex.app/sealed/img/BOX_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"box-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true},{"id":"box-ebp01-2e","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_EBP01_2E.webp","source_url":"https://x.com/PalworldOCG_EN/status/2095723842740314301","official":true},{"id":"pack-bp02","edition":"en","box":"https://spheredex.app/sealed/img/PACK_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"pack-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true},{"id":"special-saya","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp","source_url":"https://en.palworld-official-cardgame.com/products/special-set-sayas-crescent-moon","official":true},{"id":"ss-vol1","edition":"en","box":"https://spheredex.app/sealed/img/BOX_SS01.webp","source_url":"https://en.palworld-official-cardgame.com/news/post-13","official":true,"replace":true},{"id":"td-ea-bp","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp","source_url":"https://en.palworld-official-cardgame.com/products/td04","official":true}]};
   // The feed last applied, kept so products that /api/releases adds later still get their pictures.
   var _sealedImagesFeed = null;
   // Replacement pictures that have actually loaded on this device, by URL.
@@ -9419,7 +9440,8 @@ label.acctsetrow { align-items:center; }
     applyReleased();   // the app may have been open since before midnight on release day
     var keepShops=scrim.classList.contains("open") && stockShopsOpen(p.id);   // a rebuild of this same sheet
     var title=p.set||p.name, typ=(p.set&&p.name)?p.name:"", detail=p.sub||"";
-    var subline=typ?(typ+(detail?" · "+detail:"")):detail;
+    // The type pill is one short band. Contents wrap underneath when the product has both.
+    var pill=typ||detail, contents=(typ&&detail)?detail:"";
     if(p.pre){
       var dbox=(window.CARD_IMG&&window.CARD_IMG[p.box])?window.CARD_IMG[p.box]:"";
       $("mMain").innerHTML=
@@ -9427,7 +9449,8 @@ label.acctsetrow { align-items:center; }
         '<div class="sealdet">'+
           '<div class="sdimg'+(dbox?'':' preph')+'">'+(dbox?'<img src="'+dbox+'" alt="'+esc(title)+'"><span class="prtag prcorner">Preorder</span>':'<span class="prtag">Preorder</span><span class="prname">'+esc(title)+'</span>')+'</div>'+
           '<h2>'+esc(title)+'</h2>'+
-          '<div class="mtags"><span class="eltag" style="background:var(--accent)">'+esc(subline)+'</span><span class="eltag" style="background:var(--r-RR);color:#241300">Preorder</span></div>'+
+          '<div class="mtags"><span class="eltag" style="background:var(--accent)">'+esc(pill)+'</span><span class="eltag" style="background:var(--r-RR);color:#241300">Preorder</span></div>'+
+          (contents?'<p class="sealcontents">'+esc(contents)+'</p>':'')+
           '<div class="predate big">Releases '+esc(sealDate(p)||"soon")+'</div>'+
           '<div id="sdStock" data-pid="'+esc(p.id)+'">'+stockGlanceHtml(p.id, stockPre(p))+'</div>'+
           '<div class="meditor">'+
@@ -9449,7 +9472,8 @@ label.acctsetrow { align-items:center; }
       '<div class="sealdet">'+
         '<div class="sdimg">'+(box?'<img src="'+box+'" alt="'+esc(title)+'">':'')+'</div>'+
         '<h2>'+esc(title)+'</h2>'+
-        '<div class="mtags"><span class="eltag" style="background:var(--accent)">'+esc(subline)+'</span><span class="eltag" style="background:var(--r-R)">'+esc((SEAL_EDITIONS[SEAL_ED]||{}).label||"English")+'</span></div>'+
+        '<div class="mtags"><span class="eltag" style="background:var(--accent)">'+esc(pill)+'</span><span class="eltag" style="background:var(--r-R)">'+esc((SEAL_EDITIONS[SEAL_ED]||{}).label||"English")+'</span></div>'+
+        (contents?'<p class="sealcontents">'+esc(contents)+'</p>':'')+
         (sealDate(p)?'<div class="predate" style="margin:2px 0 10px">Released '+esc(sealDate(p))+'</div>':'')+
         (function(){ var willLoad=apiBase() && (!pr.pAt || (Date.now()-pr.pAt)>18*3600*1000);
         return '<div class="bubrow glance sealbubs">'+
@@ -13878,9 +13902,9 @@ label.acctsetrow { align-items:center; }
   // ---- Rarity key ----
   var RARE_DESC = {
     C:"Base commons.", U:"Base uncommons.", R:"Base rares.", RR:"Top base rarity (holo).",
-    SR:"Foil parallel of a base card.", SP:"Special treatment parallel.", SSP:"Premium alt treatment parallel.",
+    SR:"Foil parallel of a base card.", SP:"Premium treatment parallel.", SSP:"Premium alt treatment parallel.",
     OSR:"Alternate full art chase card.",
-    TD:"Fixed cards inside a Trial Deck.", TSR:"Foil chase from a Trial Deck.", TSP:"Special Trial Deck parallel.",
+    TD:"Fixed cards inside a Trial Deck.", TSR:"Foil chase from a Trial Deck.", TSP:"Premium parallel from a Trial Deck.",
     PR:"Event / campaign promo.", SSS:"Soul token card."
   };
   function renderKey(){
@@ -13891,9 +13915,9 @@ label.acctsetrow { align-items:center; }
     var kr=$("keyRarity"); if(kr){ kr.innerHTML=RARES.filter(function(r){return counts[r]>0;}).map(function(r){
       return '<button class="keyrow" type="button" data-r="'+r+'" title="Show only '+esc(RARE_NAME[r])+' cards">'+
         '<span class="keygem" style="background:var(--r-'+r+')"></span>'+
-        '<div class="kn"><b>'+r+'</b> · '+esc(RARE_NAME[r])+(BASE_RARE[r]?' <span class="ktag">base</span>':' <span class="ktag var">variant</span>')+'</div>'+
+        '<div class="kn"><b>'+r+'</b> · '+esc(RARE_NAME[r])+'</div>'+
         '<div class="kc">'+counts[r]+'<span class="kgo">›</span></div>'+
-        '<div class="kd">'+esc(RARE_DESC[r]||'')+'</div>'+
+        '<div class="kd">'+(BASE_RARE[r]?'<span class="ktag">base</span>':'<span class="ktag var">variant</span>')+esc(RARE_DESC[r]||'')+'</div>'+
       '</button>';
     }).join("");
       Array.prototype.forEach.call(kr.querySelectorAll(".keyrow"), function(b){
@@ -14883,7 +14907,7 @@ label.acctsetrow { align-items:center; }
   // Checked before the set map below, because "Dawn of Palpagos 2nd Edition" also names the first set.
   function featNewsBanner(news){
     var text=(String((news&&news.title)||"")+" "+String((news&&news.summary)||"")).toLowerCase();
-    var map=[["2nd edition","BOX_BANNER_EBP01_2E"],["td03","BOX_BANNER_TD03"],["td04","BOX_BANNER_TD04"],
+    var map=[["special set saya","BOX_BANNER_SS_SAYA"],["2nd edition","BOX_BANNER_EBP01_2E"],["td03","BOX_BANNER_TD03"],["td04","BOX_BANNER_TD04"],
              ["legends awaken","BOX_BANNER_BP02"],["bp02","BOX_BANNER_BP02"],["eternal ascent","BOX_BANNER_BP03"],
              ["bp03","BOX_BANNER_BP03"],["card set vol","BOX_BANNER_SS01"],["sleeve","BOX_BANNER_SS01"]];
     var imgs=(typeof window!=="undefined" && window.CARD_IMG) || {};

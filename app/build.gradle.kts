@@ -1,6 +1,6 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // Push is optional at build time: apply the google-services plugin only when the config file is
@@ -20,8 +20,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // CI sets VERSION_CODE from the build number so each upload is unique; local builds fall back to 15.
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 22
-        versionName = "2.4.9"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 23
+        versionName = "2.4.10"
     }
     signingConfigs {
         create("release") {
@@ -42,12 +42,10 @@ android {
         }
     }
     buildFeatures { compose = true }
-    composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 }
 
 dependencies {
