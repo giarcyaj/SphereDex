@@ -185,6 +185,94 @@ test('Cardz Marketcap is credited where data sources are listed', () => {
   assert.match(home, /PSA population counts, where a card has them/);
 });
 
+async function fetchPrices(body, priorPop) {
+  const store = {};
+  if (priorPop) store['palvault-psapop'] = JSON.stringify(priorPop);
+  const sandbox = {
+    apiBase: () => 'https://api.example.test',
+    ebayReg: () => 'com',
+    api: () => Promise.resolve({ ok: true, body }),
+    toast() {}, priceFetchOk() {}, priceFetchFailed() {}, priceErr: () => 'err',
+    saneSold: (_id, value) => value, stampSoldMark() {},
+    lsGet: (key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null),
+    lsSet: (key, value) => { store[key] = String(value); },
+    localStorage: {
+      setItem(key, value) { store[key] = String(value); },
+      removeItem(key) { delete store[key]; },
+      getItem: (key) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null),
+    },
+    console: { warn() {} },
+    renderFoot() {}, renderPriceSources() {}, render() {}, renderSetBrowse() {},
+    renderFeatured() {}, updateRefreshLabel() {}, paintOpenPsaPop() {},
+    _curPage: 'collection',
+    PRICEBOOK: { 'EBP01-001': 9 }, PRICEMETA: {}, PRICEPREV: {}, PRICESRC: {},
+    PRICEBOOK_SOLD: { 'EBP01-001': 8 }, PRICEMETA_SOLD: {}, PRICESRC_SOLD: {},
+    PRICEASOF: 0, LIVE_ASOF: 0, SOLD_ASOF: 0, LIVE_COV: null, SOLD_COV: null,
+    PSAPOP: {
+      'EBP01-001': pop(4, 9),
+      'EBP01-099': pop(1, 2),
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    ['psaCount', 'psaPopOf', 'psaPopFromBooks', 'fetchServerPrices'].map(appFunction).join('\n'),
+    sandbox
+  );
+  await sandbox.fetchServerPrices(true);
+  return { sandbox, store };
+}
+
+test('an empty price reply keeps the saved population', async () => {
+  const prior = { 'EBP01-001': pop(4, 9), 'EBP01-099': pop(1, 2) };
+  const { sandbox, store } = await fetchPrices({ prices: {}, live: {}, sold: {} }, prior);
+  assert.equal(sandbox.PSAPOP['EBP01-001'].psa10, 4);
+  assert.equal(sandbox.PSAPOP['EBP01-099'].psa10, 1);
+  assert.equal(sandbox.PRICEBOOK['EBP01-001'], 9, 'the price book stays too');
+  assert.equal(store['palvault-psapop'], JSON.stringify(prior), 'an empty reply is not written over the saved counts');
+});
+
+test('a reply with prices replaces population and drops cards the server omits or nulls', async () => {
+  const { sandbox, store } = await fetchPrices({
+    prices: {},
+    live: {
+      'EBP01-001': { market: 10, psa_pop: pop(3, 7) },
+      'EBP01-002': { market: 5, psa_pop: null },
+    },
+    sold: {},
+  });
+  assert.equal(sandbox.PRICEBOOK['EBP01-001'], 10);
+  assert.equal(sandbox.PSAPOP['EBP01-001'].psa10, 3);
+  assert.equal(sandbox.PSAPOP['EBP01-001'].total, 7);
+  assert.equal(sandbox.PSAPOP['EBP01-002'], undefined, 'a null psa_pop is not a figure');
+  assert.equal(sandbox.PSAPOP['EBP01-099'], undefined, 'a card the server stopped sending is dropped');
+  const saved = JSON.parse(store['palvault-psapop']);
+  assert.equal(saved['EBP01-001'].psa10, 3);
+  assert.equal(saved['EBP01-099'], undefined);
+});
+
+test('prices in the blended book are still a real reply', async () => {
+  const { sandbox } = await fetchPrices({
+    prices: { 'EBP01-008': { market: 2, psa_pop: pop(0, 1) } },
+    live: {},
+    sold: {},
+  });
+  assert.equal(sandbox.PRICEBOOK['EBP01-008'], 2);
+  assert.equal(sandbox.PSAPOP['EBP01-008'].total, 1);
+  assert.equal(sandbox.PSAPOP['EBP01-099'], undefined);
+});
+
+test('population without a market price does not replace the saved book', async () => {
+  const { sandbox, store } = await fetchPrices({
+    prices: { 'EBP01-050': { market: null, psa_pop: pop(6, 6) } },
+    live: {},
+    sold: {},
+  });
+  assert.equal(sandbox.PRICEBOOK['EBP01-001'], 9);
+  assert.equal(sandbox.PSAPOP['EBP01-099'].psa10, 1);
+  assert.equal(sandbox.PSAPOP['EBP01-050'], undefined);
+  assert.equal(store['palvault-psapop'], undefined);
+});
+
 test('privacy text does not name Cardz Marketcap', () => {
   // The nightly import is pulled by the server. The app only reads psa_pop off the price payload
   // it already requests, so this source does not change what leaves the device.

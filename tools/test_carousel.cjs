@@ -654,6 +654,22 @@ test('a story with no picture shows the box art of the product it names', () => 
   assert.equal(a.api.slides()[0].art, 'img/BOX_BANNER_BP02.webp');
   // The reprint is checked before the first set it also names.
   assert.equal(a.api.newsBanner(news({ title: 'Dawn of Palpagos 2nd Edition ships late October' })), 'img/BOX_BANNER_EBP01_2E.webp');
+  // A dash or quotes between Special Set and the name still names that set, ahead of sleeves.
+  const sets = app();
+  sets.window.CARD_IMG = {
+    BOX_BANNER_EX01: 'img/BOX_BANNER_EX01.webp',
+    BOX_BANNER_SS_ZOE: 'img/BOX_BANNER_SS_ZOE.webp',
+    BOX_BANNER_SS_SAYA: 'img/BOX_BANNER_SS_SAYA.webp',
+    BOX_BANNER_SS01: 'img/BOX_BANNER_SS01.webp',
+  };
+  const pick = (title, summary) => sets.api.newsBanner(news({ title, summary: summary || '' }));
+  assert.equal(pick('Special Set - Zoe\'s Strategy'), 'img/BOX_BANNER_SS_ZOE.webp');
+  assert.equal(pick('Special Set \u2013 Zoe\'s Strategy', 'Includes 60 sleeves'), 'img/BOX_BANNER_SS_ZOE.webp');
+  assert.equal(pick('Special Set "Zoe\'s Strategy"'), 'img/BOX_BANNER_SS_ZOE.webp');
+  assert.equal(pick('Special Set \u2013 Saya\'s Crescent Moon', '75 sleeves and a storage box'), 'img/BOX_BANNER_SS_SAYA.webp');
+  assert.equal(pick('Special Set "Saya\'s Crescent Moon"'), 'img/BOX_BANNER_SS_SAYA.webp');
+  assert.equal(pick('New sleeves for shop play'), 'img/BOX_BANNER_SS01.webp');
+  assert.equal(pick('Upgrade Set Vol.1 includes sleeves'), 'img/BOX_BANNER_EX01.webp');
   // A story with its own picture keeps it.
   const own = app({ visibleNews: () => [news({ title: 'Legends Awaken', source: 'Official site', image: 'https://example.test/own.jpg' })] });
   own.window.CARD_IMG = { BOX_BANNER_BP02: 'img/BOX_BANNER_BP02.webp' };

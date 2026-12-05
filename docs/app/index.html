@@ -15002,6 +15002,9 @@ label.acctsetrow { align-items:center; }
   // Checked before the set map below, because "Dawn of Palpagos 2nd Edition" also names the first set.
   function featNewsBanner(news){
     var text=(String((news&&news.title)||"")+" "+String((news&&news.summary)||"")).toLowerCase();
+    // Official titles put a dash or quotes between Special Set and the name.
+    // "Special Set – Zoe's Strategy" and Special Set "Saya's Crescent Moon" still name those sets.
+    text=text.replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\-]/g," ").replace(/["'\u2018\u2019\u201c\u201d]/g,"").replace(/\s+/g," ");
     var map=[["upgrade set","BOX_BANNER_EX01"],["special set zoe","BOX_BANNER_SS_ZOE"],["special set saya","BOX_BANNER_SS_SAYA"],["2nd edition","BOX_BANNER_EBP01_2E"],["td03","BOX_BANNER_TD03"],["td04","BOX_BANNER_TD04"],
              ["legends awaken","BOX_BANNER_BP02"],["bp02","BOX_BANNER_BP02"],["eternal ascent","BOX_BANNER_BP03"],
              ["bp03","BOX_BANNER_BP03"],["card set vol","BOX_BANNER_SS01"],["sleeve","BOX_BANNER_SS01"]];
@@ -19179,10 +19182,13 @@ label.acctsetrow { align-items:center; }
       if(soldSpikes) try{ console.warn("dropped "+soldSpikes+" implausible sold price(s)"); }catch(_){}
       if(Object.keys(nextLive).length){ PRICEBOOK=nextLive; PRICEMETA=nextMeta; PRICEPREV=nextPrev; PRICESRC=nextSrc; }
       if(Object.keys(nextSold).length){ PRICEBOOK_SOLD=nextSold; PRICEMETA_SOLD=nextSoldMeta; PRICESRC_SOLD=nextSoldSrc; }
-      // Population is not part of either price book. Replace the whole map so a card the server
-      // no longer sends, or one whose psa_pop is null, disappears and the sheet shows nothing.
-      // A failure here must not fail the price fetch: the counts are optional and most cards have none.
-      try{ PSAPOP=psaPopFromBooks({ sold:soldMap, live:liveMap, prices:base }); }catch(_){}
+      // Population rides on the same reply as the books. An empty reply leaves the saved counts
+      // alone, the way an empty reply leaves the books alone. A reply that actually carried prices
+      // replaces the whole map, so a card the server stopped sending, or one whose psa_pop is null,
+      // disappears. A failure here must not fail the price fetch.
+      var priceReply=Object.keys(nextLive).length||Object.keys(nextSold).length, nextPop=null;
+      try{ nextPop=psaPopFromBooks({ sold:soldMap, live:liveMap, prices:base }); }catch(_){ nextPop=null; }
+      if(priceReply && nextPop) PSAPOP=nextPop;
       // Only overwrite when the server actually reports a time; an empty table (no timestamp) must NOT wipe the
       // value we loaded from localStorage, or the mode-specific "updated Xd ago" label is lost until a full reload.
       if(r.body.liveRefreshedAt){ var _lt=Date.parse(r.body.liveRefreshedAt); if(_lt) LIVE_ASOF=_lt; }   // server's daily live-listings refresh
@@ -19195,7 +19201,7 @@ label.acctsetrow { align-items:center; }
       // of reporting the newest single write as if it covered everything.
       if(r.body.liveCoverage) LIVE_COV=r.body.liveCoverage;
       if(r.body.soldCoverage) SOLD_COV=r.body.soldCoverage;
-      try{ localStorage.setItem("palvault-pricebook", JSON.stringify(PRICEBOOK)); localStorage.setItem("palvault-pricebook-sold", JSON.stringify(PRICEBOOK_SOLD)); localStorage.setItem("palvault-priceprev", JSON.stringify(PRICEPREV)); localStorage.setItem("palvault-pricemeta", JSON.stringify(PRICEMETA)); localStorage.setItem("palvault-pricemeta-sold", JSON.stringify(PRICEMETA_SOLD)); localStorage.setItem("palvault-pricesrc", JSON.stringify(PRICESRC)); localStorage.setItem("palvault-pricesrc-sold", JSON.stringify(PRICESRC_SOLD)); localStorage.setItem("palvault-psapop", JSON.stringify(PSAPOP)); localStorage.setItem("palvault-pricebook-at", String(Date.now())); if(PRICEASOF) localStorage.setItem("palvault-price-asof", String(PRICEASOF)); if(LIVE_ASOF) localStorage.setItem("palvault-live-asof", String(LIVE_ASOF)); if(SOLD_ASOF) localStorage.setItem("palvault-sold-asof", String(SOLD_ASOF)); else localStorage.removeItem("palvault-sold-asof"); }catch(_){}
+      try{ localStorage.setItem("palvault-pricebook", JSON.stringify(PRICEBOOK)); localStorage.setItem("palvault-pricebook-sold", JSON.stringify(PRICEBOOK_SOLD)); localStorage.setItem("palvault-priceprev", JSON.stringify(PRICEPREV)); localStorage.setItem("palvault-pricemeta", JSON.stringify(PRICEMETA)); localStorage.setItem("palvault-pricemeta-sold", JSON.stringify(PRICEMETA_SOLD)); localStorage.setItem("palvault-pricesrc", JSON.stringify(PRICESRC)); localStorage.setItem("palvault-pricesrc-sold", JSON.stringify(PRICESRC_SOLD)); if(priceReply && nextPop) localStorage.setItem("palvault-psapop", JSON.stringify(PSAPOP)); localStorage.setItem("palvault-pricebook-at", String(Date.now())); if(PRICEASOF) localStorage.setItem("palvault-price-asof", String(PRICEASOF)); if(LIVE_ASOF) localStorage.setItem("palvault-live-asof", String(LIVE_ASOF)); if(SOLD_ASOF) localStorage.setItem("palvault-sold-asof", String(SOLD_ASOF)); else localStorage.removeItem("palvault-sold-asof"); }catch(_){}
       // Drop a blue "last sold" mark automatically when the server's weekly sold rotation produced newer
       // data than we've already marked (so the graph gets a fresh sold point about weekly without a manual tap).
       if(SOLD_ASOF){ var lastMark=+lsGet("palvault-sold-mark-asof")||0;
