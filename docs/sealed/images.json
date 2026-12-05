@@ -58,10 +58,9 @@
       "id": "ss-vol1",
       "edition": "en",
       "box": "https://spheredex.app/sealed/img/BOX_SS01.webp",
-      "source_url": "https://en.palworld-official-cardgame.com/products/ss01",
+      "source_url": "https://en.palworld-official-cardgame.com/news/post-13",
       "official": true,
-      "replace": true,
-      "banner": "https://spheredex.app/sealed/img/BOX_BANNER_SS01.webp"
+      "replace": true
     },
     {
       "id": "td-ea-bp",
