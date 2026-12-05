@@ -92,6 +92,9 @@ FIXED_TERMS: list[tuple[str, str, str]] = [
     ("果てなき飛翔", "Eternal Ascent", "set"),
     # ss01, SS01's expansion_name in src/card-text-ja.source.json; the English site's own spelling.
     ("スリーブ＆カードセット Vol.1", "Sleeve & Card Set Vol.1", "set"),
+    # Extra Series Upgrade Set Vol.1, on sale 27 Mar 2027 on both product pages
+    # (en .../products/17 and ja .../products/ex01). The Japanese title is the product name.
+    ("アップグレードセット Vol.1", "Upgrade Set Vol.1", "set"),
     # The game's name as each site's title prints it, then the shorter form posts use.
     ("パルワールド オフィシャルカードゲーム", "Palworld OFFICIAL CARD GAME", "term"),
     ("パルワールドカードゲーム", "Palworld Card Game", "term"),

@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-02T17:07:00Z",
+  "updated_at": "2026-12-05T10:50:00Z",
   "products": [
     {
       "id": "box-bp02",
@@ -13,7 +13,8 @@
       "edition": "en",
       "banner": "https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp",
       "source_url": "https://en.palworld-official-cardgame.com/products/bp03",
-      "official": true
+      "official": true,
+      "box": "https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp"
     },
     {
       "id": "box-ebp01-2e",
@@ -34,7 +35,8 @@
       "edition": "en",
       "banner": "https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp",
       "source_url": "https://en.palworld-official-cardgame.com/products/bp03",
-      "official": true
+      "official": true,
+      "box": "https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp"
     },
     {
       "id": "special-saya",
@@ -45,18 +47,44 @@
       "official": true
     },
     {
+      "id": "special-zoe",
+      "edition": "en",
+      "box": "https://spheredex.app/sealed/img/BOX_BANNER_SS_ZOE.webp",
+      "banner": "https://spheredex.app/sealed/img/BOX_BANNER_SS_ZOE.webp",
+      "source_url": "https://en.palworld-official-cardgame.com/products/special-set-zoes-strategy",
+      "official": true
+    },
+    {
       "id": "ss-vol1",
       "edition": "en",
       "box": "https://spheredex.app/sealed/img/BOX_SS01.webp",
-      "source_url": "https://en.palworld-official-cardgame.com/news/post-13",
+      "source_url": "https://en.palworld-official-cardgame.com/products/ss01",
       "official": true,
-      "replace": true
+      "replace": true,
+      "banner": "https://spheredex.app/sealed/img/BOX_BANNER_SS01.webp"
     },
     {
       "id": "td-ea-bp",
       "edition": "en",
       "banner": "https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp",
       "source_url": "https://en.palworld-official-cardgame.com/products/td04",
+      "official": true,
+      "box": "https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp"
+    },
+    {
+      "id": "td-ea-rg",
+      "edition": "en",
+      "official": true,
+      "source_url": "https://en.palworld-official-cardgame.com/products/td03",
+      "box": "https://spheredex.app/sealed/img/BOX_BANNER_TD03.webp",
+      "banner": "https://spheredex.app/sealed/img/BOX_BANNER_TD03.webp"
+    },
+    {
+      "id": "upgrade-vol1",
+      "edition": "en",
+      "box": "https://spheredex.app/sealed/img/BOX_BANNER_EX01.webp",
+      "banner": "https://spheredex.app/sealed/img/BOX_BANNER_EX01.webp",
+      "source_url": "https://en.palworld-official-cardgame.com/products/17",
       "official": true
     }
   ]
