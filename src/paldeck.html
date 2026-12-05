@@ -1447,7 +1447,7 @@ label.acctsetrow { align-items:center; }
 .srcchain { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0; }
 .srcchip { background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:5px 11px; color:var(--ink); font-weight:600; font-size:.84rem; }
 .srcchip small { font-weight:500; color:var(--ink-soft); }
-.srcchip a, .srcnote a { color:var(--accent-ink); text-decoration:underline; text-underline-offset:2px; }
+.srcchip a, .srcnote a, .psapop a, .popcredit a { color:var(--accent-ink); text-decoration:underline; text-underline-offset:2px; }
 .srcarrow { color:var(--ink-soft); font-size:.95rem; }
 .srcnote { font-size:.82rem; }
   @media (max-width:560px){ .setrow { flex-direction:column; align-items:stretch; gap:12px; } .setrow > .setinfo { width:100%; } .setrow > select, .setrow > input, .setrow > .sortsel { width:100%; }
@@ -2306,6 +2306,11 @@ label.acctsetrow { align-items:center; }
   .sdstock small{ font-weight:500; color:var(--ink-faint); }
   .pxsrc{ margin:14px 0 0; padding-top:12px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); }
   .pxsrc a { color:var(--accent-ink); text-decoration:underline; text-underline-offset:2px; }
+  /* Population, not a price. Sits with the card facts and stays visible when prices are hidden. */
+  .psapop{ margin:10px 0 0; font-size:.82rem; color:var(--ink-soft); line-height:1.45; }
+  .psapop b{ color:var(--ink); font-weight:700; font-variant-numeric:tabular-nums; }
+  .psapop .psapoplab{ font-weight:700; letter-spacing:.04em; text-transform:uppercase; font-size:.68rem; color:var(--ink-faint); margin-right:6px; }
+  .psapop .psapopsrc{ margin-left:8px; color:var(--ink-faint); }
   .askscrim{ position:fixed; inset:0; z-index:210; display:flex; align-items:center; justify-content:center; padding:20px;
     background:rgba(6,8,13,.72); backdrop-filter:blur(4px); }
   .askscrim[hidden]{ display:none; }
@@ -3388,6 +3393,9 @@ label.acctsetrow { align-items:center; }
       </div>
       <div class="setrow priceui">
         <div class="setinfo"><div class="stitle">Where your prices come from</div><div class="sdesc" id="priceSources"></div></div>
+      </div>
+      <div class="setrow">
+        <div class="setinfo"><div class="stitle">PSA population</div><div class="sdesc popcredit" id="psaPopCredit"></div></div>
       </div>
       <div class="setrow priceui">
         <div class="setinfo"><div class="stitle">Listing dates</div><div class="sdesc">How the date on each sold and live listing is shown. <b>Relative</b> is how long ago (e.g. “2d ago”). <b>Exact</b> is the calendar date (e.g. “8 Sep”).</div></div>
@@ -4951,6 +4959,9 @@ label.acctsetrow { align-items:center; }
   // "tcgplayer", "palworld", or "fallback-fx:<market>" for a live price copied from another marketplace),
   // so Settings can say what the numbers on screen are made of.
   var PRICESRC={}, PRICESRC_SOLD={};
+  // PSA population from the same /api/prices card rows (psa_pop). Not a price, so it never enters
+  // PRICEBOOK, the chart, or a card's value. No entry means the card page shows nothing.
+  var PSAPOP={};
   var PRICEASOF=0;    // ms timestamp the SERVER last refreshed the price book (its daily 1am cron), 0 if unknown
   var LIVE_ASOF=0, SOLD_ASOF=0;  // per-mode server refresh times (live = daily, sold = weekly) so the label names the right one
   var PWMOVERS=[];    // Palworld Prices weekly movers [{id,dir,pct,priceUsd}] - cold-start fallback only
@@ -6489,6 +6500,7 @@ label.acctsetrow { align-items:center; }
       (statBoxes.length?'<div class="statline">'+statBoxes.join("")+'</div>':'')+
       rulesBlock(c)+
       kv+
+      psaPopHtml(c.id)+
       tdSheetHtml(c)+
       dateAddedHtml+
       deckUseLine(c)+
@@ -8201,6 +8213,7 @@ label.acctsetrow { align-items:center; }
     var h=priceSourcesHtml();
     var box=$("priceSources"); if(box) box.innerHTML=h;
     var acct=$("acctPriceSources"); if(acct) acct.innerHTML=h;
+    var pop=$("psaPopCredit"); if(pop) pop.innerHTML=psaPopCreditHtml();
   }
   function priceSourcesHtml(){
     var reg=ebayReg(), us=(reg==="com"), site="ebay."+reg, sold=(priceMode()==="sold");
@@ -8228,6 +8241,79 @@ label.acctsetrow { align-items:center; }
         .map(function(k){ return n[k]+' '+(SRC_HTML[k]||SRC_LABEL[k]); }).join(' · ')+'.';
     }
     return h+'</div>';
+  }
+
+  // PSA population rides on the card rows /api/prices already returns. A null or missing psa_pop,
+  // or an object with no counts, is not a figure: the card page renders nothing for it.
+  function psaCount(v){
+    if(typeof v==="number"){
+      if(!isFinite(v) || v<0 || Math.floor(v)!==v) return null;
+      return v;
+    }
+    if(typeof v==="string" && /^\d+$/.test(v.trim())) return parseInt(v.trim(),10);
+    return null;
+  }
+  function psaPopOf(raw){
+    if(!raw || typeof raw!=="object" || Array.isArray(raw)) return null;
+    if(raw.source!=null && raw.source!=="" && raw.source!=="cardzmarketcap") return null;
+    var psa10=psaCount(raw.psa10), total=psaCount(raw.total);
+    if(psa10==null && total==null) return null;
+    return { psa10:psa10, total:total, source:"cardzmarketcap", updated_at:(typeof raw.updated_at==="string" ? raw.updated_at : "") };
+  }
+  function psaPopFromBooks(books){
+    var next={};
+    ["sold","live","prices"].forEach(function(key){
+      var map=books && books[key];
+      if(!map || typeof map!=="object") return;
+      Object.keys(map).forEach(function(id){
+        var row=map[id];
+        var pop=psaPopOf(row && row.psa_pop);
+        if(pop) next[id]=pop;
+      });
+    });
+    return next;
+  }
+  function psaPopStore(raw){
+    var next={};
+    if(!raw || typeof raw!=="object") return next;
+    Object.keys(raw).forEach(function(id){
+      var pop=psaPopOf(raw[id]);
+      if(pop) next[id]=pop;
+    });
+    return next;
+  }
+  function popNum(n){
+    var s=String(n), i, out="";
+    for(i=0;i<s.length;i++){
+      if(i>0 && (s.length-i)%3===0) out+=",";
+      out+=s.charAt(i);
+    }
+    return out;
+  }
+  // Cardz Marketcap's CC BY 4.0 terms ask for a visible credit and a link on the pages the counts are used.
+  function psaPopCreditHtml(){
+    return 'When a card page shows a PSA pop figure, the counts come from <a href="https://cardzmarketcap.com/data" target="_blank" rel="noopener">Cardz Marketcap</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.';
+  }
+  function psaPopHtml(id){
+    var pop=PSAPOP[id];
+    if(!pop) return "";
+    var bits=[];
+    if(pop.psa10!=null) bits.push("<b>"+popNum(pop.psa10)+"</b> PSA 10");
+    if(pop.total!=null) bits.push("<b>"+popNum(pop.total)+"</b> total graded");
+    if(!bits.length) return "";
+    return '<p class="psapop"><span class="psapoplab">PSA pop</span> '+bits.join(' <span aria-hidden="true">·</span> ')+
+      ' <span class="psapopsrc"><a href="https://cardzmarketcap.com/data" target="_blank" rel="noopener">Cardz Marketcap</a> <span aria-hidden="true">·</span> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span></p>';
+  }
+  function paintOpenPsaPop(){
+    if(!_sheetKey || _sheetKey.indexOf("c:")!==0) return;
+    var scr=$("scrim"); if(!scr || !scr.classList.contains("open")) return;
+    var host=$("mMain"); if(!host) return;
+    var html=psaPopHtml(_sheetKey.slice(2));
+    var cur=host.querySelector(".psapop");
+    if(!html){ if(cur && cur.parentNode) cur.parentNode.removeChild(cur); return; }
+    if(cur){ cur.outerHTML=html; return; }
+    var kv=host.querySelector("dl.kv");
+    if(kv) kv.insertAdjacentHTML("afterend", html);
   }
 
   // ---- Per-product metadata: release date + box image + blurb ----
@@ -18913,7 +18999,8 @@ label.acctsetrow { align-items:center; }
           : Array.prototype.map.call(src.options, function(o){ return '<option value="'+esc(o.value)+'"'+(o.value===src.value?' selected':'')+'>'+esc(o.textContent.replace(/^Edition\s*\S\s*/,"").replace(/\s*\(.*\)\s*$/,""))+'</option>'; }).join("");
         return '<label class="acctsetrow"><span class="k">'+esc(r[0])+'</span><select class="sortsel" data-for="'+r[1]+'">'+opts+'</select></label>';
       }).join("")+'</div>'+
-      (SETTINGS.mode==="collector" ? '' : '<div class="stitle" style="margin-top:18px">Where your prices come from</div><div class="sdesc" id="acctPriceSources" style="margin:6px 0 0">'+priceSourcesHtml()+'</div>');
+      (SETTINGS.mode==="collector" ? '' : '<div class="stitle" style="margin-top:18px">Where your prices come from</div><div class="sdesc" id="acctPriceSources" style="margin:6px 0 0">'+priceSourcesHtml()+'</div>')+
+      '<div class="stitle" style="margin-top:18px">PSA population</div><div class="sdesc popcredit" style="margin:6px 0 0">'+psaPopCreditHtml()+'</div>';
     Array.prototype.forEach.call(el.querySelectorAll("select[data-for]"), function(s){ s.onchange=function(){
       var src=$(s.getAttribute("data-for")); if(!src) return;
       if(src.type==="checkbox") src.checked=(s.value==="1"); else src.value=s.value;
@@ -19083,6 +19170,10 @@ label.acctsetrow { align-items:center; }
       if(soldSpikes) try{ console.warn("dropped "+soldSpikes+" implausible sold price(s)"); }catch(_){}
       if(Object.keys(nextLive).length){ PRICEBOOK=nextLive; PRICEMETA=nextMeta; PRICEPREV=nextPrev; PRICESRC=nextSrc; }
       if(Object.keys(nextSold).length){ PRICEBOOK_SOLD=nextSold; PRICEMETA_SOLD=nextSoldMeta; PRICESRC_SOLD=nextSoldSrc; }
+      // Population is not part of either price book. Replace the whole map so a card the server
+      // no longer sends, or one whose psa_pop is null, disappears and the sheet shows nothing.
+      // A failure here must not fail the price fetch: the counts are optional and most cards have none.
+      try{ PSAPOP=psaPopFromBooks({ sold:soldMap, live:liveMap, prices:base }); }catch(_){}
       // Only overwrite when the server actually reports a time; an empty table (no timestamp) must NOT wipe the
       // value we loaded from localStorage, or the mode-specific "updated Xd ago" label is lost until a full reload.
       if(r.body.liveRefreshedAt){ var _lt=Date.parse(r.body.liveRefreshedAt); if(_lt) LIVE_ASOF=_lt; }   // server's daily live-listings refresh
@@ -19095,12 +19186,13 @@ label.acctsetrow { align-items:center; }
       // of reporting the newest single write as if it covered everything.
       if(r.body.liveCoverage) LIVE_COV=r.body.liveCoverage;
       if(r.body.soldCoverage) SOLD_COV=r.body.soldCoverage;
-      try{ localStorage.setItem("palvault-pricebook", JSON.stringify(PRICEBOOK)); localStorage.setItem("palvault-pricebook-sold", JSON.stringify(PRICEBOOK_SOLD)); localStorage.setItem("palvault-priceprev", JSON.stringify(PRICEPREV)); localStorage.setItem("palvault-pricemeta", JSON.stringify(PRICEMETA)); localStorage.setItem("palvault-pricemeta-sold", JSON.stringify(PRICEMETA_SOLD)); localStorage.setItem("palvault-pricesrc", JSON.stringify(PRICESRC)); localStorage.setItem("palvault-pricesrc-sold", JSON.stringify(PRICESRC_SOLD)); localStorage.setItem("palvault-pricebook-at", String(Date.now())); if(PRICEASOF) localStorage.setItem("palvault-price-asof", String(PRICEASOF)); if(LIVE_ASOF) localStorage.setItem("palvault-live-asof", String(LIVE_ASOF)); if(SOLD_ASOF) localStorage.setItem("palvault-sold-asof", String(SOLD_ASOF)); else localStorage.removeItem("palvault-sold-asof"); }catch(_){}
+      try{ localStorage.setItem("palvault-pricebook", JSON.stringify(PRICEBOOK)); localStorage.setItem("palvault-pricebook-sold", JSON.stringify(PRICEBOOK_SOLD)); localStorage.setItem("palvault-priceprev", JSON.stringify(PRICEPREV)); localStorage.setItem("palvault-pricemeta", JSON.stringify(PRICEMETA)); localStorage.setItem("palvault-pricemeta-sold", JSON.stringify(PRICEMETA_SOLD)); localStorage.setItem("palvault-pricesrc", JSON.stringify(PRICESRC)); localStorage.setItem("palvault-pricesrc-sold", JSON.stringify(PRICESRC_SOLD)); localStorage.setItem("palvault-psapop", JSON.stringify(PSAPOP)); localStorage.setItem("palvault-pricebook-at", String(Date.now())); if(PRICEASOF) localStorage.setItem("palvault-price-asof", String(PRICEASOF)); if(LIVE_ASOF) localStorage.setItem("palvault-live-asof", String(LIVE_ASOF)); if(SOLD_ASOF) localStorage.setItem("palvault-sold-asof", String(SOLD_ASOF)); else localStorage.removeItem("palvault-sold-asof"); }catch(_){}
       // Drop a blue "last sold" mark automatically when the server's weekly sold rotation produced newer
       // data than we've already marked (so the graph gets a fresh sold point about weekly without a manual tap).
       if(SOLD_ASOF){ var lastMark=+lsGet("palvault-sold-mark-asof")||0;
         if(SOLD_ASOF>lastMark){ try{ stampSoldMark(); lsSet("palvault-sold-mark-asof", String(SOLD_ASOF)); }catch(_){} } }
       renderFoot(); renderPriceSources();
+      try{ paintOpenPsaPop(); }catch(_){}
       if(n){ render(); if(typeof renderSetBrowse==="function") renderSetBrowse();
         // The movers and card of the day slides read these prices too. render() repaints the card grid only.
         // Keep it inside the n check: a separate if here would take the else below, and a successful
@@ -19144,11 +19236,12 @@ label.acctsetrow { align-items:center; }
     var fp=$("fetchPrices"); if(fp) fp.onclick=function(){ var done=busyBtn(fp,"Refreshing…"); Promise.resolve(fetchServerPrices(false)).then(done,done); };
     // Load the cached price book (+ previous-day prices) so Sort by Value and movers work instantly,
     // then refresh in the background on the first open after the server's daily ~1am refresh (12h fallback).
-    try{ PRICEBOOK=JSON.parse(localStorage.getItem("palvault-pricebook")||"{}")||{}; PRICEBOOK_SOLD=JSON.parse(localStorage.getItem("palvault-pricebook-sold")||"{}")||{}; PRICEPREV=JSON.parse(localStorage.getItem("palvault-priceprev")||"{}")||{}; PRICEMETA=JSON.parse(localStorage.getItem("palvault-pricemeta")||"{}")||{}; PRICEMETA_SOLD=JSON.parse(localStorage.getItem("palvault-pricemeta-sold")||"{}")||{}; PRICESRC=JSON.parse(localStorage.getItem("palvault-pricesrc")||"{}")||{}; PRICESRC_SOLD=JSON.parse(localStorage.getItem("palvault-pricesrc-sold")||"{}")||{}; PRICEASOF=+localStorage.getItem("palvault-price-asof")||0; LIVE_ASOF=+localStorage.getItem("palvault-live-asof")||0; SOLD_ASOF=+localStorage.getItem("palvault-sold-asof")||0; }catch(_){ PRICEBOOK={}; PRICEBOOK_SOLD={}; PRICEPREV={}; PRICEMETA={}; PRICEMETA_SOLD={}; PRICESRC={}; PRICESRC_SOLD={}; PRICEASOF=0; LIVE_ASOF=0; SOLD_ASOF=0; }
+    try{ PRICEBOOK=JSON.parse(localStorage.getItem("palvault-pricebook")||"{}")||{}; PRICEBOOK_SOLD=JSON.parse(localStorage.getItem("palvault-pricebook-sold")||"{}")||{}; PRICEPREV=JSON.parse(localStorage.getItem("palvault-priceprev")||"{}")||{}; PRICEMETA=JSON.parse(localStorage.getItem("palvault-pricemeta")||"{}")||{}; PRICEMETA_SOLD=JSON.parse(localStorage.getItem("palvault-pricemeta-sold")||"{}")||{}; PRICESRC=JSON.parse(localStorage.getItem("palvault-pricesrc")||"{}")||{}; PRICESRC_SOLD=JSON.parse(localStorage.getItem("palvault-pricesrc-sold")||"{}")||{}; PRICEASOF=+localStorage.getItem("palvault-price-asof")||0; LIVE_ASOF=+localStorage.getItem("palvault-live-asof")||0; SOLD_ASOF=+localStorage.getItem("palvault-sold-asof")||0; try{ PSAPOP=psaPopStore(JSON.parse(localStorage.getItem("palvault-psapop")||"{}")); }catch(_){ PSAPOP={}; } }catch(_){ PRICEBOOK={}; PRICEBOOK_SOLD={}; PRICEPREV={}; PRICEMETA={}; PRICEMETA_SOLD={}; PRICESRC={}; PRICESRC_SOLD={}; PRICEASOF=0; LIVE_ASOF=0; SOLD_ASOF=0; PSAPOP={}; }
     // A book cached before this guard existed can carry a spike, so the stored copy is filtered too.
     try{ var _sane=sanitiseSold(PRICEBOOK_SOLD, PRICEMETA_SOLD, PRICESRC_SOLD, PRICEBOOK);
       if(_sane.dropped){ PRICEBOOK_SOLD=_sane.sold; PRICEMETA_SOLD=_sane.meta; PRICESRC_SOLD=_sane.src; } }catch(_){}
     renderFoot();
+    renderPriceSources();
     if(apiBase()){
       priceBookGate();
     }
