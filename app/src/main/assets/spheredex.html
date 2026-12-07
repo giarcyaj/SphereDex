@@ -271,7 +271,8 @@
   .grid.list .card .cstats { justify-content:flex-start; margin-top:2px; }
   .grid.list .card>.cardfoot { align-items:center; border-top:0; padding-right:6px; }
   .grid.list .card .ownbtn, .grid.list .card .wishbtn { flex:none; width:38px; min-height:42px; padding:6px; }
-  .grid.list .card .qty { height:42px; }
+  .grid.list .card .qty { flex:none; height:42px; }
+  .grid.list .card .qty button { flex:0 0 28px; width:28px; }
   .binderpage { background:var(--surface-2); border:1.5px solid var(--line-strong); border-radius:18px; padding:16px 16px 18px;
     box-shadow:inset 0 2px 10px -6px rgba(0,0,0,.4); }
   .pagehead { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:13px; }
@@ -375,8 +376,8 @@
   .colorpip { font-size:.6rem; font-weight:750; letter-spacing:.06em; text-transform:uppercase; color:#fff; padding:2px 7px; border-radius:20px; background:var(--_col); margin-left:auto; }
   .cstats { display:flex; align-items:center; justify-content:center; gap:8px; font-family:var(--font-mono); font-size:.76rem; color:var(--ink-faint); margin-top:auto; font-variant-numeric:tabular-nums; }
   .cstats b { color:var(--ink-soft); font-weight:600; }
-  .cardfoot { display:flex; align-items:stretch; border-top:1.5px solid var(--line); }
-  .ownbtn { flex:1; border:none; background:transparent; padding:8px; font-size:.8rem; font-weight:700; color:var(--ink-soft);
+  .cardfoot { display:flex; align-items:stretch; min-width:0; min-height:36px; border-top:1.5px solid var(--line); }
+  .ownbtn { flex:0 0 36px; width:36px; min-width:0; border:none; background:transparent; padding:0; font-size:.8rem; font-weight:700; color:var(--ink-soft);
     display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:.13s; }
   .ownbtn:hover { background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent-ink); }
   .card:not(.locked) .ownbtn { color:var(--accent-ink); }
@@ -384,7 +385,7 @@
   .cardfoot > .wishbtn:not(:first-child) { border-left:1.5px solid var(--line); }
   /* Recently added filter or sort: the tick on each card from the latest adding session fills blue. */
   .card.recent .ownbtn, .card.recent .ownbtn:hover { background:var(--azure); color:#fff; }
-  .wishbtn { flex:1; border:none; background:transparent; padding:8px; font-size:.8rem;
+  .wishbtn { flex:0 0 36px; width:36px; min-width:0; border:none; background:transparent; padding:0; font-size:.8rem;
     font-weight:700; color:var(--ink-soft); display:inline-flex; align-items:center; justify-content:center; gap:5px; transition:.13s; }
   .wishbtn:hover { background:color-mix(in srgb, var(--r-RR) 16%, transparent); color:var(--r-RR); }
   .wishbtn.on { color:var(--r-RR); }
@@ -405,13 +406,14 @@
   .movers .moverlbl { font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-faint); margin-top:6px; }
   .movers .moverlbl:first-child { margin-top:0; }
   /* The stepper is always in the foot, including at 0, and the count keeps a fixed width, so +
-     stays under a repeated tap when the star becomes the collected tick. */
-  .qty { display:flex; align-items:stretch; flex:none; border-left:1.5px solid var(--line); }
-  .qty button { border:none; background:transparent; color:var(--ink-soft); width:28px; flex:none; align-self:stretch; padding:0; font-size:1.05rem; font-weight:700; line-height:1; }
+     stays under a repeated tap when the star becomes the collected tick. On a 3 column phone
+     the buttons shrink instead of pushing the star off the tile. */
+  .qty { display:flex; align-items:stretch; flex:1 1 auto; min-width:0; border-left:1.5px solid var(--line); }
+  .qty button { border:none; background:transparent; color:var(--ink-soft); flex:1 1 28px; width:auto; min-width:0; align-self:stretch; padding:0; font-size:1.05rem; font-weight:700; line-height:1; }
   .qty button:hover { color:var(--accent-ink); background:color-mix(in srgb, var(--accent) 12%, transparent); }
   .qty button:disabled { opacity:.35; }
   .qty button:disabled:hover { color:var(--ink-soft); background:transparent; }
-  .qty span { font-family:var(--font-mono); font-size:.8rem; font-variant-numeric:tabular-nums; width:2ch; min-width:2ch; flex:none; display:flex; align-items:center; justify-content:center; font-weight:600; }
+  .qty span { font-family:var(--font-mono); font-size:.8rem; font-variant-numeric:tabular-nums; width:2ch; min-width:2ch; flex:0 0 2ch; display:flex; align-items:center; justify-content:center; font-weight:600; }
 
   .empty { text-align:center; padding:70px 20px; color:var(--ink-faint); grid-column:1/-1; }
   .empty b { font-family:var(--font-display); font-size:1.15rem; color:var(--ink-soft); display:block; margin-bottom:6px; }
