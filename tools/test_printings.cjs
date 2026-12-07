@@ -25,7 +25,7 @@ const names = [
   'printViewCollapses', 'ownsAnyPrinting', 'viewOwns', 'printKeyTotal', 'collapsePrintings',
   'printingNote', 'printingValueSets', 'setFilterAllows', 'cardsForSetView', 'extraPrintings',
   'ensurePrintingSets', 'migratePrintings', 'registerPrintings', 'mergePrintingTables',
-  'mergeCataloguePayload', 'setProgress', 'foldedCards', 'missingItems',
+  'mergeCataloguePayload', 'catalogueWorthSaving', 'setProgress', 'foldedCards', 'missingItems',
   'closestRarityMissingGoal', 'selectedRarityMissingGoal', 'pctOf'
 ];
 const appCode = names.map(appFunction).join('\n');
@@ -249,6 +249,9 @@ test('a downloaded catalogue keeps printing registrations for the next launch', 
     { code: 'EBP01P3', n: 2 }
   ]);
   assert.equal(again.printings.EBP01[1].name, undefined);
+  assert.equal(a.catalogueWorthSaving(0, 0), false);
+  assert.equal(a.catalogueWorthSaving(2, 0), true);
+  assert.equal(a.catalogueWorthSaving(0, 1), true, 'a printing list for cards already stored is still worth saving');
   const kept = a.mergeCataloguePayload(merged, { version: 10, rows: [['EBP01-002', 'Cattiva']] });
   assert.deepEqual(plain(kept.printings), plain(merged.printings), 'a later payload that says nothing about printings does not drop them');
 });
