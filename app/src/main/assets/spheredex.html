@@ -270,7 +270,7 @@
   .grid.list .card .cname { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
   .grid.list .card .cstats { justify-content:flex-start; margin-top:2px; }
   .grid.list .card>.cardfoot { align-items:center; border-top:0; padding-right:6px; }
-  .grid.list .card .ownbtn { flex:none; width:38px; min-height:42px; padding:6px; }
+  .grid.list .card .ownbtn, .grid.list .card .wishbtn { flex:none; width:38px; min-height:42px; padding:6px; }
   .grid.list .card .qty { height:42px; }
   .binderpage { background:var(--surface-2); border:1.5px solid var(--line-strong); border-radius:18px; padding:16px 16px 18px;
     box-shadow:inset 0 2px 10px -6px rgba(0,0,0,.4); }
@@ -323,6 +323,11 @@
     box-shadow:0 2px 6px rgba(0,0,0,.35), 0 0 0 1.5px rgba(255,255,255,.35) inset; }
   /* Settings > Show card number and rarity: off hides both badges on grid tiles (the card sheet is unaffected). */
   .noov .card .art .num, .noov .card .art .rgem { display:none; }
+  /* Landscape structure cards (locations) are turned upright in the portrait frame, so the
+     corner rarity lands on the illustration. The caption uses the same solid pill as the card sheet. */
+  .landrare { align-self:center; font-family:var(--font-mono); font-size:.72rem; font-weight:800;
+    letter-spacing:.03em; line-height:1.2; padding:2px 8px; border-radius:20px; color:#fff;
+    box-shadow:0 1px 2px rgba(0,0,0,.35); }
   .rgem.holo { background:conic-gradient(from 0deg, #ff5f6d, #ffc371, #47e0a0, #4f9dff, #b06ff0, #ff5f6d); color:#1a1a1a; }
   /* Only SSP gets the moving foil sheen (the "shine"); OSR keeps its rainbow gem but sits still. */
   .card:has(.rgem.shine) .art::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; mix-blend-mode:screen; opacity:0;
@@ -343,7 +348,7 @@
   .card:hover .wish, .wish.on { opacity:1; }
   .wish.on { background:var(--r-RR); color:#2a1e00; }
   .cbody { padding:9px 10px 11px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:5px; flex:1; transition:filter .25s, opacity .25s; }
-  .card .datetag { font-size:.68rem; color:var(--ink-soft); font-weight:400; }
+  .card .datetag { font-size:.68rem; color:var(--ink-soft); font-weight:400; white-space:nowrap; }
   .kv.dates { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   .kv.dates dt { color:var(--ink-soft); font-size:.72rem; }
   .kv.dates dd { font-size:.8rem; }
@@ -373,7 +378,8 @@
     display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:.13s; }
   .ownbtn:hover { background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent-ink); }
   .card:not(.locked) .ownbtn { color:var(--accent-ink); }
-  .cardfoot > .ownbtn:not(:first-child) { border-left:1.5px solid var(--line); }
+  .cardfoot > .ownbtn:not(:first-child),
+  .cardfoot > .wishbtn:not(:first-child) { border-left:1.5px solid var(--line); }
   /* Recently added filter or sort: the tick on each card from the latest adding session fills blue. */
   .card.recent .ownbtn, .card.recent .ownbtn:hover { background:var(--azure); color:#fff; }
   .wishbtn { flex:1; border:none; background:transparent; padding:8px; font-size:.8rem;
@@ -396,10 +402,18 @@
   .msbtn.on { background:color-mix(in srgb,var(--accent) 22%,transparent); color:var(--accent-ink); }
   .movers .moverlbl { font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-faint); margin-top:6px; }
   .movers .moverlbl:first-child { margin-top:0; }
-  .qty { display:flex; align-items:center; border-left:1.5px solid var(--line); }
-  .qty button { border:none; background:transparent; color:var(--ink-soft); width:28px; font-size:1.05rem; font-weight:700; line-height:1; }
+  /* The stepper is always in the foot, including at 0, and the count keeps a fixed width, so +
+     stays under a repeated tap when the star becomes the collected tick. */
+  .qty { display:flex; align-items:stretch; flex:none; border-left:1.5px solid var(--line); }
+  .qty button { border:none; background:transparent; color:var(--ink-soft); width:28px; flex:none; align-self:stretch; padding:0; font-size:1.05rem; font-weight:700; line-height:1; }
   .qty button:hover { color:var(--accent-ink); background:color-mix(in srgb, var(--accent) 12%, transparent); }
-  .qty span { font-family:var(--font-mono); font-size:.8rem; min-width:18px; text-align:center; font-weight:600; }
+  .qty button:disabled { opacity:.35; }
+  /* The "added just now" line can drop the foot by about one line on a narrow tile.
+     This keeps a second tap on the same spot on +. */
+  .qty .plus { position:relative; }
+  .qty .plus::before { content:""; position:absolute; left:0; right:0; top:-18px; height:18px; }
+  .qty button:disabled:hover { color:var(--ink-soft); background:transparent; }
+  .qty span { font-family:var(--font-mono); font-size:.8rem; font-variant-numeric:tabular-nums; width:2ch; min-width:2ch; flex:none; display:flex; align-items:center; justify-content:center; font-weight:600; }
 
   .empty { text-align:center; padding:70px 20px; color:var(--ink-faint); grid-column:1/-1; }
   .empty b { font-family:var(--font-display); font-size:1.15rem; color:var(--ink-soft); display:block; margin-bottom:6px; }
@@ -6179,6 +6193,25 @@ label.acctsetrow { align-items:center; }
   }
   function suffixOf(c){ var m=c.id.match(/-\d+([A-Z]+)$/); return m?m[1]:""; }
 
+  // Structure cards are the landscape locations. Portrait cards are everything else.
+  function isLandscapeCard(c){ return !!(c && c.kind==="Structure"); }
+  // The corner badge is unreadable once a landscape card is turned upright, so the tile caption
+  // carries the same solid rarity pill the card sheet already uses.
+  function tileCaptionRare(c){
+    if(!isLandscapeCard(c)) return "";
+    var name=RARE_NAME[c.rare]||c.rare||"";
+    return '<span class="landrare" style="background:'+rareVar(c.rare)+';color:#fff" title="'+esc(name)+'">'+esc(c.rare)+'</span>';
+  }
+  // The foot always has the stepper and one side slot (wishlist star, or the collected tick).
+  // The slot is there at 0, so the tick does not appear beside a new stepper and shove + aside.
+  function cardFootHTML(owned, qty, wished, hl){
+    var n=qty>0?qty:0;
+    var qtyHtml='<div class="qty"><button class="minus" type="button" aria-label="Remove one"'+(n>0?'':' disabled')+'>–</button><span>'+n+'</span><button class="plus" type="button" aria-label="Add one">+</button></div>';
+    var side=owned
+      ? '<button class="ownbtn" aria-label="'+(hl?'Added in your latest session, edit':'Collected, edit')+'" title="'+(hl?'Added in your latest session, edit':'Collected, edit')+'">'+icon('check')+'</button>'
+      : '<button class="wishbtn'+(wished?' on':'')+'" aria-label="'+(wished?'Remove from wishlist':'Add to wishlist')+'" title="'+(wished?'Remove from wishlist':'Add to wishlist')+'">'+icon(wished?'starf':'star')+'</button>';
+    return qtyHtml+side;
+  }
   function artHTML(c, hi){
     var tint = artTint(c);
     var ec = tint?elVar(tint):colVar(c.color);
@@ -6186,7 +6219,7 @@ label.acctsetrow { align-items:center; }
     var mono = c.kind==="Pal" ? c.name.split(" ")[0] : (c.kind==="Soul"?"◆":c.name.charAt(0));
     var rareCls = c.rare==="SSP" ? "rgem holo shine" : (c.rare==="OSR" ? "rgem holo" : (c.rare==="SSS" ? "rgem glim" : "rgem"));
     // Structure cards are printed landscape, rotate them to fill the portrait frame.
-    var landCls = (c.kind==="Structure") ? " land" : "";
+    var landCls = isLandscapeCard(c) ? " land" : "";
     var img;
     if (hi){
       // detail view: try the crisp full-resolution official image first, fall back to the
@@ -6203,7 +6236,8 @@ label.acctsetrow { align-items:center; }
       '</div>'+
       img+
       (hi?'':'<span class="num">'+c.id.replace("EBP01-","").replace("ESOUL-","S")+'</span>')+
-      '<span class="'+rareCls+'">'+c.rare+'</span>';
+      // Tiles for landscape cards move the rarity into the caption. The sheet keeps the corner badge.
+      (hi || !isLandscapeCard(c) ? '<span class="'+rareCls+'">'+c.rare+'</span>' : '');
   }
 
   function cardEl(c){
@@ -6245,15 +6279,11 @@ label.acctsetrow { align-items:center; }
       '</div>'+
       '<div class="cbody">'+
         '<div class="cname">'+esc(c.name)+(dateTag? ' <small class="datetag" style="font-weight:400;opacity:.72">'+dateTag+'</small>':'')+'</div>'+
+        tileCaptionRare(c)+
         (priceTag?'<div class="cstats">'+priceTag+'</div>':'')+
         (wishMode && wished ? '<div class="wishrow"><button class="wprio p-'+wishPrio(c.id)+'" type="button" aria-label="Priority: '+WISH_PRIO_LABEL[wishPrio(c.id)]+'. Tap to change">'+WISH_PRIO_LABEL[wishPrio(c.id)]+'</button><button class="wtarget" type="button" aria-label="Buy at or under price">'+(wishTarget(c.id)>0 ? 'Buy at \u2264 '+esc(money(wishTarget(c.id))) : 'Set buy price')+'</button></div>' : '')+
       '</div>'+
-      '<div class="cardfoot iconfoot">'+
-        (owned
-          ? (s.qty>0?'<div class="qty"><button class="minus" aria-label="Remove one">–</button><span>'+s.qty+'</span><button class="plus" aria-label="Add one">+</button></div>':'')
-          : '<button class="wishbtn'+(wished?' on':'')+'" aria-label="'+(wished?'Remove from wishlist':'Add to wishlist')+'" title="'+(wished?'Remove from wishlist':'Add to wishlist')+'">'+icon(wished?'starf':'star')+'</button>')+
-        '<button class="ownbtn" aria-label="'+(hl?'Added in your latest session, edit':(owned?'Collected, edit':'Add to collection'))+'" title="'+(hl?'Added in your latest session, edit':(owned?'Collected, edit':'Add to collection'))+'">'+(owned?icon('check'):icon('plus'))+'</button>'+
-      '</div>';
+      '<div class="cardfoot iconfoot">'+cardFootHTML(owned, s.qty, wished, hl)+'</div>';
     var wb=el.querySelector(".wishbtn");
     if (wb) wb.addEventListener("click", function(ev){ ev.stopPropagation(); toggleWish(c.id); save(); render(); buildColSel(); });
     var wpr=el.querySelector(".wprio");
@@ -6262,11 +6292,17 @@ label.acctsetrow { align-items:center; }
     if (wtg) wtg.addEventListener("click", function(ev){ ev.stopPropagation();
       openAsk({title:"Buy "+c.name+" at or under", message:"Enter a price. It shows in Buy now when the current price is at or under it.", value:wishTarget(c.id)>0?String(wishTarget(c.id)):"", okText:"Save", extraText:wishTarget(c.id)>0?"Remove price":"", onExtra:function(){ setWishTarget(c.id, 0); save(); render(); }, onOk:function(v){ setWishTarget(c.id, parseWishAmount(v)); save(); render(); }});
     });
-    el.querySelector(".ownbtn").addEventListener("click", function(ev){ ev.stopPropagation();
-      if (has(s)) { openDetail(c); } else { addToChosen(c); } });
+    var ob=el.querySelector(".ownbtn");
+    if (ob) ob.addEventListener("click", function(ev){ ev.stopPropagation(); openDetail(c); });
     var p=el.querySelector(".plus"), m=el.querySelector(".minus");
-    if (p) p.addEventListener("click", function(ev){ ev.stopPropagation(); var b=rawCounts(s), keys=Object.keys(b).filter(function(k){return b[k]>0;}); changeRaw(s,1,keys.length===1?keys[0]:defaultEditionFor(c)); save(); patchCard(c); });
-    if (m) m.addEventListener("click", function(ev){ ev.stopPropagation(); var b=rawCounts(s), keys=Object.keys(b).filter(function(k){return b[k]>0;}); if(keys.length>1){ openDetail(c); $("bubColl").click(); toast("Choose the printing to remove"); return; } changeRaw(s,-1,keys[0]); save(); patchCard(c); });
+    // At 0 the + is already in the stepper. The first copy still goes through addToChosen
+    // (the collection picker); the next taps hit the same button and just add one.
+    if (p) p.addEventListener("click", function(ev){ ev.stopPropagation();
+      if(!(s.qty>0) && !has(s)){ addToChosen(c); return; }
+      var b=rawCounts(s), keys=Object.keys(b).filter(function(k){return b[k]>0;}); changeRaw(s,1,keys.length===1?keys[0]:defaultEditionFor(c)); save(); patchCard(c); });
+    if (m) m.addEventListener("click", function(ev){ ev.stopPropagation();
+      if(!(s.qty>0)) return;
+      var b=rawCounts(s), keys=Object.keys(b).filter(function(k){return b[k]>0;}); if(keys.length>1){ openDetail(c); $("bubColl").click(); toast("Choose the printing to remove"); return; } changeRaw(s,-1,keys[0]); save(); patchCard(c); });
     tapTarget(el.querySelector(".art"), c.name+", "+c.id).addEventListener("click", function(){ openDetail(c); });
     el.querySelector(".cbody").addEventListener("click", function(){ openDetail(c); });
     return el;
