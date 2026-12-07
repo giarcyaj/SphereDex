@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T10:11:47Z",
+  "updated_at": "2026-12-07T10:40:23Z",
   "entries": [
     {
       "pal": "Jetragon",
@@ -640,6 +640,46 @@
       "card_number": null,
       "source_url": "https://x.com/PalworldOCG_EN/status/2128670636486651980",
       "revealed_at": "2026-12-04T02:00:03Z"
+    },
+    {
+      "pal": "Vanwyrm Cryst",
+      "set": "Eternal Ascent",
+      "set_code": "ETD04",
+      "release_date": "2026-12-18",
+      "card_name": "Vanwyrm Cryst – Tailwind of Triumph",
+      "card_number": null,
+      "source_url": "https://x.com/PalworldOCG_EN/status/2129757791560589729",
+      "revealed_at": "2026-12-07T02:00:01Z"
+    },
+    {
+      "pal": "Orserk",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Orserk – Axel's Enforcer",
+      "card_number": null,
+      "source_url": "https://x.com/PalworldOCG_EN/status/2129652095498289647",
+      "revealed_at": "2026-12-06T19:00:01Z"
+    },
+    {
+      "pal": "Paladius",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Paladius – Sworn to the Light",
+      "card_number": null,
+      "source_url": "https://x.com/PalworldOCG_EN/status/2129652099021787536",
+      "revealed_at": "2026-12-06T19:00:02Z"
+    },
+    {
+      "pal": "Necromus",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Necromus – Sworn to the Shadow",
+      "card_number": null,
+      "source_url": "https://x.com/PalworldOCG_EN/status/2129652099441197470",
+      "revealed_at": "2026-12-06T19:00:02Z"
     }
   ]
 }
