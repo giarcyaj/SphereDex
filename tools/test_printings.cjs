@@ -25,7 +25,8 @@ const names = [
   'printViewCollapses', 'ownsAnyPrinting', 'viewOwns', 'printKeyTotal', 'collapsePrintings',
   'printingNote', 'printingValueSets', 'setFilterAllows', 'cardsForSetView', 'extraPrintings',
   'ensurePrintingSets', 'migratePrintings', 'registerPrintings', 'mergePrintingTables',
-  'mergeCataloguePayload', 'setProgress'
+  'mergeCataloguePayload', 'setProgress', 'foldedCards', 'missingItems',
+  'closestRarityMissingGoal', 'selectedRarityMissingGoal', 'pctOf'
 ];
 const appCode = names.map(appFunction).join('\n');
 
@@ -250,6 +251,42 @@ test('a downloaded catalogue keeps printing registrations for the next launch', 
   assert.equal(again.printings.EBP01[1].name, undefined);
   const kept = a.mergeCataloguePayload(merged, { version: 10, rows: [['EBP01-002', 'Cattiva']] });
   assert.deepEqual(plain(kept.printings), plain(merged.printings), 'a later payload that says nothing about printings does not drop them');
+});
+
+test('a rarity goal counts a card once in Any printing, matching its missing list', () => {
+  const cards = [
+    { id: 'A', name: 'Lamball', rare: 'SR', set: 'EBP01', kind: 'Pal' },
+    { id: 'A2', name: 'Lamball', rare: 'SR', set: 'EBP01P2', printOf: 'A', kind: 'Pal' },
+    { id: 'B', name: 'Cattiva', rare: 'C', set: 'EBP01', kind: 'Pal' }
+  ];
+  const any = app({
+    cards: cards,
+    own: { A2: { qty: 1, mkt: 12, sold: 12 } },
+    printings: printingReg,
+    store: { 'palvault-print-view': 'any' }
+  });
+  any.REWARD_RARES = ['SR', 'C'];
+  any.missingChoice = { rarity: 'SR', set: '', pal: '' };
+  const picked = any.selectedRarityMissingGoal();
+  assert.equal(picked.total, 1);
+  assert.equal(picked.remaining, 0);
+  assert.equal(picked.items.length, 0);
+  assert.equal(any.closestRarityMissingGoal().rare, 'C', 'the owned SR is not still missing');
+  const by = app({
+    cards: cards,
+    own: { A2: { qty: 1, mkt: 12, sold: 12 } },
+    printings: printingReg,
+    store: { 'palvault-print-view': 'by' }
+  });
+  by.REWARD_RARES = ['SR', 'C'];
+  by.missingChoice = { rarity: 'SR', set: '', pal: '' };
+  const split = by.selectedRarityMissingGoal();
+  assert.equal(split.total, 2);
+  assert.equal(split.remaining, 1);
+  assert.equal(split.items.length, 1);
+  assert.equal(split.items[0].card.id, 'A');
+  assert.equal(by.own.A2.sold, 12);
+  assert.equal(by.own.A, undefined, 'the missing first printing was not created');
 });
 
 test('both owned printings keep the earlier one on the stepper and mention the other', () => {

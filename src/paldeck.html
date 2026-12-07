@@ -12336,6 +12336,12 @@ label.acctsetrow { align-items:center; }
   // with. The Sphere is still one tab away. missingStaples is the Tournament staples filter, off until tapped.
   var missingGoal="master", missingChoice={set:"",rarity:"",pal:""}, missingSort="number";
   var missingStaples=false;
+  // Any printing folds a later printing into the card it reprints. By printing, and a set
+  // with one printing, keeps every catalogue card. Deck needs pass extra and stay per card id.
+  function foldedCards(cards){
+    var view=typeof printView==="function" && printView()==="any" && typeof printViewMatters==="function" && printViewMatters() && typeof collapsePrintings==="function";
+    return view ? collapsePrintings(cards||[]) : (cards||[]);
+  }
   function missingItems(cards, extra){
     var view=!extra && typeof printView==="function" && printView()==="any" && typeof printViewMatters==="function" && printViewMatters();
     var list=(view && typeof collapsePrintings==="function") ? collapsePrintings(cards) : cards;
@@ -12391,33 +12397,36 @@ label.acctsetrow { align-items:center; }
     return {set:set,total:total,owned:owned,remaining:items.length,percent:pctOf(owned,total),items:items};
   }
   function closestRarityMissingGoal(){
-    var rp=rarityProgress(), best=null;
+    var best=null;
     REWARD_RARES.forEach(function(r){
-      var total=rp.tot[r]||0, owned=rp.owned[r]||0, remaining=total-owned;
+      var pool=foldedCards(CARDS.filter(function(c){ return c.rare===r; }));
+      var items=missingItems(pool), total=pool.length, owned=total-items.length, remaining=items.length;
       if(!total || !remaining) return;
       var candidate={rare:r,total:total,owned:owned,remaining:remaining,percent:pctOf(owned,total)};
       if(!best || candidate.remaining<best.remaining || (candidate.remaining===best.remaining && candidate.percent>best.percent)) best=candidate;
     });
     if(!best) return null;
-    best.items=missingItems(CARDS.filter(function(c){ return c.rare===best.rare; }));
+    best.items=missingItems(foldedCards(CARDS.filter(function(c){ return c.rare===best.rare; })));
     return best;
   }
   function selectedRarityMissingGoal(){
     var rare=missingChoice.rarity; if(!rare) return closestRarityMissingGoal();
-    var cards=CARDS.filter(function(c){ return c.rare===rare; }), items=missingItems(cards), total=cards.length, owned=total-items.length;
+    var pool=foldedCards(CARDS.filter(function(c){ return c.rare===rare; }));
+    var items=missingItems(pool), total=pool.length, owned=total-items.length;
     return {rare:rare,total:total,owned:owned,remaining:items.length,percent:pctOf(owned,total),items:items};
   }
   function closestPalMissingGoal(){
     var groups={}, best=null;
     CARDS.forEach(function(c){ if(c.kind!=="Pal") return; var key=palKey(c); if(!key) return; if(!groups[key]) groups[key]={name:key,cards:[]}; groups[key].cards.push(c); });
     Object.keys(groups).forEach(function(key){
-      var group=groups[key], total=group.cards.length, owned=group.cards.filter(ownsForCompletion).length, remaining=total-owned;
+      var group=groups[key], pool=foldedCards(group.cards), items=missingItems(pool);
+      var total=pool.length, owned=total-items.length, remaining=items.length;
       if(!total || !remaining) return;
-      var candidate={name:group.name,total:total,owned:owned,remaining:remaining,percent:pctOf(owned,total),cards:group.cards};
+      var candidate={name:group.name,total:total,owned:owned,remaining:remaining,percent:pctOf(owned,total),cards:group.cards,items:items};
       if(!best || candidate.remaining<best.remaining || (candidate.remaining===best.remaining && candidate.percent>best.percent)) best=candidate;
     });
     if(!best) return null;
-    best.items=missingItems(best.cards); return best;
+    return best;
   }
   function selectedPalMissingGoal(){
     var name=missingChoice.pal; if(!name) return closestPalMissingGoal();
