@@ -8781,6 +8781,12 @@ label.acctsetrow { align-items:center; }
     }
     if(changed && typeof CARDS!=="undefined" && CARDS && typeof SET_ORDER!=="undefined"){
       CARDS.forEach(function(c){ var idx=SET_ORDER.indexOf(c.set); if(idx>=0) c.setIdx=idx; });
+      // recountCards already ran, before this code existed in SET_ORDER. Without a fresh
+      // count the dashboard shows the printing as N/0 and Missing leaves it out of the list.
+      if(typeof SET_TOTAL==="object" && SET_TOTAL){
+        SET_ORDER.forEach(function(k){ SET_TOTAL[k]=0; });
+        CARDS.forEach(function(c){ if(SET_TOTAL[c.set]!=null) SET_TOTAL[c.set]++; });
+      }
     }
   }
   // Collection entries are already keyed by card id. A later printing is a new id, so there is
@@ -8807,6 +8813,42 @@ label.acctsetrow { align-items:center; }
       });
     });
     return nAdd;
+  }
+  // Union of two printing registries. Same rules as registerPrintings: a code is kept once,
+  // a missing name stays missing, and nothing here invents cards or prices.
+  function mergePrintingTables(a, b){
+    var out={}, src=[a, b], s, table, fam, list;
+    for(s=0;s<src.length;s++){
+      table=src[s];
+      if(!table || typeof table!=="object") continue;
+      Object.keys(table).forEach(function(fam){
+        list=table[fam]; if(!Array.isArray(list)) return;
+        if(!out[fam]) out[fam]=[];
+        list.forEach(function(p){
+          if(!p || typeof p.code!=="string" || !p.code) return;
+          if(out[fam].some(function(x){ return x.code===p.code; })) return;
+          var n=+p.n, row={ code:p.code, n:(n>=2?n:2) };
+          if(p.name) row.name=String(p.name).slice(0,80);
+          if(p.short) row.short=String(p.short).slice(0,40);
+          out[fam].push(row);
+        });
+      });
+    }
+    return out;
+  }
+  // What the device keeps after a catalogue download. Printings travel with the rows, so the
+  // next launch still knows which cards are the same card across printings.
+  function mergeCataloguePayload(prev, next){
+    prev=prev||{}; next=next||{};
+    var merged={version:(+next.version||0), rows:[], sets:{}, setOrder:[], img:{}, printings:{}}, seenRow={};
+    (prev.rows||[]).concat(next.rows||[]).forEach(function(row){
+      var id=row&&row[0]; if(!id||seenRow[id]) return; seenRow[id]=1; merged.rows.push(row);
+    });
+    merged.sets=Object.assign({}, prev.sets||{}, next.sets||{});
+    merged.img=Object.assign({}, prev.img||{}, next.img||{});
+    (prev.setOrder||[]).concat(next.setOrder||[]).forEach(function(c){ if(c && merged.setOrder.indexOf(c)<0) merged.setOrder.push(c); });
+    merged.printings=mergePrintingTables(prev.printings, next.printings);
+    return merged;
   }
   function paintPrintView(){
     var on=printViewMatters(), mode=printView();
@@ -12558,6 +12600,7 @@ label.acctsetrow { align-items:center; }
     show(1);
   }
   function renderMissing(){
+    if(typeof ensurePrintingSets==="function") ensurePrintingSets();
     if(missingGoal==="deck" && !playerToolsOn()) missingGoal="master";
     var hero=$("missingHero"), list=$("missingList"); if(!hero||!list) return;
     var data=activeMissingGoal(), copy=missingCopy(missingGoal,data), items=(data&&data.items)||[];
@@ -19763,11 +19806,7 @@ label.acctsetrow { align-items:center; }
         // rebuild the card list without the first set: gone from the grid, the filters and the totals, with
         // no way back because the version check then says we are up to date.
         try{
-          var prev=storedCatalogue()||{}, merged={version:(+j.version||0), rows:[], sets:{}, setOrder:[], img:{}}, seenRow={};
-          (prev.rows||[]).concat(j.rows||[]).forEach(function(row){ var id=row&&row[0]; if(!id||seenRow[id]) return; seenRow[id]=1; merged.rows.push(row); });
-          merged.sets=Object.assign({}, prev.sets||{}, j.sets||{});
-          merged.img=Object.assign({}, prev.img||{}, j.img||{});
-          (prev.setOrder||[]).concat(j.setOrder||[]).forEach(function(c){ if(c && merged.setOrder.indexOf(c)<0) merged.setOrder.push(c); });
+          var prev=storedCatalogue()||{}, merged=mergeCataloguePayload(prev, j);
           localStorage.setItem(CAT_KEY, JSON.stringify(merged));
         }catch(e){ try{ localStorage.setItem(CAT_KEY, JSON.stringify(j)); }catch(_){} }
         try{ render(); }catch(e){}

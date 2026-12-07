@@ -24,7 +24,8 @@ const names = [
   'printFamily', 'printFamilyCodes', 'printNumber', 'printName', 'printKey', 'printViewMatters',
   'printViewCollapses', 'ownsAnyPrinting', 'viewOwns', 'printKeyTotal', 'collapsePrintings',
   'printingNote', 'printingValueSets', 'setFilterAllows', 'cardsForSetView', 'extraPrintings',
-  'ensurePrintingSets', 'migratePrintings', 'registerPrintings', 'setProgress'
+  'ensurePrintingSets', 'migratePrintings', 'registerPrintings', 'mergePrintingTables',
+  'mergeCataloguePayload', 'setProgress'
 ];
 const appCode = names.map(appFunction).join('\n');
 
@@ -203,14 +204,52 @@ test('registering a printing is data, and an empty registry changes nothing', ()
   bare.ensurePrintingSets();
   assert.deepEqual(plain(bare.SET_ORDER), ['EBP01', 'EBP02']);
   const ready = app({ printings: printingReg, cards: freshCards().concat(secondPrinting(freshCards().slice(0, 1))) });
+  ready.SET_TOTAL = { EBP01: 99, EBP02: 0 };
   ready.ensurePrintingSets();
   assert.deepEqual(plain(ready.SET_ORDER), ['EBP01', 'EBP01P2', 'EBP02']);
+  assert.equal(ready.SET_TOTAL.EBP01, 3, 'the first printing is recounted from the cards');
+  assert.equal(ready.SET_TOTAL.EBP01P2, 1, 'a printing added after the totals were built is not left at zero');
   assert.equal(ready.SETS.EBP01P2.name, '2nd printing');
   assert.equal(ready.FILTER_SETS[0].products.some(function (p) { return p.code === 'EBP01P2'; }), true);
   assert.equal(ready.extraPrintings().length, 1);
   const declared = app({ printings: printingReg });
   assert.equal(declared.printViewMatters(), false, 'a registry with no cards does not show the toggle');
   assert.equal(declared.extraPrintings().length, 0);
+});
+
+test('a downloaded catalogue keeps printing registrations for the next launch', () => {
+  const a = app();
+  const prev = {
+    version: 8,
+    rows: [['EBP01-001', 'Lamball']],
+    sets: { EBP01: { name: 'Dawn' } },
+    setOrder: ['EBP01'],
+    img: { 'EBP01-001': 'img/a.webp' },
+    printings: { EBP01: [{ code: 'EBP01P2', n: 2, name: '2nd printing' }] }
+  };
+  const next = {
+    version: 9,
+    rows: [['EBP01P2-001', 'Lamball', '', '', '', '', '', '', '', '', '', '', 'EBP01P2', 'EBP01-001']],
+    sets: { EBP01P2: { name: '2nd printing' } },
+    setOrder: ['EBP01P2'],
+    img: { 'EBP01P2-001': 'img/b.webp' }
+  };
+  const merged = a.mergeCataloguePayload(prev, next);
+  assert.equal(merged.version, 9);
+  assert.deepEqual(plain(merged.rows.map(function (r) { return r[0]; })), ['EBP01-001', 'EBP01P2-001']);
+  assert.equal(merged.sets.EBP01.name, 'Dawn');
+  assert.equal(merged.sets.EBP01P2.name, '2nd printing');
+  assert.deepEqual(plain(merged.setOrder), ['EBP01', 'EBP01P2']);
+  assert.equal(merged.img['EBP01-001'], 'img/a.webp');
+  assert.deepEqual(plain(merged.printings.EBP01), [{ code: 'EBP01P2', n: 2, name: '2nd printing' }]);
+  const again = a.mergeCataloguePayload(merged, { version: 10, rows: [['EBP01P2-002', 'Cattiva']], printings: { EBP01: [{ code: 'EBP01P2', n: 2, name: '2nd printing' }, { code: 'EBP01P3', n: 1 }] } });
+  assert.deepEqual(plain(again.printings.EBP01), [
+    { code: 'EBP01P2', n: 2, name: '2nd printing' },
+    { code: 'EBP01P3', n: 2 }
+  ]);
+  assert.equal(again.printings.EBP01[1].name, undefined);
+  const kept = a.mergeCataloguePayload(merged, { version: 10, rows: [['EBP01-002', 'Cattiva']] });
+  assert.deepEqual(plain(kept.printings), plain(merged.printings), 'a later payload that says nothing about printings does not drop them');
 });
 
 test('both owned printings keep the earlier one on the stepper and mention the other', () => {
