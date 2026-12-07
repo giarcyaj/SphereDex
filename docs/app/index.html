@@ -849,6 +849,13 @@
 
   .setbrowse { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:18px; }
   .setbrowsebar { margin:-3px 0 14px; }
+  /* Collection view. Hidden until a set actually has a second printing, so a one printing
+     catalogue keeps the same bar it has today. */
+  .printview { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; }
+  .printview[hidden] { display:none; }
+  .printview .pvlab { font-size:.72rem; font-weight:750; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-faint); }
+  .ctrlrow .printview { flex:1 1 100%; margin:0; justify-content:center; }
+  .pprint { font-size:.62rem; font-weight:750; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-ink); margin-top:2px; }
   .sealhidebar { margin:-2px 0 14px; }
   .setbrowse .empty { padding:34px 20px; overflow-wrap:anywhere; }
   .setcard { text-align:center; background:var(--surface); border:1.5px solid var(--line-strong); border-radius:16px; overflow:hidden;
@@ -2771,6 +2778,7 @@ label.acctsetrow { align-items:center; }
   .no-flexgap .setpills{gap:0}.no-flexgap .setpills>*+*{margin-left:7px}.no-flexgap .setpills>*{margin-bottom:7px}
   .no-flexgap .searchrow{gap:0}.no-flexgap .searchrow>*+*{margin-left:10px}.no-flexgap .searchrow>*{margin-bottom:10px}
   .no-flexgap .ctrlrow{gap:0}.no-flexgap .ctrlrow>*+*{margin-left:10px}.no-flexgap .ctrlrow>*{margin-bottom:10px}
+  .no-flexgap .printview{gap:0}.no-flexgap .printview>*+*{margin-left:8px}
   .no-flexgap .chiprow{gap:0}.no-flexgap .chiprow>*+*{margin-left:7px}.no-flexgap .chiprow>*{margin-bottom:7px}
   .no-flexgap .crow{gap:0}.no-flexgap .crow>*+*{margin-left:4px}.no-flexgap .crow>*{margin-bottom:4px}
   .no-flexgap .herostats{gap:0}.no-flexgap .herostats>*+*{margin-left:8px}.no-flexgap .herostats>*{margin-bottom:8px}
@@ -3023,7 +3031,14 @@ label.acctsetrow { align-items:center; }
 
   <div id="collSets">
     <h2 class="sech">Browse by set</h2>
-    <div class="setbrowsebar"><button class="chip solid" type="button" id="hideDoneTog" aria-pressed="false">Hide finished sets</button></div>
+    <div class="setbrowsebar">
+      <div class="printview" id="printViewBrowse" hidden role="group" aria-label="Collection view">
+        <span class="pvlab">Collection view</span>
+        <button type="button" class="chip solid" data-pv="any" aria-pressed="true">Any printing</button>
+        <button type="button" class="chip solid" data-pv="by" aria-pressed="false">By printing</button>
+      </div>
+      <button class="chip solid" type="button" id="hideDoneTog" aria-pressed="false">Hide finished sets</button>
+    </div>
     <div class="setbrowse" id="setBrowse"></div>
   </div>
 
@@ -3084,6 +3099,11 @@ label.acctsetrow { align-items:center; }
       <button class="tbtn ghost sortdir" id="sortDirBtn" type="button" aria-label="Reverse sort order" title="Reverse sort order"></button>
     </div>
     <div class="ctrlrow">
+      <div class="printview" id="printViewGrid" hidden role="group" aria-label="Collection view">
+        <span class="pvlab">Collection view</span>
+        <button type="button" class="chip solid" data-pv="any" aria-pressed="true">Any printing</button>
+        <button type="button" class="chip solid" data-pv="by" aria-pressed="false">By printing</button>
+      </div>
       <select class="sortsel" id="viewSel" aria-label="Layout">
         <option value="auto">View · Auto</option>
         <option value="3">View · 3</option>
@@ -4145,6 +4165,22 @@ label.acctsetrow { align-items:center; }
     ["ESOUL-011","Soul","Soul","","SSS","","","","","","","EBP02/ESOUL-011.png","EBP02"]];
   var SETS = { EBP01:{name:"Booster · Dawn of Palpagos", short:"Booster"}, ETD01:{name:"Trial Deck · Red · Blue", short:"Trial R·B"}, ETD02:{name:"Trial Deck · Green · Purple", short:"Trial G·P"}, PR2026:{name:"Promo Cards (2026)", short:"Promo"}, ESS01:{name:"Sleeve & Card Set Vol. 1", short:"Sleeve Set"}, EBP02:{name:"Booster · Legends Awaken", short:"Booster"} };
   var SET_ORDER = ["EBP01","ETD01","ETD02","ESS01","EBP02","PR2026"];
+  // Extra printings of a set. The first printing is the set itself and is not listed here.
+  // Leave this empty until a printing has its own official card list. Do not invent cards,
+  // prices or a release date. A 1st printing copy and a 2nd printing copy are separate
+  // collection entries, because each printing is its own card id with its own price.
+  // To add one later:
+  //   1. Add catalogue rows with new ids and their own set code. Column 13 (printOf) is the
+  //      first printing card id that row reprints, so Any printing can treat them as one card.
+  //      The SR points at the SR, not at the base card.
+  //   2. Register the printing here, for example
+  //      EBP01: [{ code:"EBP01P2", n:2, name:"2nd printing" }]
+  //      name is the label collectors see. Use the official name when there is one.
+  //   3. Bump CATALOGUE_VERSION and refresh the native catalogue once those rows are real.
+  // A catalogue payload may also carry printings in the same shape. With nothing registered,
+  // every set has one printing and the collection view toggle stays hidden.
+  // Existing own[cardId] entries are never moved.
+  var SET_PRINTINGS = {};
   // Filters > Set: the real sets (plus Promo), each with its products as Product sub filters. Only products that
   // print their own card codes are listed (a booster pack shares the booster box's codes). Upcoming sets carry
   // their codes already, so their cards filter as soon as they are added. Keep in step with SETS when staging a set.
@@ -4236,12 +4272,16 @@ label.acctsetrow { align-items:center; }
   }
   function mkCard(a, set){
     var num=a[0], m=num.match(/(\d+)/g), seq=m?parseInt(m[m.length-1],10):999;
-    return { id:num, name:a[1], nameEn:a[1], kind:a[2], sub:a[3], rare:a[4],
+    var card={ id:num, name:a[1], nameEn:a[1], kind:a[2], sub:a[3], rare:a[4],
       color:a[5]||"Colorless", els:(a[6]?a[6].split("|"):[]),
       apt:(a[7]?a[7].split("|"):[]), cost:a[8], power:a[9], atk:a[10], pic:a[11],
       set:set, setIdx:SET_ORDER.indexOf(set), seq:(a[2]==="Soul"?1000:seq),
       base:num.replace(/(?:OSR|SSP|TSR|TSP|SP|SR)$/,""),
       special:!BASE_RARE[a[4]] };
+    // Column 13 links a later printing to the first printing card it reprints. Absent on every
+    // shipped row, so today's cards gain no field.
+    if(a[13]) card.printOf=String(a[13]);
+    return card;
   }
   var CARDS = RAW.map(function(a){ return mkCard(a,"EBP01"); })
     .concat(RAW2.map(function(a){ return mkCard(a, a[12]); }));
@@ -4291,6 +4331,9 @@ label.acctsetrow { align-items:center; }
     // Sets and their order first: a card resolves its set position as it is built.
     if(pay.sets) for(var k in pay.sets){ if(!SETS[k]) SETS[k]=pay.sets[k]; }
     if(pay.setOrder) pay.setOrder.forEach(function(x){ if(SET_ORDER.indexOf(x)===-1) SET_ORDER.push(x); });
+    // A later payload can register a printing without this build inventing its cards.
+    // Rows still have to arrive as real catalogue cards. Names are copied, never filled in.
+    var printsAdded=registerPrintings(pay && pay.printings);
     if(pay.img){ window.CARD_IMG=window.CARD_IMG||{}; for(var id in pay.img){ if(!window.CARD_IMG[id]) window.CARD_IMG[id]=pay.img[id]; } }
     var known={}; CARDS.forEach(function(c){ known[c.id]=1; });
     var added=0;
@@ -4299,6 +4342,7 @@ label.acctsetrow { align-items:center; }
       try{ CARDS.push(mkCard(row, row[12]||"EBP01")); known[row[0]]=1; added++; }catch(e){}
     });
     if(added){ CARDS.sort(function(a,b){ return (a.setIdx-b.setIdx) || (a.seq-b.seq) || (a.id<b.id?-1:1); }); recountCards(); if(typeof attachCardText==="function") attachCardText(); }
+    if((added||printsAdded) && typeof ensurePrintingSets==="function") ensurePrintingSets();
     return added;
   }
   function storedCatalogue(){ try{ return JSON.parse(localStorage.getItem(CAT_KEY)||"null"); }catch(e){ return null; } }
@@ -4495,7 +4539,7 @@ label.acctsetrow { align-items:center; }
   }
   function activeCol(){ var c=STATE.cols.filter(function(x){return x.id===STATE.active;})[0]; return c||STATE.cols[0]; }
   if (!STATE.active) STATE.active = STATE.cols[0].id;
-  function cleanCols(st){ (st.cols||[]).forEach(function(c){ c.own=cardMap(c.own)||{}; if(c.sealed) c.sealed=sealedMap(c.sealed); }); }
+  function cleanCols(st){ (st.cols||[]).forEach(function(c){ var m=cardMap(c.own)||{}; c.own=(typeof migratePrintings==="function")?migratePrintings(m):m; if(c.sealed) c.sealed=sealedMap(c.sealed); }); }
   cleanCols(STATE);
   var own = activeCol().own;
   // Global wishlist (its own list, separate from owned collections). Migrate old per-card flags once.
@@ -5812,8 +5856,10 @@ label.acctsetrow { align-items:center; }
     Array.prototype.forEach.call(row.querySelectorAll(".chip"), function(ch){ row.removeChild(ch); });
     var any=false;
     FILTER_SETS.forEach(function(x){
-      if(!filters.exps[x.key] || x.products.length<2) return;
-      x.products.forEach(function(p){ any=true;
+      if(!filters.exps[x.key]) return;
+      var prods=x.products.filter(function(p){ return !(typeof printView==="function" && printView()==="any" && typeof isExtraPrintingCode==="function" && isExtraPrintingCode(p.code)); });
+      if(prods.length<2) return;
+      prods.forEach(function(p){ any=true;
         var b = chip(esc(p.name), "", "var(--accent)", !!filters.sets[p.code]); b.classList.add("solid"); b.title = x.name+" · "+p.name;
         b.onclick = function(){ filters.sets[p.code]=!filters.sets[p.code]; b.setAttribute("aria-pressed",filters.sets[p.code]?"true":"false"); render(); };
         row.appendChild(b);
@@ -5973,7 +6019,7 @@ label.acctsetrow { align-items:center; }
       if (q && !cardMatchesQuery(c, filters.q) && !(typeof whereMatches==="function" && whereMatches(o(c.id), filters.q))) return false;
       var kws=keysOn(filters.keywords||{});
       if (kws.length && !kws.some(function(k){ return (c.keywords||[]).indexOf(k)!==-1; })) return false;
-      if (sets.length && sets.indexOf(c.set)===-1) return false;
+      if (sets.length && (typeof setFilterAllows==="function" ? !setFilterAllows(c.set, sets) : sets.indexOf(c.set)===-1)) return false;
       if (!promoTypeAllows(c, promos)) return false;
       if (staplesOn(mode) && !tdIsStapleCard(c)) return false;
       if (cols.length && cols.indexOf(c.color)===-1) return false;
@@ -5982,8 +6028,10 @@ label.acctsetrow { align-items:center; }
       if (els.length && !els.some(function(e){return c.els.indexOf(e)!==-1;})) return false;
       if (!workMatches(c, works)) return false;
       var s=o(c.id);
-      if (mode==="col" && filters.view==="owned" && !has(s)) return false;
-      if (mode==="col" && filters.view==="missing" && has(s)) return false;
+      var held=has(s);
+      if(typeof printViewCollapses==="function" && printViewCollapses()) held=!!viewOwns(c);
+      if (mode==="col" && filters.view==="owned" && !held) return false;
+      if (mode==="col" && filters.view==="missing" && held) return false;
       if ((mode==="col" || mode==="collected") && filters.view==="partial") {
         var copies=rawCount(s.qty)+(Array.isArray(s.graded)?s.graded.length:0);
         if(copies<1 || copies>=4) return false;
@@ -5994,6 +6042,7 @@ label.acctsetrow { align-items:center; }
       if (sinceVisitOn() && !SINCE_VISIT[c.id]) return false;   // only the printings the home catch-up counted
       return true;
     });
+    if(typeof printViewCollapses==="function" && printViewCollapses()) out=collapsePrintings(out);
     var s = filters.sort;
     out.sort(function(a,b){
       var pr=(a.set==="PR2026"?1:0)-(b.set==="PR2026"?1:0);
@@ -6032,6 +6081,8 @@ label.acctsetrow { align-items:center; }
     }
   }
   function render(){
+    if(typeof ensurePrintingSets==="function") ensurePrintingSets();
+    if(typeof paintPrintView==="function") paintPrintView();
     var cards;
     try{ cards = visible(); }catch(e){ reportError(e, "visible"); cards = CARDS.slice(); }
     grid.innerHTML = "";
@@ -6124,7 +6175,7 @@ label.acctsetrow { align-items:center; }
     else if((m==="col" || m==="collected") && filters.view==="partial") $("countLine").textContent = cards.length + (cards.length===1?" printing":" printings") + " with 1–3 copies in this collection";
     else if((m==="col" || m==="collected") && filters.view==="extras") $("countLine").textContent = cards.length + (cards.length===1?" extra":" extras");
     else if(m==="collected") $("countLine").textContent = cards.length + (cards.length===1?" card":" cards") + " collected";
-    else $("countLine").textContent = cards.length + (cards.length===1?" card":" cards") + " shown of " + TOTAL;
+    else $("countLine").textContent = cards.length + (cards.length===1?" card":" cards") + " shown of " + ((typeof printViewCollapses==="function" && printViewCollapses())?printKeyTotal():TOTAL);
     if(collectedMode){ syncCollectedTogs(); renderCollectedSealed(); }
     paintPromoScope();
     try{ renderValueGuess(); }catch(e){ reportError(e, "value guess"); }
@@ -6274,12 +6325,14 @@ label.acctsetrow { align-items:center; }
     var dateTag="";
     if(wishMode && wished && wt) dateTag='<span class="datetag">· added '+esc(relTime(wt))+'</span>';
     else if(at && (collectedMode || has(s))) dateTag='<span class="datetag">· added '+esc(relTime(at))+'</span>';
+    var pnote=(typeof printingNote==="function") ? printingNote(c) : "";
     el.innerHTML =
       '<div class="art">'+artHTML(c)+ gbadge +
       '</div>'+
       '<div class="cbody">'+
         '<div class="cname">'+esc(c.name)+'</div>'+
         '<div class="dateline">'+(dateTag||'')+'</div>'+
+        (pnote?'<div class="pprint">'+esc(pnote)+'</div>':'')+
         tileCaptionRare(c)+
         (priceTag?'<div class="cstats">'+priceTag+'</div>':'')+
         (wishMode && wished ? '<div class="wishrow"><button class="wprio p-'+wishPrio(c.id)+'" type="button" aria-label="Priority: '+WISH_PRIO_LABEL[wishPrio(c.id)]+'. Tap to change">'+WISH_PRIO_LABEL[wishPrio(c.id)]+'</button><button class="wtarget" type="button" aria-label="Buy at or under price">'+(wishTarget(c.id)>0 ? 'Buy at \u2264 '+esc(money(wishTarget(c.id))) : 'Set buy price')+'</button></div>' : '')+
@@ -6332,38 +6385,70 @@ label.acctsetrow { align-items:center; }
   // ---- Stats ----
   function stats(){
     var printings=0, master=new Set(), chase=0, byColor={}, bySet={}, value=0, gradedCount=0, copies=0;
+    if(typeof ensurePrintingSets==="function") ensurePrintingSets();
+    var any=typeof printView==="function" && printView()==="any" && typeof printViewMatters==="function" && printViewMatters();
+    var colorDen=COLOR_TOTAL, setDen=SET_TOTAL, shownTotal=TOTAL, chaseDen=CHASE_TOTAL;
     COLORS.forEach(function(c){ byColor[c]=0; });
     SET_ORDER.forEach(function(k){ bySet[k]=0; });
     CARDS.forEach(function(c){
       var s=o(c.id); value += cardValue(s); if(s.graded) gradedCount += s.graded.length;
       copies += copiesOf(s);
-      if (has(s)){ printings++; master.add(c.base); if(c.special) chase++; if(byColor[c.color]!=null) byColor[c.color]++; if(bySet[c.set]!=null) bySet[c.set]++; }
+      if (!any && has(s)){ printings++; master.add(c.base); if(c.special) chase++; if(byColor[c.color]!=null) byColor[c.color]++; if(bySet[c.set]!=null) bySet[c.set]++; }
     });
-    var pct = pctOf(printings,TOTAL);
+    // Any printing counts a card once. Copies and binder value still add every entry,
+    // because a second printing in the binder is a real copy with its own price.
+    if(any){
+      var seen={}, spec={}, colorTot={}, setTot={}, chaseSeen={};
+      COLORS.forEach(function(c){ colorTot[c]=0; });
+      SET_ORDER.forEach(function(k){ setTot[k]=0; });
+      CARDS.forEach(function(c){
+        var key=printKey(c);
+        if(c.special) spec[key]=1;
+        if(seen[key]) return; seen[key]=1;
+        var fam=printFamily(c);
+        if(colorTot[c.color]!=null) colorTot[c.color]++;
+        if(setTot[fam]==null) setTot[fam]=0;
+        setTot[fam]++;
+        if(ownsAnyPrinting(c)){
+          printings++; master.add(c.base);
+          if(byColor[c.color]!=null) byColor[c.color]++;
+          if(bySet[fam]==null) bySet[fam]=0;
+          bySet[fam]++;
+        }
+      });
+      CARDS.forEach(function(c){
+        var key=printKey(c);
+        if(!c.special || chaseSeen[key] || !ownsAnyPrinting(c)) return;
+        chaseSeen[key]=1; chase++;
+      });
+      colorDen=colorTot; setDen=setTot; shownTotal=Object.keys(seen).length; chaseDen=Object.keys(spec).length;
+    }
+    _viewTotal=shownTotal; _chaseTotal=chaseDen;
+    var pct = pctOf(printings,shownTotal);
     $("pctNum").textContent = pct+"%";
     $("xpfill").style.width = pct+"%";
     // Every copy held, raw and graded together, next to the unique count (left off an empty binder).
-    $("ownMeta").textContent = printings+" of "+TOTAL+" cards collected"+(copies?(" · "+copies+(copies===1?" copy":" copies")):"");
+    $("ownMeta").textContent = printings+" of "+shownTotal+" cards collected"+(copies?(" · "+copies+(copies===1?" copy":" copies")):"");
     // How long the wishlist is, so you do not have to open it to find out.
     var wm=$("wishMeta"); if(wm) wm.textContent = wishCount()+" on wishlist";
     _masterN = master.size; _chaseN = chase; _ownN = printings; _copiesN = copies;
-    _promoN = bySet["PR2026"]||0; _promoT = SET_TOTAL["PR2026"]||0;
-    var _ex = releasedExpansions({ owned:bySet, tot:SET_TOTAL }); _setsN = _ex.done; _setsT = _ex.tot;
+    _promoN = bySet["PR2026"]||0; _promoT = setDen["PR2026"]||0;
+    var _ex = releasedExpansions({ owned:bySet, tot:setDen }); _setsN = _ex.done; _setsT = _ex.tot;
     _rewardsN = Math.min(SPHERE_TIERS.length, maxTierReached()+1); _rewardsT = SPHERE_TIERS.length;
     paintDual();
     $("valStat").textContent = money(binderValue(valueBasis));
     $("valMeta").textContent = (valueBasis==="sold"?"based on last 5 sold":"based on live listings")+(gradedCount?(" · "+gradedCount+(gradedCount===1?" slab":" slabs")):"");
     var cb=$("colorBars"); cb.innerHTML="";
     COLORS.forEach(function(c){
-      var owned=byColor[c], tot=COLOR_TOTAL[c], w=pctOf(owned,tot);
+      var owned=byColor[c], tot=colorDen[c], w=pctOf(owned,tot);
       var row=document.createElement("div"); row.className="cbrow";
       row.innerHTML='<div class="top"><span class="nm">'+c+'</span><span class="frac">'+owned+'/'+tot+'</span></div><span class="track"><span class="fillc" style="width:'+w+'%;background:'+colVar(c)+'"></span></span>';
       cb.appendChild(row);
     });
     var sp=$("setPills"); sp.innerHTML="";
-    SET_ORDER.filter(function(k){ return k!=="PR2026"; }).forEach(function(k){
+    SET_ORDER.filter(function(k){ return k!=="PR2026" && !(any && isExtraPrintingCode(k)) && SETS[k]; }).forEach(function(k){
       var pill=document.createElement("span"); pill.className="setpill"; pill.title=SETS[k].name;
-      pill.innerHTML=SETS[k].short+' <b>'+bySet[k]+'/'+SET_TOTAL[k]+'</b>';
+      pill.innerHTML=SETS[k].short+' <b>'+(bySet[k]||0)+'/'+(setDen[k]||0)+'</b>';
       sp.appendChild(pill);
     });
     // Wishlist view retitles the value panel and drops completion-by-colour (the dashboard itself is hidden in wishlist/favourites/graded modes).
@@ -6379,11 +6464,11 @@ label.acctsetrow { align-items:center; }
     }
   }
   // Merged Base set / Chase cards counter: tap the panel to switch which one it shows.
-  var _ownN=0, _copiesN=0, _masterN=0, _chaseN=0, _promoN=0, _promoT=0, _setsN=0, _setsT=0, _rewardsN=0, _rewardsT=6;
+  var _ownN=0, _copiesN=0, _masterN=0, _chaseN=0, _promoN=0, _promoT=0, _setsN=0, _setsT=0, _rewardsN=0, _rewardsT=6, _viewTotal=TOTAL, _chaseTotal=CHASE_TOTAL;
   var DUAL_ORDER=["sets","chase","promo","rewards"], dualMetric="sets";
   var DUAL_META={
     sets:   ["Sets completed",   function(){return _setsN;},    function(){return _setsT;}],
-    chase:  ["Chase cards",      function(){return _chaseN;},   function(){return CHASE_TOTAL;}],
+    chase:  ["Chase cards",      function(){return _chaseN;},   function(){return _chaseTotal;}],
     promo:  ["Promo cards",      function(){return _promoN;},   function(){return _promoT;}],
     rewards:["Rewards unlocked", function(){return _rewardsN;}, function(){return _rewardsT;}]
   };
@@ -8464,10 +8549,306 @@ label.acctsetrow { align-items:center; }
     return '<div class="collage n'+ordered.length+'">'+ordered.map(function(c){ return '<img src="'+imgSrc(c)+'" alt="'+esc(c.name)+'">'; }).join("")+'</div>';
   }
 
+  // ---- Set printings (1st printing / 2nd printing) -----------------------------------------------
+  // A printing is a catalogue generation of a set, not the 1st/2nd edition stamp stored on one
+  // entry in rawEditions. Each printing has its own card id, so its own collection entry and its
+  // own price. The toggle only changes which cards the collection view groups. It never writes own.
+  function printView(){
+    var v="";
+    try{ v=String((typeof lsGet==="function" ? lsGet("palvault-print-view") : "")||""); }catch(e){ v=""; }
+    return v==="by" ? "by" : "any";
+  }
+  function setPrintView(mode){
+    mode=(mode==="by") ? "by" : "any";
+    if(typeof lsSet==="function") lsSet("palvault-print-view", mode);
+    if(typeof paintPrintView==="function") paintPrintView();
+    if(typeof renderSetBrowse==="function") renderSetBrowse();
+    if(typeof render==="function" && typeof grid!=="undefined" && grid) render();
+  }
+  function printingOrdinal(n){
+    n=+n||1;
+    if(n===1) return "1st printing";
+    if(n===2) return "2nd printing";
+    if(n===3) return "3rd printing";
+    return n+"th printing";
+  }
+  function printingList(fam){
+    var map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS) || {};
+    var list=map[fam];
+    return Array.isArray(list) ? list : [];
+  }
+  function isExtraPrintingCode(code){
+    var map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS) || {}, fam, i, list;
+    for(fam in map){
+      if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
+      list=map[fam]||[];
+      for(i=0;i<list.length;i++){ if(list[i] && list[i].code===code) return true; }
+    }
+    return false;
+  }
+  function printFamily(card){
+    var set=card && card.set, map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS)||{}, fam, i, list;
+    if(!set) return "";
+    for(fam in map){
+      if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
+      list=map[fam]||[];
+      for(i=0;i<list.length;i++){ if(list[i] && list[i].code===set) return fam; }
+    }
+    return set;
+  }
+  function printFamilyCodes(code){
+    var map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS)||{}, fam, i, list, hit="";
+    if(!code) return [];
+    if(map[code]) hit=code;
+    else {
+      for(fam in map){
+        if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
+        list=map[fam]||[];
+        for(i=0;i<list.length;i++){ if(list[i] && list[i].code===code){ hit=fam; break; } }
+        if(hit) break;
+      }
+    }
+    if(!hit) return [code];
+    var out=[hit];
+    list=map[hit]||[];
+    for(i=0;i<list.length;i++){ if(list[i] && list[i].code && out.indexOf(list[i].code)<0) out.push(list[i].code); }
+    return out;
+  }
+  function printNumber(card){
+    var set=card && card.set, map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS)||{}, fam, i, list;
+    for(fam in map){
+      if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
+      list=map[fam]||[];
+      for(i=0;i<list.length;i++){ if(list[i] && list[i].code===set) return Math.max(2, +list[i].n||2); }
+    }
+    return 1;
+  }
+  function printName(card){
+    var set=card && card.set, map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS)||{}, fam, i, list;
+    for(fam in map){
+      if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
+      list=map[fam]||[];
+      for(i=0;i<list.length;i++){
+        if(list[i] && list[i].code===set) return list[i].name || printingOrdinal(list[i].n);
+      }
+    }
+    return "1st printing";
+  }
+  // The first printing card id this row reprints, or its own id when it is the only printing.
+  function printKey(card){
+    if(!card) return "";
+    return card.printOf ? String(card.printOf) : String(card.id||"");
+  }
+  function printViewMatters(){
+    var map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS)||{}, fam, i, j, list, code;
+    if(typeof CARDS==="undefined" || !CARDS) return false;
+    for(fam in map){
+      if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
+      list=map[fam]||[];
+      for(i=0;i<list.length;i++){
+        code=list[i] && list[i].code; if(!code) continue;
+        for(j=0;j<CARDS.length;j++){ if(CARDS[j] && CARDS[j].set===code) return true; }
+      }
+    }
+    return false;
+  }
+  function printViewCollapses(){
+    if(printView()!=="any" || !printViewMatters()) return false;
+    if(typeof colMode==="function" && colMode()!=="col") return false;
+    if(typeof filters!=="undefined" && filters && (filters.view==="partial" || filters.view==="extras")) return false;
+    return true;
+  }
+  function ownsAnyPrinting(card){
+    if(!card || typeof CARDS==="undefined") return false;
+    var key=printKey(card), i, c;
+    for(i=0;i<CARDS.length;i++){
+      c=CARDS[i];
+      if(printKey(c)!==key) continue;
+      if(typeof ownsForCompletion==="function" && ownsForCompletion(c)) return true;
+    }
+    return false;
+  }
+  function viewOwns(card){
+    if(printView()==="any" && printViewMatters()) return ownsAnyPrinting(card);
+    return typeof ownsForCompletion==="function" && ownsForCompletion(card);
+  }
+  function printKeyTotal(){
+    var keys={}, i;
+    if(typeof CARDS==="undefined" || !CARDS) return 0;
+    for(i=0;i<CARDS.length;i++) keys[printKey(CARDS[i])]=1;
+    return Object.keys(keys).length;
+  }
+  // One tile per card across printings. Prefer a printing the collection actually holds,
+  // then the earlier printing, so the stepper edits a real entry and never a blended count.
+  function collapsePrintings(list){
+    if(!list) return [];
+    if(printView()!=="any" || !printViewMatters()) return list.slice();
+    var best={}, order=[], i, c, key, cur, co, oo;
+    for(i=0;i<list.length;i++){
+      c=list[i]; key=printKey(c);
+      if(!best[key]){ best[key]=c; order.push(key); continue; }
+      cur=best[key];
+      co=(typeof ownsForCompletion==="function" && ownsForCompletion(c))?1:0;
+      oo=(typeof ownsForCompletion==="function" && ownsForCompletion(cur))?1:0;
+      if(co>oo || (co===oo && printNumber(c)<printNumber(cur))) best[key]=c;
+    }
+    var out=[];
+    for(i=0;i<order.length;i++) out.push(best[order[i]]);
+    return out;
+  }
+  function printingNote(card){
+    if(!card || !printViewMatters()) return "";
+    var bits=[], i, c, key=printKey(card), seen={};
+    if(printNumber(card)>1) bits.push(printName(card));
+    if(printView()==="any" && typeof CARDS!=="undefined"){
+      for(i=0;i<CARDS.length;i++){
+        c=CARDS[i];
+        if(!c || c.id===card.id || printKey(c)!==key) continue;
+        if(!(typeof ownsForCompletion==="function" && ownsForCompletion(c))) continue;
+        var nm=printName(c); if(seen[nm]) continue; seen[nm]=1;
+        bits.push("Also "+nm);
+      }
+    }
+    return bits.join(" · ");
+  }
+  // Set tile money. The whole collection always includes every printing. A single set tile
+  // includes the other printings only in Any printing. By printing keeps each total apart.
+  // Prices stay on each card id. This only chooses which ids a tile adds up.
+  function printingValueSets(sets){
+    var src=sets||[], out=[], i, k, codes, whole=true;
+    for(i=0;i<src.length;i++){ if(out.indexOf(src[i])<0) out.push(src[i]); }
+    if(typeof SET_ORDER!=="undefined" && SET_ORDER){
+      for(i=0;i<SET_ORDER.length;i++){ if(out.indexOf(SET_ORDER[i])<0){ whole=false; break; } }
+    } else whole=false;
+    if(!(whole || printView()==="any")) return out;
+    for(i=0;i<out.length;i++){
+      codes=printFamilyCodes(out[i]);
+      for(k=0;k<codes.length;k++){ if(out.indexOf(codes[k])<0) out.push(codes[k]); }
+    }
+    return out;
+  }
+  function setFilterAllows(code, codes){
+    if(!codes || !codes.length) return true;
+    if(codes.indexOf(code)!==-1) return true;
+    if(printView()==="any" && printViewMatters()){
+      var fams=printFamilyCodes(code), i;
+      for(i=0;i<fams.length;i++){ if(codes.indexOf(fams[i])!==-1) return true; }
+    }
+    return false;
+  }
+  function cardsForSetView(set){
+    var codes=(printView()==="any" && printViewMatters()) ? printFamilyCodes(set) : [set];
+    return CARDS.filter(function(c){ return codes.indexOf(c.set)!==-1; });
+  }
+  function extraPrintings(){
+    var map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS)||{}, out=[], fam, i, list, p, j, hit;
+    for(fam in map){
+      if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
+      list=map[fam]||[];
+      for(i=0;i<list.length;i++){
+        p=list[i]; if(!p || !p.code) continue;
+        hit=false;
+        if(typeof CARDS!=="undefined" && CARDS){ for(j=0;j<CARDS.length;j++){ if(CARDS[j] && CARDS[j].set===p.code){ hit=true; break; } } }
+        if(hit) out.push(p);
+      }
+    }
+    return out;
+  }
+  // Register a printing's set name, sort slot and product chip from SET_PRINTINGS.
+  // A no-op while the registry is empty, so shipped set order and filters stay put.
+  function ensurePrintingSets(){
+    var map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS)||{};
+    var changed=false, fam, i, list, p, pos, block;
+    for(fam in map){
+      if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
+      list=map[fam]||[];
+      pos=(typeof SET_ORDER!=="undefined") ? SET_ORDER.indexOf(fam) : -1;
+      block=(typeof filterSetOf==="function") ? filterSetOf(fam) : null;
+      for(i=0;i<list.length;i++){
+        p=list[i]; if(!p || !p.code) continue;
+        if(typeof SETS==="object" && SETS && !SETS[p.code]){
+          SETS[p.code]={ name:String(p.name||printingOrdinal(+p.n||2)), short:String(p.short||p.name||"Printing") };
+        }
+        if(typeof SET_ORDER!=="undefined" && SET_ORDER.indexOf(p.code)<0){
+          if(pos>=0){ SET_ORDER.splice(pos+1, 0, p.code); pos=pos+1; }
+          else SET_ORDER.push(p.code);
+          changed=true;
+        }
+        if(block && block.products && !block.products.some(function(x){ return x.code===p.code; })){
+          block.products.push({ code:p.code, name:String(p.name||printingOrdinal(+p.n||2)) });
+        }
+      }
+    }
+    if(changed && typeof CARDS!=="undefined" && CARDS && typeof SET_ORDER!=="undefined"){
+      CARDS.forEach(function(c){ var idx=SET_ORDER.indexOf(c.set); if(idx>=0) c.setIdx=idx; });
+    }
+  }
+  // Collection entries are already keyed by card id. A later printing is a new id, so there is
+  // nothing to move and nothing to drop. The same object comes back, fields and all.
+  function migratePrintings(ownMap){
+    if(!ownMap || typeof ownMap!=="object") return ownMap;
+    return ownMap;
+  }
+  // Copy a catalogue payload's printings into SET_PRINTINGS. Returns how many were added.
+  // A missing name stays missing. Nothing here invents cards or prices.
+  function registerPrintings(table){
+    var nAdd=0, map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS);
+    if(!map || !table || typeof table!=="object") return 0;
+    Object.keys(table).forEach(function(fam){
+      var list=table[fam]; if(!Array.isArray(list)) return;
+      if(!map[fam]) map[fam]=[];
+      list.forEach(function(p){
+        if(!p || typeof p.code!=="string" || !p.code) return;
+        if(map[fam].some(function(x){ return x.code===p.code; })) return;
+        var n=+p.n, row={ code:p.code, n:(n>=2?n:2) };
+        if(p.name) row.name=String(p.name).slice(0,80);
+        if(p.short) row.short=String(p.short).slice(0,40);
+        map[fam].push(row); nAdd++;
+      });
+    });
+    return nAdd;
+  }
+  function paintPrintView(){
+    var on=printViewMatters(), mode=printView();
+    ["printViewBrowse","printViewGrid"].forEach(function(id){
+      var box=$(id); if(!box) return;
+      box.hidden=!on;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-pv]"), function(b){
+        b.setAttribute("aria-pressed", b.getAttribute("data-pv")===mode ? "true" : "false");
+      });
+    });
+  }
+  function wirePrintView(id){
+    var box=$(id); if(!box || box._pv) return; box._pv=1;
+    box.addEventListener("click", function(e){
+      var b=e.target && e.target.closest ? e.target.closest("[data-pv]") : null;
+      if(!b || !box.contains(b)) return;
+      setPrintView(b.getAttribute("data-pv"));
+    });
+  }
+  wirePrintView("printViewBrowse");
+  wirePrintView("printViewGrid");
+
   // per-set owned/total for the current collection
+  // Any printing counts a card once on the first printing's set. By printing, and every set
+  // that has only one printing, counts each catalogue card on its own set.
   function setProgress(){
-    var owned={}, tot={}; SET_ORDER.forEach(function(k){ owned[k]=0; tot[k]=0; });
-    CARDS.forEach(function(c){ tot[c.set]++; if(ownsForCompletion(c)) owned[c.set]++; });
+    var owned={}, tot={};
+    SET_ORDER.forEach(function(k){ owned[k]=0; tot[k]=0; });
+    if(printView()!=="any" || !printViewMatters()){
+      CARDS.forEach(function(c){
+        if(tot[c.set]==null){ tot[c.set]=0; owned[c.set]=0; }
+        tot[c.set]++; if(ownsForCompletion(c)) owned[c.set]++;
+      });
+      return { owned:owned, tot:tot };
+    }
+    var seen={};
+    CARDS.forEach(function(c){
+      var key=printKey(c); if(seen[key]) return; seen[key]=1;
+      var fam=printFamily(c);
+      if(tot[fam]==null){ tot[fam]=0; owned[fam]=0; }
+      tot[fam]++; if(ownsAnyPrinting(c)) owned[fam]++;
+    });
     return { owned:owned, tot:tot };
   }
   function rarityProgress(){
@@ -11913,11 +12294,15 @@ label.acctsetrow { align-items:center; }
   // with. The Sphere is still one tab away. missingStaples is the Tournament staples filter, off until tapped.
   var missingGoal="master", missingChoice={set:"",rarity:"",pal:""}, missingSort="number";
   var missingStaples=false;
-  function missingItems(cards, extra){ return cards.filter(function(c){ return !ownsForCompletion(c); }).map(function(c){
+  function missingItems(cards, extra){
+    var view=!extra && typeof printView==="function" && printView()==="any" && typeof printViewMatters==="function" && printViewMatters();
+    var list=(view && typeof collapsePrintings==="function") ? collapsePrintings(cards) : cards;
+    return list.filter(function(c){ return !(view ? ownsAnyPrinting(c) : ownsForCompletion(c)); }).map(function(c){
     var item={card:c, need:1}; if(extra&&extra[c.id]) item.need=extra[c.id]; return item;
   }); }
   function masterSetMissingGoal(){
-    var items=missingItems(CARDS), total=CARDS.length, owned=total-items.length;
+    var pool=(typeof printView==="function" && printView()==="any" && typeof printViewMatters==="function" && printViewMatters() && typeof collapsePrintings==="function") ? collapsePrintings(CARDS) : CARDS;
+    var items=missingItems(pool), total=pool.length, owned=total-items.length;
     return {items:items,remaining:items.length,total:total,owned:owned,percent:pctOf(owned,total)};
   }
   function nextSphereMissingGoal(){
@@ -11953,12 +12338,14 @@ label.acctsetrow { align-items:center; }
       if(!best || candidate.remaining<best.remaining || (candidate.remaining===best.remaining && candidate.percent>best.percent)) best=candidate;
     });
     if(!best) return null;
-    best.items=missingItems(CARDS.filter(function(c){ return c.set===best.set; }));
+    best.items=missingItems((typeof cardsForSetView==="function")?cardsForSetView(best.set):CARDS.filter(function(c){ return c.set===best.set; }));
     return best;
   }
   function selectedSetMissingGoal(){
     var set=missingChoice.set; if(!set) return closestSetMissingGoal();
-    var cards=CARDS.filter(function(c){ return c.set===set; }), items=missingItems(cards), total=cards.length, owned=total-items.length;
+    var cards=(typeof cardsForSetView==="function")?cardsForSetView(set):CARDS.filter(function(c){ return c.set===set; });
+    var items=missingItems(cards), folded=typeof printView==="function" && printView()==="any" && typeof printViewMatters==="function" && printViewMatters() && typeof collapsePrintings==="function";
+    var total=folded?collapsePrintings(cards).length:cards.length, owned=total-items.length;
     return {set:set,total:total,owned:owned,remaining:items.length,percent:pctOf(owned,total),items:items};
   }
   function closestRarityMissingGoal(){
@@ -12506,7 +12893,7 @@ label.acctsetrow { align-items:center; }
   // A short plain text snapshot of the Collection dashboard to paste into a chat or post. Binder value stays
   // out: collector mode can hide prices, and a shared number would go stale.
   function collectionSummaryText(){
-    return [_ownN+" of "+TOTAL+" cards collected", _copiesN+(_copiesN===1?" copy":" copies"), pctOf(_ownN,TOTAL)+" percent complete",
+    return [_ownN+" of "+_viewTotal+" cards collected", _copiesN+(_copiesN===1?" copy":" copies"), pctOf(_ownN,_viewTotal)+" percent complete",
       wishCount()+" on wishlist", _setsN+" of "+_setsT+" sets completed"].join("\n");
   }
   function copyPlainText(text, okMsg, boxTitle, boxHint){
@@ -15916,6 +16303,8 @@ label.acctsetrow { align-items:center; }
   // are the sets. Tapping any tile opens the card grid (openAllCards / openSet).
   function renderSetBrowse(){
     var br=$("setBrowse"); if(!br) return; br.innerHTML="";
+    ensurePrintingSets();
+    if(typeof paintPrintView==="function") paintPrintView();
     var sp=setProgress();
     // 1) All Cards — the three highest-priced cards as a collage (falls back to the baked image until prices load).
     var oAll=0, tAll=0; SET_ORDER.forEach(function(k){ oAll+=sp.owned[k]; tAll+=sp.tot[k]; });
@@ -15947,6 +16336,14 @@ label.acctsetrow { align-items:center; }
       if(hide && setsFinished(x.sets, sp)) return;
       br.appendChild(expansionTile(x, sp)); shown++;
     });
+    // By printing gives each later printing its own tile. Any printing keeps it inside the first set.
+    if(printView()==="by"){
+      extraPrintings().forEach(function(p){
+        if(!SETS[p.code]) return;
+        if(hide && setsFinished([p.code], sp)) return;
+        br.appendChild(oneSetTile(p.code, sp)); shown++;
+      });
+    }
     // shown counts released tiles only: upcoming sets always stay, so counting them meant this never
     // appeared. It sits straight after All Cards, and Show all goes through the chip so its state stays in step.
     if(hide && !shown){
@@ -15966,10 +16363,14 @@ label.acctsetrow { align-items:center; }
   function browseFinishedSetCount(sp){
     var n=setsFinished(["PR2026"], sp)?1:0;
     BROWSE_EXPANSIONS.forEach(function(x){ if(!x.upcoming && setsFinished(x.sets, sp)) n++; });
+    if(typeof printView==="function" && printView()==="by" && typeof extraPrintings==="function"){
+      extraPrintings().forEach(function(p){ if(setsFinished([p.code], sp)) n++; });
+    }
     return n;
   }
   // Both market bases for owned copies and graded cards in the active collection.
   function setCollectionValueHtml(sets){
+    if(typeof printingValueSets==="function") sets=printingValueSets(sets);
     var live=0, sold=0;
     CARDS.forEach(function(c){
       if(sets.indexOf(c.set)<0) return;
@@ -16088,6 +16489,7 @@ label.acctsetrow { align-items:center; }
   }
   function openSet(k, view, promo){
     view=view||"all";
+    if(typeof ensurePrintingSets==="function") ensurePrintingSets();
     clearSinceVisit();
     // Start clean so a leftover color/rarity/element filter doesn't ride along.
     filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view=view;
@@ -16104,6 +16506,7 @@ label.acctsetrow { align-items:center; }
   // Open several sets at once (a Browse expansion that groups multiple products, e.g. Dawn of Palpagos).
   function openSetGroup(sets, view){
     view=view||"all";
+    if(typeof ensurePrintingSets==="function") ensurePrintingSets();
     clearSinceVisit();
     filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view=view;
     FILTER_SETS.forEach(function(x){   // choose each set in the group; pick products only when the group is part of a set
@@ -16159,6 +16562,9 @@ label.acctsetrow { align-items:center; }
     var upcomingNames={}; SEALED.forEach(function(p){ if(preOrToday(p)) upcomingNames[releaseName(p)]=true; });
     tl.innerHTML='<div class="releasehero"><div><div class="releaseeyebrow">'+icon('calendar')+' The road ahead</div><h3>Every set, in order</h3><p>Track every set, see what you have collected, and get ready for what launches next.</p></div><div class="releasecount"><b>'+Object.keys(upcomingNames).length+'</b><span>upcoming releases</span></div></div><div class="releasegroup-label">Card sets</div>';
     SET_ORDER.forEach(function(k){
+      // A later printing has no release row until its own date is real data in SET_META.
+      // Any printing folds that set into the first one, so it is not a second release either.
+      if(typeof isExtraPrintingCode==="function" && isExtraPrintingCode(k) && ((typeof printView==="function" && printView()==="any") || !(SET_META[k] && SET_META[k].release))) return;
       var m=SET_META[k]||{}, box=boxSrc(k), owned=sp.owned[k], tot=sp.tot[k], pct=pctOf(owned,tot);
       var parsedRelease=Date.parse(m.release||""), live=(Number.isFinite(parsedRelease)&&parsedRelease<=Date.now())||k==="PR2026";
       var row=document.createElement("div"); row.className="trow "+(live?"treleased":"tupcoming")+" clickable";
@@ -16172,7 +16578,7 @@ label.acctsetrow { align-items:center; }
       wireCalButton(row, SETS[k].name+" release", m.release, "Release day for "+SETS[k].name+". Palworld TCG.");
       row.onclick=function(){ openSet(k); };
       row.querySelector('[data-action="set"]').onclick=function(e){ e.stopPropagation(); openSet(k,"missing"); };
-      row.querySelector('[data-action="wish"]').onclick=function(e){ e.stopPropagation(); addMissingToWishlist(missingItems(CARDS.filter(function(c){ return c.set===k; }))); };
+      row.querySelector('[data-action="wish"]').onclick=function(e){ e.stopPropagation(); addMissingToWishlist(missingItems((typeof cardsForSetView==="function")?cardsForSetView(k):CARDS.filter(function(c){ return c.set===k; }))); };
       var deckBtn=row.querySelector('[data-action="deck"]'); if(deckBtn) deckBtn.onclick=function(e){ e.stopPropagation(); openTrialDeck(k); };
       tl.appendChild(row);
     });

@@ -195,6 +195,9 @@ jobs:
       - name: Deck owned only guard
         run: node tools/test_deck_owned_only.cjs
 
+      - name: Second printing collection view
+        run: node tools/test_printings.cjs
+
       - name: Small 2.4.2 fixes (shop list, notification note, push registration, sealed art)
         run: node tools/test_small_fixes.cjs
 
