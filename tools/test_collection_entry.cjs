@@ -75,7 +75,9 @@ test('a graded card at 0 still has the stepper, with the collected tick in the s
 test('the count box and the list side slot do not change width with the count', () => {
   assert.match(source, /\.qty \{ display:flex; align-items:stretch; flex:none;/);
   assert.match(source, /\.qty span \{[^}]*width:2ch; min-width:2ch; flex:none;/);
-  assert.match(source, /\.qty \.plus::before \{ content:""; position:absolute; left:0; right:0; top:-18px; height:18px; \}/);
+  assert.doesNotMatch(source, /\.qty \.plus::before/);
+  assert.match(source, /\.card \.dateline \{[^}]*height:1\.05em;/);
+  assert.match(source, /<div class="dateline">'\+\(dateTag\|\|''\)\+'<\/div>/);
   assert.match(source, /\.card \.datetag \{[^}]*white-space:nowrap;/);
   assert.match(source, /\.grid\.list \.card \.ownbtn, \.grid\.list \.card \.wishbtn \{ flex:none; width:38px;/);
 });

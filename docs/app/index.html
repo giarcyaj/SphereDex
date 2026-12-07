@@ -349,6 +349,8 @@
   .wish.on { background:var(--r-RR); color:#2a1e00; }
   .cbody { padding:9px 10px 11px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:5px; flex:1; transition:filter .25s, opacity .25s; }
   .card .datetag { font-size:.68rem; color:var(--ink-soft); font-weight:400; white-space:nowrap; }
+  /* One line is always reserved, empty until a card is added, so "added just now" does not push the stepper. */
+  .card .dateline { height:1.05em; line-height:1.05em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.68rem; color:var(--ink-soft); }
   .kv.dates { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   .kv.dates dt { color:var(--ink-soft); font-size:.72rem; }
   .kv.dates dd { font-size:.8rem; }
@@ -408,10 +410,6 @@
   .qty button { border:none; background:transparent; color:var(--ink-soft); width:28px; flex:none; align-self:stretch; padding:0; font-size:1.05rem; font-weight:700; line-height:1; }
   .qty button:hover { color:var(--accent-ink); background:color-mix(in srgb, var(--accent) 12%, transparent); }
   .qty button:disabled { opacity:.35; }
-  /* The "added just now" line can drop the foot by about one line on a narrow tile.
-     This keeps a second tap on the same spot on +. */
-  .qty .plus { position:relative; }
-  .qty .plus::before { content:""; position:absolute; left:0; right:0; top:-18px; height:18px; }
   .qty button:disabled:hover { color:var(--ink-soft); background:transparent; }
   .qty span { font-family:var(--font-mono); font-size:.8rem; font-variant-numeric:tabular-nums; width:2ch; min-width:2ch; flex:none; display:flex; align-items:center; justify-content:center; font-weight:600; }
 
@@ -6278,7 +6276,8 @@ label.acctsetrow { align-items:center; }
       '<div class="art">'+artHTML(c)+ gbadge +
       '</div>'+
       '<div class="cbody">'+
-        '<div class="cname">'+esc(c.name)+(dateTag? ' <small class="datetag" style="font-weight:400;opacity:.72">'+dateTag+'</small>':'')+'</div>'+
+        '<div class="cname">'+esc(c.name)+'</div>'+
+        '<div class="dateline">'+(dateTag||'')+'</div>'+
         tileCaptionRare(c)+
         (priceTag?'<div class="cstats">'+priceTag+'</div>':'')+
         (wishMode && wished ? '<div class="wishrow"><button class="wprio p-'+wishPrio(c.id)+'" type="button" aria-label="Priority: '+WISH_PRIO_LABEL[wishPrio(c.id)]+'. Tap to change">'+WISH_PRIO_LABEL[wishPrio(c.id)]+'</button><button class="wtarget" type="button" aria-label="Buy at or under price">'+(wishTarget(c.id)>0 ? 'Buy at \u2264 '+esc(money(wishTarget(c.id))) : 'Set buy price')+'</button></div>' : '')+
