@@ -1,6 +1,7 @@
 import UIKit
 import AVFoundation
 import Vision
+import ImageIO
 import QuartzCore
 
 // Card numbers: E + set-code letters + optional set digits + optional hyphen + 3 digits + optional rarity letters.
@@ -66,6 +67,13 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     private var processing = false          // finalising a candidate (edition); blocks new work
     private var forceCapture = false        // set on tap (camera queue); next frame is a deliberate capture
     private var lastFullMatch: TimeInterval = 0   // throttle full-mode live image matching (camera queue only)
+    // How far Vision has to turn the frames arriving now so it sees the card the right way up, worked out
+    // from the interface orientation by applyOrientation(). Camera queue only, like the two flags above:
+    // applyOrientation hands a new value over with queue.async and captureOutput reads it once per frame,
+    // so no frame can ever see a half written value and nothing is shared across queues. It starts at
+    // .right, the portrait value this scanner has always used, so a device whose interface orientation
+    // cannot be read behaves exactly as it does today rather than guessing.
+    private var visionOrientation: CGImagePropertyOrientation = .right
 
     // Overlay pieces
     private let reticle = UIView()
@@ -128,6 +136,7 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         overlay.frame = view.bounds
         flashView.frame = view.bounds
         layoutReticle()
+        applyOrientation()
     }
 
     // Don't let the full-screen tap gesture swallow taps meant for the close button or mode toggle.
@@ -156,8 +165,60 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         preview.frame = view.bounds
         view.layer.insertSublayer(preview, at: 0)
         previewLayer = preview
+        // Apply it here as well as from viewDidLayoutSubviews. On the first run camera permission path
+        // configureSession is called from the access callback, which is after the last layout pass, and
+        // inserting a sublayer does not ask the view controller to lay out again, so this preview would
+        // otherwise keep whatever orientation it was created with. The frame above is set twice for
+        // exactly the same reason.
+        applyOrientation()
 
         queue.async { self.session.startRunning() }
+    }
+
+    // MARK: - Orientation
+
+    /// The interface orientation this screen is laid out in right now.
+    private func currentInterfaceOrientation() -> UIInterfaceOrientation {
+        if let window = view.window, let scene = window.windowScene {
+            return scene.interfaceOrientation
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            if scene.activationState == .foregroundActive { return scene.interfaceOrientation }
+        }
+        return .portrait
+    }
+
+    /// How far Vision has to turn an arriving frame when the interface sits in `interface`.
+    private static func imageOrientation(for interface: UIInterfaceOrientation) -> CGImagePropertyOrientation {
+        switch interface {
+        case .portrait:           return .right   // the row that ships today on every iPhone
+        case .landscapeRight:     return .up      // home button on the right: the raw buffer is upright
+        case .landscapeLeft:      return .down    // home button on the left
+        case .portraitUpsideDown: return .left
+        default:                  return .right
+        }
+    }
+
+    /// The preview layer's orientation for `interface`.
+    private static func videoOrientation(for interface: UIInterfaceOrientation) -> AVCaptureVideoOrientation {
+        switch interface {
+        case .portrait:           return .portrait
+        case .portraitUpsideDown: return .portraitUpsideDown
+        case .landscapeLeft:      return .landscapeLeft
+        case .landscapeRight:     return .landscapeRight
+        default:                  return .portrait
+        }
+    }
+
+    /// Point the preview and Vision at the orientation the interface is in now.
+    private func applyOrientation() {
+        let interface = currentInterfaceOrientation()
+        if let preview = previewLayer, let connection = preview.connection,
+           connection.isVideoOrientationSupported {
+            connection.videoOrientation = Self.videoOrientation(for: interface)
+        }
+        let orientation = Self.imageOrientation(for: interface)
+        queue.async { self.visionOrientation = orientation }
     }
 
     // MARK: - Overlay
@@ -262,16 +323,22 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     }
 
     private func layoutReticle() {
-        let w = view.bounds.width
-        let cardW = w * 0.82
-        let rw = cardW
+        let b = view.bounds
+        var rw = min(b.width, b.height) * 0.82
         let rh: CGFloat
         if mode == "code" {
             rh = rw * 0.22                                            // a wide, short strip for the number
         } else {
-            rh = min(rw / (400.0 / 559.0), view.bounds.height * 0.7) // a full portrait card frame
+            let aspect: CGFloat = 400.0 / 559.0                       // printed card width over height
+            var h = rw / aspect
+            let maxH = b.height * 0.7
+            if h > maxH {
+                h = maxH
+                rw = h * aspect
+            }
+            rh = h
         }
-        reticle.frame = CGRect(x: (w - rw) / 2, y: view.bounds.midY - rh / 2, width: rw, height: rh)
+        reticle.frame = CGRect(x: b.midX - rw / 2, y: b.midY - rh / 2, width: rw, height: rh)
     }
 
     private func updateHint() {
@@ -331,16 +398,19 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let tapped = forceCapture
         forceCapture = false
-        if mode == "code" { runOCR(pixelBuffer, forced: tapped) }
-        else { runFull(pixelBuffer, forced: tapped) }
+        // Read the orientation once for this frame and pass it down the whole path as a value.
+        let orientation = visionOrientation
+        if mode == "code" { runOCR(pixelBuffer, orientation: orientation, forced: tapped) }
+        else { runFull(pixelBuffer, orientation: orientation, forced: tapped) }
     }
 
     /// OCR path: read the printed number, resolve, and finalise. The slab probe runs on the same frame
     /// only once a number resolves (same as Android), so a slabbed card scanned by its code still
     /// reports its grade without paying for the probe on every frame.
-    private func runOCR(_ pixelBuffer: CVPixelBuffer, forced: Bool) {
-        guard let card = recogniseText(pixelBuffer, byName: false) else { return }
-        identify(card, lowConfidence: false, buffer: pixelBuffer, slab: probeSlab(pixelBuffer))
+    private func runOCR(_ pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation, forced: Bool) {
+        guard let card = recogniseText(pixelBuffer, orientation: orientation, byName: false) else { return }
+        identify(card, lowConfidence: false, buffer: pixelBuffer, orientation: orientation,
+                 slab: probeSlab(pixelBuffer, orientation: orientation))
     }
 
     /// Full mode recognition order (most reliable first):
@@ -354,17 +424,17 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     ///  3) throttled image match for cards whose text is not legible (glare, a slab) - it drives the live
     ///     English overlay and only auto-accepts a confident card; a tap accepts the best current match,
     ///     flagged low-confidence when weak.
-    private func runFull(_ pixelBuffer: CVPixelBuffer, forced: Bool) {
-        let slab = probeSlab(pixelBuffer)
+    private func runFull(_ pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation, forced: Bool) {
+        let slab = probeSlab(pixelBuffer, orientation: orientation)
         if let slab = slab {
             if let card = numberFromLines(slab.labelLines) ?? resolver.resolveByName(slab.labelLines) {
-                identify(card, lowConfidence: false, buffer: pixelBuffer, slab: slab)
+                identify(card, lowConfidence: false, buffer: pixelBuffer, orientation: orientation, slab: slab)
                 return
             }
         }
 
-        if let card = recogniseText(pixelBuffer, byName: true) {
-            identify(card, lowConfidence: false, buffer: pixelBuffer, slab: slab)
+        if let card = recogniseText(pixelBuffer, orientation: orientation, byName: true) {
+            identify(card, lowConfidence: false, buffer: pixelBuffer, orientation: orientation, slab: slab)
             return
         }
         if finished || processing { return }
@@ -374,7 +444,7 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         guard shouldMatch, CardImageMatcher.shared.isReady else { return }
         lastFullMatch = now
 
-        CardImageMatcher.shared.match(pixelBuffer, orientation: .right) { [weak self] number, confidence in
+        CardImageMatcher.shared.match(pixelBuffer, orientation: orientation) { [weak self] number, confidence in
             guard let self = self, !self.finished, !self.processing else { return }
             guard let number = number, let card = self.resolver.resolve(number) else {
                 if !forced { DispatchQueue.main.async { self.overlay.hide() } }
@@ -387,9 +457,9 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
                 }
             }
             if confidence >= Self.autoAcceptConfidence {
-                self.identify(card, lowConfidence: false, buffer: pixelBuffer, slab: slab)
+                self.identify(card, lowConfidence: false, buffer: pixelBuffer, orientation: orientation, slab: slab)
             } else if forced {
-                self.identify(card, lowConfidence: true, buffer: pixelBuffer, slab: slab)   // tap accepted a weak match
+                self.identify(card, lowConfidence: true, buffer: pixelBuffer, orientation: orientation, slab: slab)   // tap accepted a weak match
             }
         }
     }
@@ -398,8 +468,8 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     /// one shot, so a stale result would either let a slab finish as raw (stale nil) or hand the previous
     /// slab's cert to a different card (stale positive). Camera queue only; the Vision perform inside
     /// SlabReader.probe is synchronous on this queue, never on main.
-    private func probeSlab(_ pixelBuffer: CVPixelBuffer) -> SlabInfo? {
-        SlabReader.probe(pixelBuffer, orientation: .right)
+    private func probeSlab(_ pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) -> SlabInfo? {
+        SlabReader.probe(pixelBuffer, orientation: orientation)
     }
 
     /// First card number in a list of OCR lines (the slab label) that resolves to a catalogue card.
@@ -425,7 +495,8 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     /// `byName` (full mode), the printed card NAME matched against the catalogue. The name is large and
     /// clear even when the number is not, so it is far more reliable than image feature-prints. Nil when
     /// neither reads, or when a result has already been returned.
-    private func recogniseText(_ pixelBuffer: CVPixelBuffer, byName: Bool) -> String? {
+    private func recogniseText(_ pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation,
+                               byName: Bool) -> String? {
         var lines: [String] = []
         let request = VNRecognizeTextRequest { req, _ in
             lines = (req.results as? [VNRecognizedTextObservation] ?? [])
@@ -436,7 +507,7 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         request.usesLanguageCorrection = false          // card codes are not words
         request.minimumTextHeight = 0.015               // the number is small in-frame
         request.recognitionLanguages = ["en-US"]
-        try? VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: .right).perform([request])
+        try? VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: orientation).perform([request])
         if finished || processing { return nil }
         if let card = firstCardNumber(lines) { return card }
         if byName, let card = resolver.resolveByName(lines) { return card }
@@ -446,12 +517,13 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     /// A card number was identified. Read the 2nd-edition "II" mark from the frame and attach the slab
     /// (if any) that the caller already probed on this frame, then return the whole outcome. Guarded so
     /// it only ever fires once.
-    private func identify(_ number: String, lowConfidence: Bool, buffer: CVPixelBuffer, slab: SlabInfo? = nil) {
+    private func identify(_ number: String, lowConfidence: Bool, buffer: CVPixelBuffer,
+                          orientation: CGImagePropertyOrientation, slab: SlabInfo? = nil) {
         if finished || processing { return }
         processing = true
         DispatchQueue.main.async { self.overlay.hide() }
 
-        EditionDetector.detect(buffer, orientation: .right) { [weak self] edition in   // called exactly once
+        EditionDetector.detect(buffer, orientation: orientation) { [weak self] edition in   // called exactly once
             self?.finish(ScanOutcome(number: number, edition: edition, slab: slab, lowConfidence: lowConfidence))
         }
     }
