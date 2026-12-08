@@ -25,7 +25,8 @@ const names = [
   'printViewCollapses', 'ownsAnyPrinting', 'viewOwns', 'printKeyTotal', 'collapsePrintings',
   'printingNote', 'printingValueSets', 'setFilterAllows', 'cardsForSetView', 'extraPrintings',
   'ensurePrintingSets', 'migratePrintings', 'registerPrintings', 'mergePrintingTables',
-  'mergeCataloguePayload', 'catalogueWorthSaving', 'setProgress', 'foldedCards', 'missingItems',
+  'mergeCataloguePayload', 'catalogueWorthSaving', 'applyCatalogue', 'storedCatalogue', 'fetchCatalogue',
+  'setProgress', 'foldedCards', 'missingItems', 'setSphereCards', 'nextSphereMissingGoal',
   'closestRarityMissingGoal', 'selectedRarityMissingGoal', 'pctOf'
 ];
 const appCode = names.map(appFunction).join('\n');
@@ -50,13 +51,40 @@ function app(opts) {
   const setOrder = (opts.setOrder || ['EBP01', 'EBP02']).slice();
   const filterSets = [{ key: 'dop', name: 'Dawn of Palpagos', products: [{ code: 'EBP01', name: 'Booster Box' }] }];
   const calls = { render: 0, browse: 0 };
+  const stored = {};
   const sandbox = {
     CARDS: cards,
     own: own,
     SETS: { EBP01: { name: 'Booster · Dawn of Palpagos', short: 'Booster' }, EBP02: { name: 'Legends Awaken', short: 'Booster' } },
     SET_ORDER: setOrder,
+    SET_TOTAL: { EBP01: cards.filter(function (c) { return c.set === 'EBP01'; }).length, EBP02: 0 },
     SET_PRINTINGS: opts.printings ? JSON.parse(JSON.stringify(opts.printings)) : {},
     FILTER_SETS: filterSets,
+    CATALOGUE_VERSION: opts.catalogueVersion == null ? 7 : opts.catalogueVersion,
+    CAT_KEY: 'palvault-catalogue',
+    TOTAL: cards.length,
+    localStorage: {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(stored, k) ? stored[k] : null; },
+      setItem: function (k, v) { stored[k] = String(v); },
+      removeItem: function (k) { delete stored[k]; }
+    },
+    apiBase: function () { return opts.apiBase || ''; },
+    fetch: function () { return Promise.resolve({ ok: false, json: function () { return Promise.resolve(null); } }); },
+    mkCard: function (row, set) {
+      return { id: row[0], name: row[1] || row[0], set: set || row[12] || 'EBP01', setIdx: 0, seq: 1, rare: row[4] || 'C', base: row[0], printOf: row[13] || undefined };
+    },
+    recountCards: function () {},
+    attachCardText: function () {},
+    renderHome: function () {},
+    renderSealed: function () {},
+    syncSetChips: function () {},
+    renderReleases: function () {},
+    fetchServerPrices: function () {},
+    toast: function () {},
+    activeCol: function () { return { setSpheres: opts.setSpheres || {} }; },
+    SET_SPHERE_TRACKS: opts.tracks || [
+      { id: 'EBP01', name: 'Dawn of Palpagos', available: true, sphere: { name: 'Pal Sphere', c: '#3f9fe0' } }
+    ],
     filters: { view: opts.view || 'all' },
     calls: calls,
     store: store,
@@ -307,4 +335,105 @@ test('both owned printings keep the earlier one on the stepper and mention the o
   assert.equal(a.own[face.id].sold, 3, 'the tile price is that printing, not a blend');
   assert.equal(a.own['EBP01P2-001'].sold, 15);
   assert.equal(a.printingNote(face), 'Also 2nd printing');
+});
+
+function flush() {
+  return new Promise(function (resolve) { setImmediate(resolve); });
+}
+
+test('a stored catalogue whose version matches the build still registers its printings', () => {
+  const cards = freshCards().concat(secondPrinting(freshCards()));
+  const a = app({ cards: cards, catalogueVersion: 8 });
+  const before = a.CARDS.map(function (c) { return c.id; });
+  const res = a.applyCatalogue({
+    version: 8,
+    rows: [['EBP01P2-099', 'New', '', '', 'C', '', '', '', '', '', '', '', 'EBP01P2', 'EBP01-099']],
+    printings: { EBP01: [{ code: 'EBP01P2', n: 2, name: '2nd printing' }] }
+  });
+  assert.equal(res && res.prints, 1);
+  assert.equal(res.added || 0, 0, 'rows at the baked version are not added again');
+  assert.deepEqual(a.CARDS.map(function (c) { return c.id; }), before);
+  assert.equal(a.SET_PRINTINGS.EBP01[0].code, 'EBP01P2');
+  assert.equal(a.printViewMatters(), true);
+  assert.ok(a.SET_ORDER.indexOf('EBP01P2') >= 0);
+  assert.equal(a.SET_TOTAL.EBP01P2, 3);
+  const plainApp = app({ catalogueVersion: 8 });
+  const order = plainApp.SET_ORDER.slice();
+  const n = plainApp.CARDS.length;
+  assert.equal(plainApp.applyCatalogue({ version: 8, rows: [['EBP01-999', 'Ghost']] }), 0);
+  assert.equal(plainApp.CARDS.length, n);
+  assert.deepEqual(plainApp.SET_ORDER, order);
+  assert.deepEqual(plainApp.SET_PRINTINGS, {});
+});
+
+test('a newer catalogue with rows still adds the card and the printing', () => {
+  const a = app({ catalogueVersion: 7 });
+  const res = a.applyCatalogue({
+    version: 8,
+    rows: [['EBP01P2-001', 'Lamball', '', '', 'C', '', '', '', '', '', '', '', 'EBP01P2', 'EBP01-001']],
+    printings: { EBP01: [{ code: 'EBP01P2', n: 2, name: '2nd printing' }] }
+  });
+  assert.equal(res.added, 1);
+  assert.equal(res.prints, 1);
+  assert.equal(a.CARDS.some(function (c) { return c.id === 'EBP01P2-001' && c.printOf === 'EBP01-001'; }), true);
+  assert.equal(a.own['EBP01-001'], undefined, 'adding a catalogue row does not invent a collection entry');
+});
+
+test('a catalogue payload with printings and no card rows is registered and kept', async () => {
+  const shapes = [
+    { label: 'missing rows' },
+    { label: 'empty rows', rows: [] }
+  ];
+  for (const shape of shapes) {
+    const a = app({ catalogueVersion: 7, apiBase: 'https://example.test' });
+    const payload = { version: 8, printings: { EBP01: [{ code: 'EBP01P2', n: 2, name: '2nd printing' }] } };
+    if (Object.prototype.hasOwnProperty.call(shape, 'rows')) payload.rows = shape.rows;
+    a.fetch = function () {
+      return Promise.resolve({ ok: true, json: function () { return Promise.resolve(payload); } });
+    };
+    a.fetchCatalogue();
+    await flush();
+    assert.equal(a.SET_PRINTINGS.EBP01 && a.SET_PRINTINGS.EBP01[0].code, 'EBP01P2', shape.label);
+    const saved = JSON.parse(a.localStorage.getItem('palvault-catalogue'));
+    assert.equal(saved.version, 8, shape.label);
+    assert.equal(saved.printings.EBP01[0].name, '2nd printing', shape.label);
+    assert.equal(a.CARDS.length, 3, shape.label + ' does not invent cards');
+    assert.equal(a.SET_ORDER.indexOf('EBP01P2'), -1, shape.label + ' does not add an empty set');
+  }
+});
+
+test('an up to date catalogue response does not apply printings', async () => {
+  const a = app({ catalogueVersion: 7, apiBase: 'https://example.test' });
+  a.fetch = function () {
+    return Promise.resolve({
+      ok: true,
+      json: function () { return Promise.resolve({ uptodate: true, printings: printingReg }); }
+    });
+  };
+  a.fetchCatalogue();
+  await flush();
+  assert.deepEqual(a.SET_PRINTINGS, {});
+  assert.equal(a.localStorage.getItem('palvault-catalogue'), null);
+});
+
+test('a set sphere still needs the official card when another printing is owned', () => {
+  const cards = [
+    { id: 'EBP01-001', name: 'Lamball', set: 'EBP01', rare: 'C', kind: 'Pal' },
+    { id: 'EBP01P2-001', name: 'Lamball', set: 'EBP01P2', rare: 'C', kind: 'Pal', printOf: 'EBP01-001' }
+  ];
+  const own = { 'EBP01P2-001': { qty: 1, mkt: 4, sold: 4 } };
+  const any = app({ cards: cards, own: own, printings: printingReg, store: { 'palvault-print-view': 'any' } });
+  const goal = any.nextSphereMissingGoal();
+  assert.ok(goal, 'the official card is still missing');
+  assert.equal(goal.total, 1);
+  assert.equal(goal.remaining, 1);
+  assert.equal(goal.items[0].card.id, 'EBP01-001');
+  assert.equal(any.own['EBP01-001'], undefined, 'the sphere list does not create the first printing');
+  const by = app({ cards: cards, own: plain(own), printings: printingReg, store: { 'palvault-print-view': 'by' } });
+  assert.equal(by.nextSphereMissingGoal().remaining, 1);
+  const single = app({ own: { 'EBP01-001': { qty: 1 } } });
+  const same = single.nextSphereMissingGoal();
+  assert.equal(same.total, 3);
+  assert.equal(same.owned, 1);
+  assert.equal(same.remaining, 2);
 });

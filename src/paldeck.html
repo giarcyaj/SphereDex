@@ -4326,8 +4326,18 @@ label.acctsetrow { align-items:center; }
     }catch(e){}
   }
   function applyCatalogue(pay){
-    if(!pay || !pay.rows || !pay.rows.length) return 0;
-    if((+pay.version||0) <= CATALOGUE_VERSION) return 0;      // this build already has these cards baked in
+    if(!pay || typeof pay!=="object") return 0;
+    var rows=Array.isArray(pay.rows)?pay.rows:[];
+    // Card rows at or below this build's version are already baked in. A printing
+    // registry is not part of that table, so a cached catalogue whose version matches
+    // still has to register its printings or the next launch forgets them. The same
+    // applies when a payload carries printings and no card rows. Names are copied,
+    // never filled in, and no card is invented from the registry alone.
+    if((+pay.version||0) <= CATALOGUE_VERSION || !rows.length){
+      var printsOnly=registerPrintings(pay.printings);
+      if(printsOnly && typeof ensurePrintingSets==="function") ensurePrintingSets();
+      return printsOnly ? { added:0, prints:printsOnly } : 0;
+    }
     // Sets and their order first: a card resolves its set position as it is built.
     if(pay.sets) for(var k in pay.sets){ if(!SETS[k]) SETS[k]=pay.sets[k]; }
     if(pay.setOrder) pay.setOrder.forEach(function(x){ if(SET_ORDER.indexOf(x)===-1) SET_ORDER.push(x); });
@@ -8768,7 +8778,7 @@ label.acctsetrow { align-items:center; }
   // A no-op while the registry is empty, so shipped set order and filters stay put.
   function ensurePrintingSets(){
     var map=(typeof SET_PRINTINGS==="object" && SET_PRINTINGS)||{};
-    var changed=false, fam, i, list, p, pos, block;
+    var changed=false, fam, i, list, p, pos, block, ci, hasCard;
     for(fam in map){
       if(!Object.prototype.hasOwnProperty.call(map, fam)) continue;
       list=map[fam]||[];
@@ -8776,6 +8786,13 @@ label.acctsetrow { align-items:center; }
       block=(typeof filterSetOf==="function") ? filterSetOf(fam) : null;
       for(i=0;i<list.length;i++){
         p=list[i]; if(!p || !p.code) continue;
+        // A code with no cards yet is not a set. Registering the printing alone must
+        // not add an empty tile, filter chip or 0 total.
+        hasCard=false;
+        if(typeof CARDS!=="undefined" && CARDS){
+          for(ci=0;ci<CARDS.length;ci++){ if(CARDS[ci] && CARDS[ci].set===p.code){ hasCard=true; break; } }
+        }
+        if(!hasCard) continue;
         if(typeof SETS==="object" && SETS && !SETS[p.code]){
           SETS[p.code]={ name:String(p.name||printingOrdinal(+p.n||2)), short:String(p.short||p.name||"Printing") };
         }
@@ -12366,10 +12383,14 @@ label.acctsetrow { align-items:center; }
   function nextSphereMissingGoal(){
     // V2 Spheres come from completing one official main-set list, never from a percentage/rarity tier.
     // Sort by remaining cards so the most achievable unearned Set Sphere stays the useful next action.
+    // Any printing folds elsewhere, but this list is the official set code only. A later printing is a
+    // different card, so it must not count here. checkRewards uses the same ownsForCompletion rule.
     var earned=(activeCol().setSpheres||{}), best=null;
     SET_SPHERE_TRACKS.forEach(function(track){
       if(!track.available || earned[track.id]) return;
-      var cards=setSphereCards(track), items=missingItems(cards), owned=cards.length-items.length;
+      var cards=setSphereCards(track);
+      var items=cards.filter(function(c){ return !(typeof ownsForCompletion==="function" && ownsForCompletion(c)); }).map(function(c){ return {card:c, need:1}; });
+      var owned=cards.length-items.length;
       if(!items.length) return;
       var candidate={track:track,set:track.id,items:items,remaining:items.length,total:cards.length,owned:owned,percent:pctOf(owned,cards.length)};
       if(!best || candidate.remaining<best.remaining || (candidate.remaining===best.remaining && candidate.percent>best.percent)) best=candidate;
@@ -19817,7 +19838,9 @@ label.acctsetrow { align-items:center; }
     fetch(apiBase()+"/api/catalogue?have="+have,{cache:"no-store"})
       .then(function(r){ return r.ok? r.json() : null; })
       .then(function(j){
-        if(!j || j.uptodate || !j.rows) return;
+        // uptodate means the server has nothing newer. A payload can carry a printing
+        // registry and no card rows, when those cards are already stored.
+        if(!j || j.uptodate) return;
         var res=applyCatalogue(j);
         var n=(res && typeof res==="object") ? (+res.added||0) : (+res||0);
         var prints=(res && typeof res==="object") ? (+res.prints||0) : 0;
