@@ -4373,12 +4373,17 @@ label.acctsetrow { align-items:center; }
   var LS_WARN="Your browser is blocking storage, so changes will not be saved";
   // App version shown at the bottom of the app. Convention: bump +0.1 on every new build/push
   // Keep it in step with iOS MARKETING_VERSION and Android versionName.
-  var APP_VERSION = "2.4.11";
+  var APP_VERSION = "3.0.0";
   // Three short lines per version for the Home "latest update" headliner.
   // A behind install shows the newer version; everyone else sees this build's lines.
   // When a version ships, bump APP_VERSION above and APP_LATEST on the server to that
   // same number, and add the next version's 3 lines here so the *following* update is ready.
   var RELEASE_HIGHLIGHTS = {
+    "3.0.0": [
+      "Second printing support, with an Any printing / By printing toggle for your collection",
+      "The + button stays put when a card is added, so a repeated tap keeps adding to the same card",
+      "Landscape location cards show their rarity in the caption, clear of the artwork"
+    ],
     "2.4.11": [
       "PSA population on a card page when Cardz Marketcap has the counts",
       "Special Set Saya\u2019s Crescent Moon, Zoe\u2019s Strategy, the Upgrade Set Vol.1 preorder and four Soul promos",
