@@ -1671,6 +1671,87 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Masters League 26/27 - Pasadena, CA (USA)",
+      "date": "2026-12-07",
+      "date_kind": "published",
+      "published": "2026-12-07",
+      "source_url": "https://en.palworld-official-cardgame.com/deckrecipe/ml26-27_pasadena",
+      "decks": [
+        {
+          "placement": "Champion",
+          "player": "LIKEOMGROFL",
+          "deck_code": "5YG41",
+          "source_id": 74,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=74",
+          "cards": [
+            {"number": "EBP01-077SR", "count": 4, "zone": "pal"},
+            {"number": "EBP02-006SR", "count": 4, "zone": "pal"},
+            {"number": "EBP02-077SR", "count": 4, "zone": "pal"},
+            {"number": "ETD01-004", "count": 4, "zone": "pal"},
+            {"number": "EBP02-012", "count": 4, "zone": "pal"},
+            {"number": "EBP01-079SR", "count": 4, "zone": "pal"},
+            {"number": "EBP01-080SR", "count": 4, "zone": "pal"},
+            {"number": "EBP01-015SP", "count": 2, "zone": "structure"},
+            {"number": "EBP01-016", "count": 4, "zone": "structure"},
+            {"number": "EBP02-015", "count": 4, "zone": "structure"},
+            {"number": "EBP01-089", "count": 4, "zone": "structure"},
+            {"number": "ETD01-008TSR", "count": 4, "zone": "structure"},
+            {"number": "EBP02-021", "count": 2, "zone": "gear"},
+            {"number": "EBP01-095OSR", "count": 2, "zone": "event"}
+          ]
+        },
+        {
+          "placement": "2nd",
+          "player": "Deo",
+          "deck_code": "2ANK7",
+          "source_id": 75,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=75",
+          "cards": [
+            {"number": "EBP01-026OSR", "count": 4, "zone": "pal"},
+            {"number": "EBP01-029SR", "count": 4, "zone": "pal"},
+            {"number": "ESS01-002OSR", "count": 4, "zone": "pal"},
+            {"number": "ETD01-012TSR", "count": 4, "zone": "pal"},
+            {"number": "EBP01-025OSR", "count": 4, "zone": "pal"},
+            {"number": "EBP02-036", "count": 4, "zone": "pal"},
+            {"number": "EPR-014", "count": 4, "zone": "pal"},
+            {"number": "ETD02-004", "count": 4, "zone": "pal"},
+            {"number": "EBP01-098", "count": 4, "zone": "pal"},
+            {"number": "EBP02-033SR", "count": 4, "zone": "pal"},
+            {"number": "EBP02-035", "count": 2, "zone": "pal"},
+            {"number": "EBP01-052SR", "count": 4, "zone": "pal"},
+            {"number": "EBP02-040", "count": 4, "zone": "structure"}
+          ]
+        },
+        {
+          "placement": "3rd",
+          "player": "Keeper",
+          "deck_code": "57CDB",
+          "source_id": 76,
+          "source_url": "https://en.palworld-official-cardgame.com/manage/deckrecipe/detail?id=76",
+          "cards": [
+            {"number": "EBP02-073OSR", "count": 2, "zone": "pal"},
+            {"number": "EBP02-006SR", "count": 2, "zone": "pal"},
+            {"number": "EBP02-077SR", "count": 4, "zone": "pal"},
+            {"number": "EBP02-085", "count": 4, "zone": "pal"},
+            {"number": "ETD01-004", "count": 4, "zone": "pal"},
+            {"number": "EBP02-012", "count": 4, "zone": "pal"},
+            {"number": "EPR-002S", "count": 3, "zone": "pal"},
+            {"number": "EBP01-011", "count": 4, "zone": "pal"},
+            {"number": "EBP01-015", "count": 2, "zone": "structure"},
+            {"number": "EBP01-015SP", "count": 2, "zone": "structure"},
+            {"number": "EBP01-016", "count": 4, "zone": "structure"},
+            {"number": "EBP02-015", "count": 3, "zone": "structure"},
+            {"number": "ETD01-008TSR", "count": 4, "zone": "structure"},
+            {"number": "EBP02-019", "count": 1, "zone": "gear"},
+            {"number": "EBP02-021", "count": 2, "zone": "gear"},
+            {"number": "EBP01-097", "count": 1, "zone": "event"},
+            {"number": "EBP01-095", "count": 2, "zone": "event"},
+            {"number": "EBP01-095OSR", "count": 2, "zone": "event"}
+          ]
+        }
+      ]
     }
   ]
 }
