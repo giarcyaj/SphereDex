@@ -52,3 +52,10 @@ ios/Paldeck/
 # Wrangler local state (Cloudflare account cache). This repo is public and serves
 # GitHub Pages, so account state must never be swept in by a git add -A.
 .wrangler/
+
+# Findings write ups from a pre release check. AGENT-TASKS.md is deliberately tracked so a cloud agent
+# can read it, but the security findings must never be: this repo is public and serves GitHub Pages, so
+# a file naming a live exposure would be readable by anyone the moment it was pushed.
+SECURITY-FINDINGS-PRIVATE.md
+AGENT-TASKS-INDEX.md
+IPAD-SCANNER-ORIENTATION-PLAN.md
