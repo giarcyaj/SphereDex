@@ -177,15 +177,19 @@ test('verified card text covers the cached set and does not invent the missing s
     if (!row) { unknown += copies; unknownIds.push(base); return; }
     if (row.text) withText += copies; else empty += copies;
   });
-  assert.equal(printings.length, 298);
+  assert.equal(printings.length, 318);
   assert.equal(withText, 262);
   assert.equal(empty, 29);
-  assert.equal(unknown, 7);
+  assert.equal(unknown, 27);
   assert.equal(withText + empty + unknown, printings.length);
   // ESOUL-009, ESOUL-010, ESOUL-017 and ESOUL-018 are on the official list with empty text.
+  // ESOUL-025 to ESOUL-044 are the Eternal Ascent trial deck souls, also empty on that list.
   // They stay out of the cached rules file, the same way ESOUL-014 to ESOUL-016 do.
   assert.deepEqual(unknownIds.sort(), [
-    'ESOUL-009', 'ESOUL-010', 'ESOUL-014', 'ESOUL-015', 'ESOUL-016', 'ESOUL-017', 'ESOUL-018'
+    'ESOUL-009', 'ESOUL-010', 'ESOUL-014', 'ESOUL-015', 'ESOUL-016', 'ESOUL-017', 'ESOUL-018',
+    'ESOUL-025', 'ESOUL-026', 'ESOUL-027', 'ESOUL-028', 'ESOUL-029', 'ESOUL-030', 'ESOUL-031',
+    'ESOUL-032', 'ESOUL-033', 'ESOUL-034', 'ESOUL-035', 'ESOUL-036', 'ESOUL-037', 'ESOUL-038',
+    'ESOUL-039', 'ESOUL-040', 'ESOUL-041', 'ESOUL-042', 'ESOUL-043', 'ESOUL-044'
   ]);
   assert.equal(Object.keys(textData.cards).length, bases.length - unknownIds.length);
 });
