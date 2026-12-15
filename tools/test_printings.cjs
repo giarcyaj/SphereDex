@@ -60,7 +60,7 @@ function app(opts) {
     SET_TOTAL: { EBP01: cards.filter(function (c) { return c.set === 'EBP01'; }).length, EBP02: 0 },
     SET_PRINTINGS: opts.printings ? JSON.parse(JSON.stringify(opts.printings)) : {},
     FILTER_SETS: filterSets,
-    CATALOGUE_VERSION: opts.catalogueVersion == null ? 7 : opts.catalogueVersion,
+    CATALOGUE_VERSION: opts.catalogueVersion == null ? 8 : opts.catalogueVersion,
     CAT_KEY: 'palvault-catalogue',
     TOTAL: cards.length,
     localStorage: {

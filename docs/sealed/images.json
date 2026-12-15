@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T10:50:00Z",
+  "updated_at": "2026-12-15T08:30:00Z",
   "products": [
     {
       "id": "box-bp02",
@@ -49,10 +49,11 @@
     {
       "id": "special-zoe",
       "edition": "en",
-      "box": "https://spheredex.app/sealed/img/BOX_BANNER_SS_ZOE.webp",
+      "box": "https://spheredex.app/sealed/img/BOX_SS_ZOE.webp",
       "banner": "https://spheredex.app/sealed/img/BOX_BANNER_SS_ZOE.webp",
       "source_url": "https://en.palworld-official-cardgame.com/products/special-set-zoes-strategy",
-      "official": true
+      "official": true,
+      "replace": true
     },
     {
       "id": "ss-vol1",
@@ -68,15 +69,17 @@
       "banner": "https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp",
       "source_url": "https://en.palworld-official-cardgame.com/products/td04",
       "official": true,
-      "box": "https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp"
+      "box": "https://spheredex.app/sealed/img/BOX_ETD04.webp",
+      "replace": true
     },
     {
       "id": "td-ea-rg",
       "edition": "en",
       "official": true,
       "source_url": "https://en.palworld-official-cardgame.com/products/td03",
-      "box": "https://spheredex.app/sealed/img/BOX_BANNER_TD03.webp",
-      "banner": "https://spheredex.app/sealed/img/BOX_BANNER_TD03.webp"
+      "box": "https://spheredex.app/sealed/img/BOX_ETD03.webp",
+      "banner": "https://spheredex.app/sealed/img/BOX_BANNER_TD03.webp",
+      "replace": true
     },
     {
       "id": "upgrade-vol1",
