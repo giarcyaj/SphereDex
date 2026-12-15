@@ -14,10 +14,10 @@ const source = fs.readFileSync(path.join(root, 'src', 'paldeck.html'), 'utf8');
 const catalogue = JSON.parse(fs.readFileSync(path.join(root, 'app', 'src', 'main', 'assets', 'paldeck_cards.json'), 'utf8'));
 const imgDir = path.join(root, 'docs', 'app', 'img');
 
-// palworld.wiki.gg has no File:Kitsun Noct.png. The only file is a 128px UI icon,
-// which is not the full render the other Pals use. palImgSrc keeps the card until
-// a real File:Name.png exists. Drop the name here in the same change that adds it.
-const CARD_ART_FALLBACK = ['Kitsun Noct'];
+// Printed Pals with no official full-body render. palImgSrc falls back to the card
+// for these names only. Add a name here only when no official render exists, and
+// remove it in the same change that adds the file.
+const CARD_ART_FALLBACK = [];
 
 function jsMap(name) {
   const match = new RegExp('var ' + name + ' = (\\{.*?\\});').exec(source);
@@ -85,7 +85,7 @@ test('palImgSrc uses the render and only then the card', () => {
   vm.runInContext(match[0] + '\nthis.palImgSrc = palImgSrc;', vm.createContext(sandbox));
   assert.equal(sandbox.palImgSrc({ name: 'Lamball', hero: { id: 'EBP01-001' } }), 'img/PAL_Lamball.webp');
   assert.equal(sandbox.palImgSrc({ name: 'Mau', hero: { id: 'EPR-027' } }), 'img/PAL_Mau.webp');
-  assert.equal(sandbox.palImgSrc({ name: 'Kitsun Noct', hero: { id: 'EBP02-078' } }), 'card:EBP02-078');
+  assert.equal(sandbox.palImgSrc({ name: 'Kitsun Noct', hero: { id: 'EBP02-078' } }), 'img/PAL_Kitsun_Noct.webp');
   assert.equal(sandbox.palImgSrc({ name: 'Vixy' }), '');
   // The suggestion row used to say "no cards yet" whenever the 3D file was missing, including
   // printed Pals. That label belongs to a Pal with no printings.
