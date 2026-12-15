@@ -194,8 +194,21 @@ test('Android uses the Play review library and a market:// listing with an https
   assert.match(kotlin, /fun requestReview\(\)/);
   assert.match(kotlin, /fun openListing\(\)/);
   assert.match(kotlin, /market:\/\/details\?id=/);
+  assert.match(kotlin, /setPackage\("com\.android\.vending"\)/, 'market:// is pinned to Play, so another handler cannot swallow it');
   assert.match(kotlin, /https:\/\/play\.google\.com\/store\/apps\/details\?id=/);
   assert.match(kotlin, /window\.SDScanClosed && window\.SDScanClosed/);
+});
+
+test('card detail Add buttons count toward a collection milestone', () => {
+  const raw = source.slice(source.indexOf('$("addRawBtn").onclick'), source.indexOf('$("addGradedBtn").onclick'));
+  const graded = source.slice(source.indexOf('$("addGradedBtn").onclick'), source.indexOf('$("mClose").onclick'));
+  assert.match(raw, /collectionMilestoneCount\(\)/);
+  assert.match(raw, /reviewWatchOwned\(ownedBefore\)/);
+  assert.ok(raw.indexOf('collectionMilestoneCount') < raw.indexOf('changeRaw'), 'the count is taken before the raw add');
+  assert.match(graded, /collectionMilestoneCount\(\)/);
+  assert.match(graded, /reviewWatchOwned\(ownedBefore\)/);
+  assert.ok(graded.indexOf('collectionMilestoneCount') < graded.indexOf('gwork.push'), 'the count is taken before the graded add');
+  assert.doesNotMatch(raw + graded, /enjoying/i, 'the add buttons do not ask whether someone is enjoying the app');
 });
 
 test('iOS uses StoreKit on the 15 deployment target and the write-review page from Settings', () => {

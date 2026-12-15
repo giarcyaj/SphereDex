@@ -605,11 +605,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The Settings row. market:// opens the Play app; a device without it gets the https listing.
-     *  This is not the in-app review API: a button has to open a page, not maybe show a dialog. */
+    /** The Settings row. The market intent is pinned to the Play Store. Another app can claim
+     *  market:// when Play is missing, and startActivity would then succeed without opening this
+     *  listing. That device gets the https page instead. This is not the in-app review API: a
+     *  button has to open a page, not maybe show a dialog. */
     private fun openPlayListing() {
         val id = packageName
         val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id"))
+            .setPackage("com.android.vending")
         val webListing = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$id"))
         try {
             startActivity(market)

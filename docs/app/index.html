@@ -7130,19 +7130,23 @@ label.acctsetrow { align-items:center; }
     function colNameOf(colId){ var col=STATE.cols.filter(function(x){return x.id===colId;})[0]; return col?col.name:""; }
     function detailEdition(){ return $("addEdition")?$("addEdition").value:"unknown"; }
     $("addRawBtn").onclick=function(){
+      var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
       var n=Math.max(1,parseInt($("addQty").value,10)||1), cond=$("fCond").value, colId=addTargetCol();
       var paid=paidNumber(($("addPaid")||{}).value);
       function applyPaid(e){ if(paid==null || !trackPaidOn()) return; if(!e.paidRaw || typeof e.paidRaw!=="object") e.paidRaw={}; e.paidRaw[rawEditionKey(detailEdition())]=paid; }
       if(colId===STATE.active){ changeRaw(s,n,detailEdition()); applyPaid(s); $("fQty").value=s.qty; s.cond=cond; updateSum(); persist(); paintBubbles(); paintOwn(); }
       else { var e=colOwnEntry(colId); changeRaw(e,n,detailEdition()); applyPaid(e); e.cond=cond; save(); render(); buildColSel(); }
+      try{ reviewWatchOwned(ownedBefore); }catch(e){}
       toast(multiAsk ? ("Added "+n+" to "+colNameOf(colId)) : ("Added "+n+" raw cop"+(n>1?"ies":"y")));
     };
     $("addGradedBtn").onclick=function(){
+      var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
       var n=Math.max(1,parseInt($("addGQty").value,10)||1), gr=$("fGrader").value, gd=$("fGradeSel").value, colId=addTargetCol();
       var guess=(s.gradeGuide&&s.gradeGuide[gd])||0;
       function newSlab(){ var g={grader:gr,grade:gd,value:guess}, ed=detailEdition(); if(ed!=="unknown") g.edition=ed; var paid=paidNumber(($("addGPaid")||{}).value); if(paid!=null && trackPaidOn()) g.paid=paid; return g; }
       if(colId===STATE.active){ for(var i=0;i<n;i++) gwork.push(newSlab()); renderGrades(); updateSum(); persist(); paintBubbles(); paintOwn(); }
       else { var e=colOwnEntry(colId); for(var j=0;j<n;j++) e.graded.push(newSlab()); save(); render(); buildColSel(); }
+      try{ reviewWatchOwned(ownedBefore); }catch(e){}
       toast("Added "+n+" "+gr+" "+gd+(multiAsk?(" to "+colNameOf(colId)):""));
     };
     $("mClose").onclick = dismissOverlay;
