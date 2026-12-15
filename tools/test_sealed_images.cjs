@@ -216,6 +216,8 @@ test('sealed groups keep known products, and the upgrade set sits with special s
   assert.match(source, /SLEEVE AND CARD SETS/);
   assert.match(source, /None owned in this category/);
   assert.match(source, /id="sealCatBack">All categories/);
+  assert.match(source, /var noneHeld=sealHideOn\(\) && !sealOwnedCount\(\);/);
+  assert.equal(source.includes('noneHeld=sealHideOn() && !sealOwnedCount() && qEmpty'), false);
 });
 
 test('the bundled fallback only names images the published file still serves', function() {

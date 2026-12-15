@@ -9882,13 +9882,13 @@ label.acctsetrow { align-items:center; }
     if(hideTog){ hideTog.setAttribute("aria-pressed", sealHideOn()?"true":"false");
       hideTog.onclick=function(){ lsSet("palvault-sealhide", sealHideOn()?"0":"1"); renderSealed(); }; }
     if(!list.length){
-      // With the chip on and nothing held at all, say so and offer the way back; a search that simply
-      // missed keeps the usual line. Show all goes through the chip so its state stays in step.
-      // Inside one category the count is only that category. Owning products in another group must
-      // not read as a failed search.
+      // Nothing owned at all still says so during a search, and offers Show all. A search that
+      // simply matches nothing keeps the usual line. An empty search is the category grid, so
+      // the product list only appears here while a search or a category is open. Inside one
+      // category, with Hide unowned and no search, owning products elsewhere is not a miss.
       var qEmpty=!fold(sealQ.trim());
       var catEmpty=!!sealCat && sealHideOn() && qEmpty;
-      var noneHeld=sealHideOn() && !sealOwnedCount() && qEmpty;
+      var noneHeld=sealHideOn() && !sealOwnedCount();
       if(catEmpty){
         grid.innerHTML='<div class="empty" style="grid-column:1/-1"><b>None owned in this category</b>Turn off Hide unowned to see them, or go back to all categories.<div style="margin-top:12px"><button class="btn" type="button" id="sealCatBack">All categories</button></div></div>';
         var catBack=$("sealCatBack");
