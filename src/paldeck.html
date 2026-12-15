@@ -9884,12 +9884,22 @@ label.acctsetrow { align-items:center; }
     if(!list.length){
       // With the chip on and nothing held at all, say so and offer the way back; a search that simply
       // missed keeps the usual line. Show all goes through the chip so its state stays in step.
-      var noneHeld=sealHideOn() && !sealOwnedCount();
-      grid.innerHTML=noneHeld
-        ? '<div class="empty" style="grid-column:1/-1"><b>None owned</b>Turn off Hide unowned to see them again.<div style="margin-top:12px"><button class="btn" type="button" id="sealShowAll">Show all</button></div></div>'
-        : '<div class="empty" style="grid-column:1/-1"><b>No sealed products match</b>Try a set name or product type, like booster box.</div>';
-      var showAll=$("sealShowAll");
-      if(showAll && hideTog) showAll.onclick=function(){ hideTog.click(); };
+      // Inside one category the count is only that category. Owning products in another group must
+      // not read as a failed search.
+      var qEmpty=!fold(sealQ.trim());
+      var catEmpty=!!sealCat && sealHideOn() && qEmpty;
+      var noneHeld=sealHideOn() && !sealOwnedCount() && qEmpty;
+      if(catEmpty){
+        grid.innerHTML='<div class="empty" style="grid-column:1/-1"><b>None owned in this category</b>Turn off Hide unowned to see them, or go back to all categories.<div style="margin-top:12px"><button class="btn" type="button" id="sealCatBack">All categories</button></div></div>';
+        var catBack=$("sealCatBack");
+        if(catBack) catBack.onclick=function(){ sealCat=""; sealQ=""; var inp=$("sealSearch"); if(inp) inp.value=""; renderSealed(); };
+      } else {
+        grid.innerHTML=noneHeld
+          ? '<div class="empty" style="grid-column:1/-1"><b>None owned</b>Turn off Hide unowned to see them again.<div style="margin-top:12px"><button class="btn" type="button" id="sealShowAll">Show all</button></div></div>'
+          : '<div class="empty" style="grid-column:1/-1"><b>No sealed products match</b>Try a set name or product type, like booster box.</div>';
+        var showAll=$("sealShowAll");
+        if(showAll && hideTog) showAll.onclick=function(){ hideTog.click(); };
+      }
     }
     list.forEach(function(p){
       if(p.pre && !seenPre){ seenPre=true; var dv=document.createElement("div"); dv.className="sealdivide"; dv.textContent="Preorders · coming soon"; grid.appendChild(dv); }

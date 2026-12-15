@@ -214,6 +214,8 @@ test('sealed groups keep known products, and the upgrade set sits with special s
   assert.match(source, /id:"special-zoe"[^}]*banner:"BOX_BANNER_SS_ZOE"/);
   assert.match(source, /BOOSTER BOXES/);
   assert.match(source, /SLEEVE AND CARD SETS/);
+  assert.match(source, /None owned in this category/);
+  assert.match(source, /id="sealCatBack">All categories/);
 });
 
 test('the bundled fallback only names images the published file still serves', function() {
