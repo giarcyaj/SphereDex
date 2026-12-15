@@ -1320,6 +1320,11 @@
   .sealedbar .hs .l { font-size:.64rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); font-weight:700; }
   .sealednote { font-size:.8rem; color:var(--ink-soft); margin:0 0 18px; max-width:640px; }
   .sealednote b { color:var(--ink); }
+  .sealcrumb { display:flex; align-items:center; gap:10px; margin:0 0 14px; flex-wrap:wrap; }
+  .sealcrumb[hidden] { display:none; }
+  .sealcrumb .seallab { font-family:var(--font-display); font-weight:750; letter-spacing:.06em; font-size:.92rem; }
+  .no-flexgap .sealcrumb { gap:0; }
+  .no-flexgap .sealcrumb > * + * { margin-left:10px; }
   .sealedgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:18px; }
   .sealedgrid.cols-1 { grid-template-columns:1fr; }
   .sealedgrid.cols-2 { grid-template-columns:repeat(2,1fr); }
@@ -3261,6 +3266,7 @@ label.acctsetrow { align-items:center; }
       </div>
     </div>
     <div class="sealhidebar"><button class="chip solid" type="button" id="sealHideTog" aria-pressed="false">Hide unowned</button></div>
+    <div class="sealcrumb" id="sealCrumb" hidden></div>
     <div class="sealedgrid" id="sealedGrid"></div>
   </section>
 
@@ -4410,7 +4416,11 @@ label.acctsetrow { align-items:center; }
   // printings EPR-021 to EPR-029 (S printings included, the two saddles without one). An install that
   // already fetched that copy stored version 6 and now asks have=6, so republishing as 6 would leave
   // Jolthog Cryst and the rest out. 7 is newer than anything stored.
-  var CATALOGUE_VERSION = 7;
+  // 8 rather than 7 on purpose: the payload published as 7 was built before the
+  // Eternal Ascent trial decks ETD03 and ETD04 (96 official English cards). An install
+  // that already fetched that copy stored version 7 and now asks have=7, so republishing
+  // as 7 would leave those decks out. 8 is newer than anything stored.
+  var CATALOGUE_VERSION = 8;
   var CAT_KEY = "palvault-catalogue";
   function recountCards(){
     TOTAL = CARDS.length;
@@ -4490,6 +4500,11 @@ label.acctsetrow { align-items:center; }
   // When a version ships, bump APP_VERSION above and APP_LATEST on the server to that
   // same number, and add the next version's 3 lines here so the *following* update is ready.
   var RELEASE_HIGHLIGHTS = {
+    "3.0.1": [
+      "Eternal Ascent trial decks TD03 Red · Green and TD04 Blue · Purple, 96 official cards",
+      "PalDex shows 3D renders, including Kitsun Noct, in place of the card print",
+      "Older installs can receive the trial deck cards from catalogue version 8"
+    ],
     "3.0.0": [
       "Second printing support, with an Any printing / By printing toggle for your collection",
       "The + button stays put when a card is added, so a repeated tap keeps adding to the same card",
@@ -9054,8 +9069,8 @@ label.acctsetrow { align-items:center; }
     { id:"box-bp02", set:"Legends Awaken", name:"Booster Box", sub:"12 packs", box:"BOX_EBP02", banner:"BOX_BANNER_BP02", code:"BP02", q:"Palworld Legends Awaken Booster Box", nk:["Legends Awaken"], pre:true, date:"Oct 30, 2026" },
     { id:"pack-bp02", set:"Legends Awaken", name:"Booster Pack", sub:"7 cards", box:"PACK_EBP02", q:"Palworld Legends Awaken Booster Pack", nk:["Legends Awaken"], pre:true, date:"Oct 30, 2026" },
     { id:"ss-vol1", set:"Sleeve & Card Set Vol. 1", name:"", sub:"75 sleeves · 10 cards", box:"BOX_SS01", banner:"BOX_BANNER_SS01", code:"SS01", q:"Palworld Sleeve Card Set Vol 1", nk:["Card Set Vol"], pre:true, date:"Oct 16, 2026" },
-    { id:"td-ea-rg", set:"Eternal Ascent", name:"Trial Deck, Red · Green", sub:"Starter deck", box:"BOX_BANNER_TD03", banner:"BOX_BANNER_TD03", code:"TD03", q:"Palworld Eternal Ascent Trial Deck Red Green", nk:["TD03","Red・Green"], pre:true, date:"Dec 18, 2026" },
-    { id:"td-ea-bp", set:"Eternal Ascent", name:"Trial Deck, Blue · Purple", sub:"Starter deck", box:"BOX_BANNER_TD04", banner:"BOX_BANNER_TD04", code:"TD04", q:"Palworld Eternal Ascent Trial Deck Blue Purple", nk:["TD04","Blue・Purple"], pre:true, date:"Dec 18, 2026" },
+    { id:"td-ea-rg", set:"Eternal Ascent", name:"Trial Deck, Red · Green", sub:"Starter deck", box:"BOX_ETD03", banner:"BOX_BANNER_TD03", code:"TD03", q:"Palworld Eternal Ascent Trial Deck Red Green", nk:["TD03","Red・Green"], pre:true, date:"Dec 18, 2026" },
+    { id:"td-ea-bp", set:"Eternal Ascent", name:"Trial Deck, Blue · Purple", sub:"Starter deck", box:"BOX_ETD04", banner:"BOX_BANNER_TD04", code:"TD04", q:"Palworld Eternal Ascent Trial Deck Blue Purple", nk:["TD04","Blue・Purple"], pre:true, date:"Dec 18, 2026" },
     // EN booster street date is 30 Jan 2027. srcAt is post-15 modified_gmt, already UTC, with Z.
     // A feed row replaces this day only when its asOf is a newer absolute instant. The same URL
     // without asOf is not a newer edit. Trial decks stay 18 Dec.
@@ -9074,7 +9089,7 @@ label.acctsetrow { align-items:center; }
     // Event exclusive, already on sale. The street day is the labelled release date. No pre
     // flag: 7 Nov 2026 has passed, so it must not sit on the upcoming timeline. The page lists
     // sleeves, a storage box and a deck box, and does not name cards or a price.
-    { id:"special-zoe", set:"Special Set Zoe's Strategy", name:"Event exclusive", sub:"Sold at selected events · 60 sleeves (92mm x 67mm) · storage box (234mm x 105mm x 80mm) · deck box (98mm x 75mm x 65mm)", box:"BOX_BANNER_SS_ZOE", banner:"BOX_BANNER_SS_ZOE", q:"Palworld Special Set Zoe's Strategy", nk:["Special Set Zoe's Strategy"], date:"Nov 7, 2026", link:"https://en.palworld-official-cardgame.com/products/special-set-zoes-strategy", srcAt:"2026-11-10T01:33:24Z" }
+    { id:"special-zoe", set:"Special Set Zoe's Strategy", name:"Event exclusive", sub:"Sold at selected events · 60 sleeves (92mm x 67mm) · storage box (234mm x 105mm x 80mm) · deck box (98mm x 75mm x 65mm)", box:"BOX_SS_ZOE", banner:"BOX_BANNER_SS_ZOE", q:"Palworld Special Set Zoe's Strategy", nk:["Special Set Zoe's Strategy"], date:"Nov 7, 2026", link:"https://en.palworld-official-cardgame.com/products/special-set-zoes-strategy", srcAt:"2026-11-10T01:33:24Z" }
   ];
   // ---- Auto release-date updates from the news feed ----
   // The backend refreshes the official news nightly; the app parses a concrete "Month D, YYYY" out of any
@@ -9299,7 +9314,7 @@ label.acctsetrow { align-items:center; }
   var SEALED_IMAGES_URL = "https://spheredex.app/sealed/images.json";
   var SEALED_IMAGES_LS = "palvault-sealed-images";
   var SEALED_IMAGES_TTL = 30*24*60*60*1000;
-  var SEALED_IMAGES_FALLBACK = {"updated_at":"2026-12-05T10:50:00Z","products":[{"id":"box-bp02","edition":"en","box":"https://spheredex.app/sealed/img/BOX_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"box-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true,"box":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp"},{"id":"box-ebp01-2e","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_EBP01_2E.webp","source_url":"https://x.com/PalworldOCG_EN/status/2095723842740314301","official":true},{"id":"pack-bp02","edition":"en","box":"https://spheredex.app/sealed/img/PACK_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"pack-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true,"box":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp"},{"id":"special-saya","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp","source_url":"https://en.palworld-official-cardgame.com/products/special-set-sayas-crescent-moon","official":true},{"id":"special-zoe","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_SS_ZOE.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_SS_ZOE.webp","source_url":"https://en.palworld-official-cardgame.com/products/special-set-zoes-strategy","official":true},{"id":"ss-vol1","edition":"en","box":"https://spheredex.app/sealed/img/BOX_SS01.webp","source_url":"https://en.palworld-official-cardgame.com/news/post-13","official":true,"replace":true},{"id":"td-ea-bp","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp","source_url":"https://en.palworld-official-cardgame.com/products/td04","official":true,"box":"https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp"},{"id":"td-ea-rg","edition":"en","official":true,"source_url":"https://en.palworld-official-cardgame.com/products/td03","box":"https://spheredex.app/sealed/img/BOX_BANNER_TD03.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_TD03.webp"},{"id":"upgrade-vol1","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_EX01.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_EX01.webp","source_url":"https://en.palworld-official-cardgame.com/products/17","official":true}]};
+  var SEALED_IMAGES_FALLBACK = {"updated_at":"2026-12-15T08:30:00Z","products":[{"id":"box-bp02","edition":"en","box":"https://spheredex.app/sealed/img/BOX_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"box-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true,"box":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp"},{"id":"box-ebp01-2e","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_EBP01_2E.webp","source_url":"https://x.com/PalworldOCG_EN/status/2095723842740314301","official":true},{"id":"pack-bp02","edition":"en","box":"https://spheredex.app/sealed/img/PACK_EBP02.webp","source_url":"https://en.palworld-official-cardgame.com/media-kit","official":true},{"id":"pack-bp03","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp","source_url":"https://en.palworld-official-cardgame.com/products/bp03","official":true,"box":"https://spheredex.app/sealed/img/BOX_BANNER_BP03.webp"},{"id":"special-saya","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_SS_SAYA.webp","source_url":"https://en.palworld-official-cardgame.com/products/special-set-sayas-crescent-moon","official":true},{"id":"special-zoe","edition":"en","box":"https://spheredex.app/sealed/img/BOX_SS_ZOE.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_SS_ZOE.webp","source_url":"https://en.palworld-official-cardgame.com/products/special-set-zoes-strategy","official":true,"replace":true},{"id":"ss-vol1","edition":"en","box":"https://spheredex.app/sealed/img/BOX_SS01.webp","source_url":"https://en.palworld-official-cardgame.com/news/post-13","official":true,"replace":true},{"id":"td-ea-bp","edition":"en","banner":"https://spheredex.app/sealed/img/BOX_BANNER_TD04.webp","source_url":"https://en.palworld-official-cardgame.com/products/td04","official":true,"box":"https://spheredex.app/sealed/img/BOX_ETD04.webp","replace":true},{"id":"td-ea-rg","edition":"en","official":true,"source_url":"https://en.palworld-official-cardgame.com/products/td03","box":"https://spheredex.app/sealed/img/BOX_ETD03.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_TD03.webp","replace":true},{"id":"upgrade-vol1","edition":"en","box":"https://spheredex.app/sealed/img/BOX_BANNER_EX01.webp","banner":"https://spheredex.app/sealed/img/BOX_BANNER_EX01.webp","source_url":"https://en.palworld-official-cardgame.com/products/17","official":true}]};
   // The feed last applied, kept so products that /api/releases adds later still get their pictures.
   var _sealedImagesFeed = null;
   // Replacement pictures that have actually loaded on this device, by URL.
@@ -9744,7 +9759,32 @@ label.acctsetrow { align-items:center; }
       return pr;
     }).catch(function(){ delete _sealPulling[p.id]; done(); paintSlots(false); if(btn) toast("Price pull failed"); });
   }
-  var sealSortKey="release", sealSortDir=1, sealQ="", sealView=(lsGet("palvault-sealview")||"auto");
+  var sealSortKey="release", sealSortDir=1, sealQ="", sealCat="", sealView=(lsGet("palvault-sealview")||"auto");
+  // Six groups, in this order. A product the releases feed adds later still lands in one,
+  // by its id and then its name, so it is never left off the page. The Extra Series Upgrade
+  // Set is not a booster, a deck, or a sleeve set, so it sits with the special sets.
+  var SEAL_CATS = [
+    { id:"box", label:"BOOSTER BOXES", art:"CAT_BOOSTER_BOXES" },
+    { id:"pack", label:"BOOSTER PACKS", art:"CAT_BOOSTER_PACKS" },
+    { id:"trial", label:"TRIAL DECKS", art:"CAT_TRIAL_DECKS" },
+    { id:"sleeve", label:"SLEEVE AND CARD SETS", art:"CAT_SLEEVE_CARD_SETS" },
+    { id:"special", label:"SPECIAL SETS", art:"CAT_SPECIAL_SETS" },
+    { id:"promo", label:"PROMO SETS", art:"CAT_PROMO_SETS" }
+  ];
+  function sealCatDef(id){ for(var i=0;i<SEAL_CATS.length;i++){ if(SEAL_CATS[i].id===id) return SEAL_CATS[i]; } return null; }
+  function sealCategoryOf(p){
+    var id=String(p&&p.id||"");
+    var name=String(p&&p.name||"").toLowerCase();
+    var set=String(p&&p.set||"").toLowerCase();
+    if(id.indexOf("upgrade-")===0 || name.indexOf("upgrade set")>=0 || set.indexOf("upgrade set")>=0) return "special";
+    if(id.indexOf("special-")===0 || set.indexOf("special set")===0) return "special";
+    if(id.indexOf("ss-")===0 || name.indexOf("sleeve")>=0 || set.indexOf("sleeve")>=0 || set.indexOf("card set")>=0) return "sleeve";
+    if(id.indexOf("td-")===0 || name.indexOf("trial deck")>=0) return "trial";
+    if(id.indexOf("pr-")===0 || id.indexOf("demo-")===0 || set.indexOf("promo")>=0 || name.indexOf("demo deck")>=0) return "promo";
+    if(id.indexOf("pack-")===0 || name.indexOf("booster pack")>=0) return "pack";
+    if(id.indexOf("box-")===0 || name.indexOf("booster box")>=0) return "box";
+    return "special";
+  }
   // Hide unowned keeps only the products you hold at least one of. A preorder has no count yet, so it
   // goes too. Reads the map directly: sealItem() would create an empty entry for every product it is asked about.
   function sealHideOn(){ return lsGet("palvault-sealhide")==="1"; }
@@ -9752,8 +9792,11 @@ label.acctsetrow { align-items:center; }
   // Products held, not copies, across the whole catalogue so search and Hide unowned never change it.
   function sealOwnedCount(){ return SEALED.filter(function(p){ return !p.pre && sealOwned(p); }).length; }
   function sealedList(){
-    var q=fold(sealQ.trim()), hide=sealHideOn();
-    var all=SEALED.filter(function(p){ return (!q || fold((p.set||"")+" "+p.name+" "+(p.sub||"")).indexOf(q)!==-1) && (!hide || sealOwned(p)); });
+    var q=fold(sealQ.trim()), hide=sealHideOn(), cat=(typeof sealCat==="string")?sealCat:"";
+    var all=SEALED.filter(function(p){
+      if(cat && sealCategoryOf(p)!==cat) return false;
+      return (!q || fold((p.set||"")+" "+p.name+" "+(p.sub||"")).indexOf(q)!==-1) && (!hide || sealOwned(p));
+    });
     var released=all.filter(function(p){ return !p.pre; }), pre=all.filter(function(p){ return p.pre; });
     function relDate(p){ return monDateTime(sealDate(p)); }
     // Release-date sort: released products by date, oldest first (Reverse for newest first), then pre orders
@@ -9785,6 +9828,55 @@ label.acctsetrow { align-items:center; }
     var sortSel=$("sealSort"); if(sortSel && sealSortKey && sortSel.value!==sealSortKey) sortSel.value=sealSortKey;   // the menu names the sort in use
     grid.className = "sealedgrid" + (sealView!=="auto" ? " cols-"+sealView : "");
     grid.innerHTML="";
+    var crumb=$("sealCrumb");
+    var searching=!!fold(sealQ.trim());
+    var showCats=!sealCat && !searching;
+    if(crumb){
+      if(showCats){ crumb.hidden=true; crumb.innerHTML=""; }
+      else {
+        var def=sealCatDef(sealCat);
+        crumb.hidden=false;
+        crumb.innerHTML='<button class="chip solid" type="button" id="sealBack">All categories</button><span class="seallab">'+esc(def?def.label:(searching?"Search":""))+'</span>';
+        var back=$("sealBack");
+        if(back) back.onclick=function(){
+          sealCat=""; sealQ="";
+          var inp=$("sealSearch"); if(inp) inp.value="";
+          renderSealed();
+        };
+      }
+    }
+    if(showCats){
+      var hideTog0=$("sealHideTog");
+      if(hideTog0){ hideTog0.setAttribute("aria-pressed", sealHideOn()?"true":"false");
+        hideTog0.onclick=function(){ lsSet("palvault-sealhide", sealHideOn()?"0":"1"); renderSealed(); }; }
+      var anyCat=false;
+      SEAL_CATS.forEach(function(c){
+        var n=0;
+        SEALED.forEach(function(p){ if(sealCategoryOf(p)===c.id && (!sealHideOn() || sealOwned(p))) n++; });
+        if(sealHideOn() && !n) return;
+        anyCat=true;
+        var art=(window.CARD_IMG&&window.CARD_IMG[c.art])?window.CARD_IMG[c.art]:"";
+        var el=document.createElement("div"); el.className="sealcard";
+        el.innerHTML=
+          '<div class="sbox sdopen" role="button" tabindex="0" title="'+esc(c.label)+'" aria-label="'+esc(c.label)+'">'+(art?'<img src="'+art+'" alt="">':'')+'</div>'+
+          '<div class="sb"><div class="snm sdopen">'+esc(c.label)+'</div><div class="ssub">'+n+(n===1?" product":" products")+'</div></div>';
+        el.querySelectorAll(".sdopen").forEach(function(x){
+          x.onclick=function(){ sealCat=c.id; renderSealed(); };
+          x.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); sealCat=c.id; renderSealed(); } };
+        });
+        grid.appendChild(el);
+      });
+      if(!anyCat){
+        grid.innerHTML='<div class="empty" style="grid-column:1/-1"><b>None owned</b>Turn off Hide unowned to see them again.<div style="margin-top:12px"><button class="btn" type="button" id="sealShowAll">Show all</button></div></div>';
+        var showCatsAll=$("sealShowAll");
+        if(showCatsAll && hideTog0) showCatsAll.onclick=function(){ hideTog0.click(); };
+      }
+      var bar0=$("sealedBar"); if(bar0) bar0.innerHTML=
+        '<div class="hs"><span class="n">'+money(sealedValue())+'</span><span class="l">Sealed value</span></div>'+
+        '<div class="hs"><span class="n">'+money(sealedValue()+cardsValue())+'</span><span class="l">Total portfolio</span></div>'+
+        '<div class="hs"><span class="n">'+sealOwnedCount()+'</span><span class="l">Owned</span></div>';
+      return;
+    }
     var seenPre=false, list=sealedList();
     var hideTog=$("sealHideTog");
     if(hideTog){ hideTog.setAttribute("aria-pressed", sealHideOn()?"true":"false");

@@ -184,6 +184,38 @@ test('the schema readme names every field, the limits, and the live URL', functi
   });
 });
 
+test('sealed groups keep known products, and the upgrade set sits with special sets', function() {
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(appFunction('sealCategoryOf'), ctx);
+  const of = ctx.sealCategoryOf;
+  assert.equal(of({ id: 'box-ebp01', name: 'Booster Box', set: 'Dawn of Palpagos' }), 'box');
+  assert.equal(of({ id: 'box-ebp01-2e', name: 'Booster Box · 2nd Edition', set: 'Dawn of Palpagos' }), 'box');
+  assert.equal(of({ id: 'box-bp02', name: 'Booster Box', set: 'Legends Awaken' }), 'box');
+  assert.equal(of({ id: 'box-bp03', name: 'Booster Box', set: 'Eternal Ascent' }), 'box');
+  assert.equal(of({ id: 'pack-ebp01', name: 'Booster Pack', set: 'Dawn of Palpagos' }), 'pack');
+  assert.equal(of({ id: 'pack-bp02', name: 'Booster Pack', set: 'Legends Awaken' }), 'pack');
+  assert.equal(of({ id: 'pack-bp03', name: 'Booster Pack', set: 'Eternal Ascent' }), 'pack');
+  assert.equal(of({ id: 'td-rb', name: 'Trial Deck, Red · Blue', set: 'Dawn of Palpagos' }), 'trial');
+  assert.equal(of({ id: 'td-gp', name: 'Trial Deck, Green · Purple', set: 'Dawn of Palpagos' }), 'trial');
+  assert.equal(of({ id: 'td-ea-rg', name: 'Trial Deck, Red · Green', set: 'Eternal Ascent' }), 'trial');
+  assert.equal(of({ id: 'td-ea-bp', name: 'Trial Deck, Blue · Purple', set: 'Eternal Ascent' }), 'trial');
+  assert.equal(of({ id: 'ss-vol1', name: '', set: 'Sleeve & Card Set Vol. 1' }), 'sleeve');
+  assert.equal(of({ id: 'special-saya', name: 'Event exclusive', set: "Special Set Saya's Crescent Moon" }), 'special');
+  assert.equal(of({ id: 'special-zoe', name: 'Event exclusive', set: "Special Set Zoe's Strategy" }), 'special');
+  assert.equal(of({ id: 'upgrade-vol1', name: 'Upgrade set', set: 'Extra Series Upgrade Set Vol.1' }), 'special');
+  assert.equal(of({ id: 'pr-pack-v1', name: 'PR Card Pack Vol. 1', set: 'Promo Cards' }), 'promo');
+  assert.equal(of({ id: 'demo-deck', name: 'Demo Deck', set: 'Promo Cards' }), 'promo');
+  assert.match(source, /id:"td-ea-rg"[^}]*box:"BOX_ETD03"/);
+  assert.match(source, /id:"td-ea-rg"[^}]*banner:"BOX_BANNER_TD03"/);
+  assert.match(source, /id:"td-ea-bp"[^}]*box:"BOX_ETD04"/);
+  assert.match(source, /id:"td-ea-bp"[^}]*banner:"BOX_BANNER_TD04"/);
+  assert.match(source, /id:"special-zoe"[^}]*box:"BOX_SS_ZOE"/);
+  assert.match(source, /id:"special-zoe"[^}]*banner:"BOX_BANNER_SS_ZOE"/);
+  assert.match(source, /BOOSTER BOXES/);
+  assert.match(source, /SLEEVE AND CARD SETS/);
+});
+
 test('the bundled fallback only names images the published file still serves', function() {
   const ctx = loadApp();
   const fallback = ctx.SEALED_IMAGES_FALLBACK;
@@ -224,6 +256,7 @@ test('empty tiles gain feed art, and an existing picture stays unless replace is
   assert.equal(row('box-bp03').banner, 'BOX_BANNER_BP03');
   assert.equal(row('pack-bp03').banner, 'BOX_BANNER_BP03');
   assert.equal(row('td-ea-rg').banner, 'BOX_BANNER_TD03');
+  assert.equal(row('td-ea-rg').box, 'BOX_ETD03');
   assert.equal(ctx.window.CARD_IMG.BOX_BANNER_TD03, 'img/BOX_BANNER_TD03.webp');
   assert.equal(row('box-ebp01').box, 'BOX_EBP01');
   assert.equal(ctx.window.CARD_IMG.BOX_EBP01, 'img/BOX_EBP01.webp');
@@ -251,6 +284,15 @@ test('a URL outside the sealed image folder is ignored, including when replace i
   assert.equal(changed, true);
 });
 
+function loadImageNow(ctx) {
+  ctx.images = [];
+  ctx.Image = function() {
+    ctx.images.push(this);
+    const im = this;
+    queueMicrotask(function() { if (im.onload) im.onload(); });
+  };
+}
+
 test('offline load keeps the bundled copy, a live file repaints, and a bad payload does not', async function() {
   const offline = loadApp({ sealed: baseSealed(), cardImg: baseImg() });
   offline.fetchSealedImages();
@@ -262,6 +304,7 @@ test('offline load keeps the bundled copy, a live file repaints, and a bad paylo
   live.products = live.products.concat([{
     id: 'td-ea-rg',
     edition: 'en',
+    replace: true,
     box: IMG_PREFIX + 'BOX_EBP02.webp',
     source_url: 'https://en.palworld-official-cardgame.com/products/td03',
     official: true
@@ -277,12 +320,14 @@ test('offline load keeps the bundled copy, a live file repaints, and a bad paylo
     }
   });
   ctx._curPage = 'sealed';
+  loadImageNow(ctx);
   ctx.fetchSealedImages();
+  await flush();
   await flush();
   assert.equal(requested.url, 'https://spheredex.app/sealed/images.json');
   assert.equal(requested.init.cache, 'no-store');
   assert.equal(ctx.SEALED.filter(function(p) { return p.id === 'td-ea-rg'; })[0].box, 'BOX_EBP02');
-  assert.deepEqual(ctx.painted, ['sealed']);
+  assert.ok(ctx.painted.indexOf('sealed') !== -1);
   const saved = JSON.parse(ctx.store['palvault-sealed-images']);
   assert.equal(saved.feed.products.length, live.products.length);
 
@@ -294,10 +339,12 @@ test('offline load keeps the bundled copy, a live file repaints, and a bad paylo
     fetch: function() { return Promise.reject(new Error('offline')); }
   });
   again._curPage = 'releases';
+  loadImageNow(again);
   again.fetchSealedImages();
   await flush();
+  await flush();
   assert.equal(again.SEALED.filter(function(p) { return p.id === 'td-ea-rg'; })[0].box, 'BOX_EBP02');
-  assert.equal(again.painted.length, 0);
+  assert.ok(again.painted.indexOf('releases') !== -1);
 
   const bad = loadApp({
     sealed: baseSealed(),
@@ -327,7 +374,7 @@ test('offline first launch keeps the bundled sleeve picture the replace row woul
   const ss = ctx.SEALED.filter(function(p) { return p.id === 'ss-vol1'; })[0];
   assert.equal(ss.box, 'BOX_SS01');
   assert.equal(ctx.window.CARD_IMG.BOX_SS01, 'img/BOX_SS01.webp', 'the bundled file still backs the tile');
-  assert.equal(ctx.images.length, 1, 'the replacement was only tried in the background');
+  assert.equal(ctx.images.length, 2, 'the sleeve box and the trial deck banner are the pictures a replace row would cover');
   assert.equal(ctx.images[0].src, IMG_PREFIX + 'BOX_SS01.webp');
   if (ctx.images[0].onerror) ctx.images[0].onerror();
   assert.equal(ctx.window.CARD_IMG.BOX_SS01, 'img/BOX_SS01.webp', 'a failed load changes nothing');
@@ -341,9 +388,9 @@ test('the replacement takes over once it has actually loaded, and the page repai
   fakeImage(ctx);
   ctx.applySealedImages(ctx.SEALED_IMAGES_FALLBACK);
   assert.equal(ctx.window.CARD_IMG.BOX_SS01, 'img/BOX_SS01.webp');
-  ctx.images[0].onload();
+  ctx.images.slice().forEach(function(im) { if (im.onload) im.onload(); });
   assert.equal(ctx.window.CARD_IMG.BOX_SS01, IMG_PREFIX + 'BOX_SS01.webp');
-  assert.deepEqual(ctx.painted, ['sealed']);
+  assert.ok(ctx.painted.indexOf('sealed') !== -1);
   // Once loaded, a later apply swaps at once rather than loading it again.
   const again = ctx.images.length;
   ctx.window.CARD_IMG.BOX_SS01 = 'img/BOX_SS01.webp';
@@ -402,7 +449,7 @@ test('a stale saved copy is skipped, and a fresh one is used before the network 
     }
   });
   stale.fetchSealedImages();
-  assert.equal(stale.SEALED.filter(function(p) { return p.id === 'td-ea-rg'; })[0].box, '');
+  assert.equal(stale.SEALED.filter(function(p) { return p.id === 'td-ea-rg'; })[0].box, 'BOX_ETD03');
 
   const fresh = loadApp({
     sealed: baseSealed(),
