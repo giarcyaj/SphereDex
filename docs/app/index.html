@@ -5253,6 +5253,7 @@ label.acctsetrow { align-items:center; }
     // The lead replaces the bulk book only. A typed price, a fresh sold pull, and a Japanese owned
     // price still win where the automatic order already keeps them.
     var lead=(typeof priceLeadQuote==="function") ? priceLeadQuote(id, sold?"sold":"live") : null;
+    var bookCopy=false;
     if(sold){
       // Sold mode: your precise last-sold, then the sold-preferred owned headline, then the weekly bulk sold book.
       // A precise figure only outranks the book while it is at least as fresh as the book is. Pulled once and
@@ -5268,7 +5269,7 @@ label.acctsetrow { align-items:center; }
           // The bulk sold refresh copies the automatic book onto owned cards and stamps pAt. That copy
           // equals the book, so it is the book, and a chosen lead replaces it. A different sold figure
           // is a precise pull and still wins. Japanese owned prices are not book copies.
-          var bookCopy = SEAL_ED!=="jp" && +e.sold>0 && PRICEBOOK_SOLD[id]!=null && +e.sold===+PRICEBOOK_SOLD[id];
+          bookCopy = SEAL_ED!=="jp" && +e.sold>0 && PRICEBOOK_SOLD[id]!=null && +e.sold===+PRICEBOOK_SOLD[id];
           if(!bookCopy){
             if(+e.sold>0){ why.k="sold"; return +e.sold; }
             if(+e.mkt>0){ why.k=+e.pAt>0 ? (+e.list>0?"list":"sold") : "yours"; return +e.mkt; }
@@ -5276,22 +5277,25 @@ label.acctsetrow { align-items:center; }
         }
       }
       if(lead){ why.k=srcKind(lead.source); return lead.market; }
-      var pbs=PRICEBOOK_SOLD[id]; if(pbs!=null){ why.k=srcKind(PRICESRC_SOLD[id]); return +pbs; }
+      var pbs=PRICEBOOK_SOLD[id]; if(pbs!=null){ why.k=srcKind(PRICESRC_SOLD[id]) || (bookCopy?"sold":""); return +pbs; }
     } else {
       // Live mode: the DAILY live book FIRST (the server refreshes it every night, so it never goes stale),
       // then a precise per-card live figure only if the book has nothing for this card, and the sold-derived
       // headline as a last resort — never let e.mkt (sold) masquerade as live. Book-first is what stops an
       // owned card freezing on an old per-card e.list while the daily book moves underneath it.
-      // A typed value still wins when the live book has no row and there is no list price. The lead
-      // replaces the book, including when that book is what would have been shown.
+      // A typed value still wins when the live book has no row, even after a sold refresh stamps pAt
+      // without replacing that value. The lead replaces a live book row, and fills in only when the
+      // automatic order would otherwise have nothing.
       var pbl=PRICEBOOK[id];
-      if(e && !(+e.pAt>0) && +e.mkt>0 && pbl==null && !(+e.list>0)){ why.k="yours"; return +e.mkt; }
-      if(lead){ why.k=srcKind(lead.source); return lead.market; }
-      if(pbl!=null){ why.k=srcKind(PRICESRC[id]); return +pbl; }
+      if(pbl!=null){
+        if(lead){ why.k=srcKind(lead.source); return lead.market; }
+        why.k=srcKind(PRICESRC[id]); return +pbl;
+      }
       if(e && !implausiblePull(id, e)){
         if(+e.list>0){ why.k="list"; return +e.list; }
         if(+e.mkt>0){ why.k=+e.pAt>0?"sold":"yours"; return +e.mkt; }
       }
+      if(lead){ why.k=srcKind(lead.source); return lead.market; }
     }
     return 0; }
   // ---- Sold price sanity ----

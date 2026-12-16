@@ -34,7 +34,7 @@ function boot(opts) {
     PRICEBOOK: opts.book || { 'EBP01-001': 2.5 },
     PRICEBOOK_SOLD: opts.soldBook || { 'EBP01-001': 2 },
     PRICESRC: { 'EBP01-001': 'ebay-active' },
-    PRICESRC_SOLD: { 'EBP01-001': 'openwebninja' },
+    PRICESRC_SOLD: opts.soldSrc || { 'EBP01-001': 'openwebninja' },
     PRICEMETA: {},
     PRICEMETA_SOLD: {},
     SOLD_ASOF: opts.soldAsOf || 0,
@@ -201,6 +201,30 @@ test('a book copy does not hide the lead, and a typed live price still wins when
   assert.equal(typedLive.unitOfEntry('EBP01-001', 'live', typedEntry, typedWhy), 4.25);
   assert.equal(typedWhy.k, 'yours');
   assert.equal(typedLive.isConverted('EBP01-001', 'live'), false);
+
+  const stamped = { mkt: 4.25, list: 0, sold: 2, pAt: 1 };
+  const afterRefresh = boot({
+    mode: 'live',
+    lead: { com: 'tcgplayer' },
+    book: {},
+    own: { 'EBP01-001': stamped },
+    quotes: quotes('com', 'USD', {
+      live: { tcgplayer: { market: 9.5, currency: 'USD', converted: 0 } },
+      sold: {},
+    }),
+  });
+  const stampedWhy = {};
+  assert.equal(afterRefresh.unitOfEntry('EBP01-001', 'live', stamped, stampedWhy), 4.25);
+  assert.equal(stampedWhy.k, 'sold');
+
+  const copiedLabel = boot({
+    mode: 'sold',
+    soldBook: { 'EBP01-001': 2 },
+    soldSrc: { 'EBP01-001': '' },
+  });
+  const labelWhy = {};
+  assert.equal(copiedLabel.unitOfEntry('EBP01-001', 'sold', { sold: 2, mkt: 2, pAt: 1 }, labelWhy), 2);
+  assert.equal(labelWhy.k, 'sold');
 });
 
 test('a fresh sold pull, a Japanese owned price, and a spiked sold quote stay off the lead', () => {
