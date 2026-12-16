@@ -13,6 +13,7 @@ private let scanBreakRegex = try! NSRegularExpression(pattern: "(?<=[A-Z0-9])[/_
 
 func normalizeScanText(_ text: String) -> String {
     var t = text.uppercased()
+    t = t.replacingOccurrences(of: "[\\r\\n\\t\\u{00A0}]+", with: " ", options: .regularExpression)
     for dash in scanDashScalars { t = t.replacingOccurrences(of: dash, with: "-") }
     let range = NSRange(t.startIndex..., in: t)
     return scanBreakRegex.stringByReplacingMatches(in: t, range: range, withTemplate: "-")
@@ -65,7 +66,9 @@ func extractLooseJapaneseCardNumber(from text: String) -> String? {
     return String(t[r])
 }
 
-/// Indexes of O, I or L that sit next to a digit or a hyphen, so a rarity letter such as the O in OSR is left alone.
+/// Indexes of O, I or L that sit next to a digit or a hyphen. A letter that starts a rarity tail
+/// (the O in OSR) is left alone, even when it sits against the last digit of the collector number.
+private let rarityTails = ["OSR", "SSP", "TSR", "TSP", "SP", "SR"]
 func confusableSlots(_ raw: String) -> [Int] {
     let s = Array(raw.uppercased())
     var out: [Int] = []
@@ -75,7 +78,10 @@ func confusableSlots(_ raw: String) -> [Int] {
         if c != "O" && c != "I" && c != "L" { continue }
         let prev: Character = i > 0 ? s[i - 1] : " "
         let next: Character = i + 1 < s.count ? s[i + 1] : " "
-        if digitish(prev) || digitish(next) { out.append(i) }
+        if !(digitish(prev) || digitish(next)) { continue }
+        let tail = String(s[i...])
+        if rarityTails.contains(where: { tail.hasPrefix($0) }) { continue }
+        out.append(i)
     }
     return out
 }
@@ -101,9 +107,15 @@ func confusableVariants(_ raw: String) -> [String] {
 
 /// Each OCR line, plus each adjacent pair joined, because the number is often split across two lines.
 func scanPieces(_ texts: [String]) -> [String] {
-    var out = texts
-    if texts.count >= 2 {
-        for i in 0..<(texts.count - 1) { out.append(texts[i] + " " + texts[i + 1]) }
+    var lines: [String] = []
+    for t in texts {
+        for part in t.split(whereSeparator: { $0 == "\n" || $0 == "\r" }) {
+            if !part.isEmpty { lines.append(String(part)) }
+        }
+    }
+    var out = lines
+    if lines.count >= 2 {
+        for i in 0..<(lines.count - 1) { out.append(lines[i] + " " + lines[i + 1]) }
     }
     return out
 }

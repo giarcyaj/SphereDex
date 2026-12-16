@@ -90,6 +90,11 @@ test('the 2nd edition box is marked as using the prices on file', () => {
   assert.match(html, /class="openworth priceui"/);
 });
 
+test('an edition change refreshes an open sealed sheet and a closed one stays closed', () => {
+  assert.match(source, /_sealDetailId && scrim && scrim\.classList\.contains\("open"\)/);
+  assert.match(source, /function closeModal\(\)\{ detailGen\+\+; scrim\.classList\.remove\("open"\); _sealDetailId=null;/);
+});
+
 test('the sealed sheet and the card show the estimate beside the price', () => {
   assert.match(source, /openWorthHtml\(p\.id\)/);
   assert.match(source, /openWorthBadge\(p\.id\)/);

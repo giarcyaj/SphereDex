@@ -5396,7 +5396,7 @@ label.acctsetrow { align-items:center; }
     if(typeof render==="function") render();
     if(typeof renderHome==="function") renderHome();
     if(typeof renderSealed==="function") renderSealed();
-    if(_sealDetailId && typeof openSealedDetail==="function" && typeof SEALED!=="undefined"){
+    if(_sealDetailId && scrim && scrim.classList.contains("open") && typeof openSealedDetail==="function" && typeof SEALED!=="undefined"){
       var openP=SEALED.filter(function(x){ return x.id===_sealDetailId; })[0];
       if(openP) openSealedDetail(openP);
     }
@@ -7336,7 +7336,7 @@ label.acctsetrow { align-items:center; }
     scrim.classList.add("open"); sheetTop("c:"+c.id, _wasOpen);
     if(!_wasOpen) openOverlay(closeModal);
   }
-  function closeModal(){ detailGen++; scrim.classList.remove("open"); resetKb(); var ps=$("paScrim"); if(ps) ps.hidden=true; dropPriceChart(); }   // the price alert dialog and the price chart belong to the sheet
+  function closeModal(){ detailGen++; scrim.classList.remove("open"); _sealDetailId=null; resetKb(); var ps=$("paScrim"); if(ps) ps.hidden=true; dropPriceChart(); }   // the price alert dialog and the price chart belong to the sheet
   // Every sheet shares one .modal, which keeps its old scroll offset: start a newly opened sheet at the top
   // (a re-render of the same sheet, like a qty step or stock alert tap, keeps its place). Call after adding "open".
   var _sheetKey="";

@@ -49,8 +49,9 @@ private val CARD_NUMBER = Regex("E[A-Z]{1,4}\\d{0,2}-?\\d{3}[A-Z]{0,3}")
 // OCR often prints the hyphen as a unicode dash, or as a slash. Fold those to an ASCII hyphen first.
 private val SCAN_DASH = Regex("[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]")
 private val SCAN_BREAK = Regex("(?<=[A-Z0-9])[/_|](?=[A-Z0-9])")
+private val SCAN_GAP = Regex("[\\r\\n\\t\\u00A0]+")
 fun normalizeScanText(text: String): String =
-    text.uppercase().replace(SCAN_DASH, "-").replace(SCAN_BREAK, "-")
+    text.uppercase().replace(SCAN_GAP, " ").replace(SCAN_DASH, "-").replace(SCAN_BREAK, "-")
 fun extractCardNumber(text: String): String? =
     CARD_NUMBER.find(normalizeScanText(text).replace(" ", ""))?.value
 
@@ -75,7 +76,9 @@ private val LOOSE_JP_NUMBER = Regex("(?<![A-Z0-9])(?:BP[0-9OIL]{2}|TD[0-9OIL]{2}
 fun extractLooseJapaneseCardNumber(text: String): String? =
     LOOSE_JP_NUMBER.find(normalizeScanText(text).replace(SPACED_HYPHEN, "-").replace(SPACED_RARITY, ""))?.value
 
-/** Indexes of O, I or L that sit next to a digit or a hyphen, so a rarity letter such as the O in OSR is left alone. */
+/** Indexes of O, I or L that sit next to a digit or a hyphen. A letter that starts a rarity tail
+ *  (the O in OSR) is left alone, even when it sits against the last digit of the collector number. */
+private val RARITY_TAIL = listOf("OSR", "SSP", "TSR", "TSP", "SP", "SR")
 fun confusableSlots(raw: String): List<Int> {
     val s = raw.uppercase()
     val out = ArrayList<Int>()
@@ -85,7 +88,10 @@ fun confusableSlots(raw: String): List<Int> {
         if (c != 'O' && c != 'I' && c != 'L') continue
         val prev = if (i > 0) s[i - 1] else ' '
         val next = if (i + 1 < s.length) s[i + 1] else ' '
-        if (digitish(prev) || digitish(next)) out.add(i)
+        if (!(digitish(prev) || digitish(next))) continue
+        val tail = s.substring(i)
+        if (RARITY_TAIL.any { tail.startsWith(it) }) continue
+        out.add(i)
     }
     return out
 }
@@ -107,11 +113,14 @@ fun confusableVariants(raw: String): List<String> {
     return out
 }
 
-/** Each OCR line, plus each adjacent pair joined, because the number is often split across two lines. */
+/** Each OCR line, plus each adjacent pair joined, because the number is often split across two lines.
+ *  A block that still contains a newline is split first, so the pair join sees the lines. */
 fun scanPieces(texts: List<String>): List<String> {
-    val out = ArrayList<String>(texts.size * 2)
-    out.addAll(texts)
-    for (i in 0 until texts.size - 1) out.add(texts[i] + " " + texts[i + 1])
+    val lines = ArrayList<String>()
+    for (t in texts) for (part in t.split('\n', '\r')) if (part.isNotEmpty()) lines.add(part)
+    val out = ArrayList<String>(lines.size * 2)
+    out.addAll(lines)
+    for (i in 0 until lines.size - 1) out.add(lines[i] + " " + lines[i + 1])
     return out
 }
 
@@ -620,7 +629,7 @@ class ScannerActivity : ComponentActivity() {
     }
 
     /** First printed card number in the OCR result that resolves to a catalogue card, else null. */
-    private fun numberFrom(text: Text): String? = firstCardNumber(text.textBlocks.map { it.text })
+    private fun numberFrom(text: Text): String? = firstCardNumber(ocrLines(text))
 
     /** A card number was identified. Read the 2nd-edition "II" mark from the frame and attach the slab
      *  (if any) the caller probed on this frame (full mode probes up front, code mode once a number

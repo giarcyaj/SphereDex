@@ -36,6 +36,7 @@ const JP_RE = new RegExp(JP_PATTERN);
 // Unicode dashes and a slash between symbols become an ASCII hyphen, then the old prep runs.
 function normalizeScanText(text) {
   return String(text).toUpperCase()
+    .replace(/[\r\n\t\u00A0]+/g, ' ')
     .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-')
     .replace(/(?<=[A-Z0-9])[/_|](?=[A-Z0-9])/g, '-');
 }
@@ -49,6 +50,7 @@ const LOOSE_E = /E[A-Z]{1,4}[0-9OIL]{0,2}-?[0-9OIL]{3}[A-Z]{0,3}/;
 const LOOSE_JP = /(?<![A-Z0-9])(?:BP[0-9OIL]{2}|TD[0-9OIL]{2}|SS[0-9OIL]{2}|PR|SOUL)-?[0-9OIL]{3}(?![0-9OIL])[A-Z]{0,3}/;
 function extractLooseCardNumber(text) { const m = LOOSE_E.exec(prep(text)); return m ? m[0] : null; }
 function extractLooseJapaneseCardNumber(text) { const m = LOOSE_JP.exec(prepJp(text)); return m ? m[0] : null; }
+const RARITY_TAIL = /^(OSR|SSP|TSR|TSP|SP|SR)/;
 function confusableSlots(raw) {
   const s = String(raw).toUpperCase();
   const out = [];
@@ -58,7 +60,9 @@ function confusableSlots(raw) {
     if (c !== 'O' && c !== 'I' && c !== 'L') continue;
     const prev = i > 0 ? s[i - 1] : ' ';
     const next = i + 1 < s.length ? s[i + 1] : ' ';
-    if (digitish(prev) || digitish(next)) out.push(i);
+    if (!(digitish(prev) || digitish(next))) continue;
+    if (RARITY_TAIL.test(s.slice(i))) continue;
+    out.push(i);
   }
   return out;
 }
@@ -90,8 +94,10 @@ function readResolved(raw) {
   return hit;
 }
 function scanPieces(texts) {
-  const out = texts.slice();
-  for (let i = 0; i < texts.length - 1; i++) out.push(texts[i] + ' ' + texts[i + 1]);
+  const lines = [];
+  for (const t of texts) for (const part of String(t).split(/[\n\r]/)) if (part) lines.push(part);
+  const out = lines.slice();
+  for (let i = 0; i < lines.length - 1; i++) out.push(lines[i] + ' ' + lines[i + 1]);
   return out;
 }
 
@@ -255,7 +261,7 @@ test('Android resolve fallback and pass order match the mirror', () => {
   const j = sc.indexOf('for (t in pieces) { val num = extractJapaneseCardNumber(t) ?: extractLooseJapaneseCardNumber(t) ?: continue; readResolved(num)?.let { return it } }');
   assert.ok(e > 0 && j > e, 'English pass, then Japanese pass');
   assert.ok(sc.includes('return if (japanese) card.number.removePrefix("E") else card.number'), 'Japanese read goes to the web without its E');
-  assert.ok(sc.includes('private fun numberFrom(text: Text): String? = firstCardNumber(text.textBlocks.map { it.text })'));
+  assert.ok(sc.includes('private fun numberFrom(text: Text): String? = firstCardNumber(ocrLines(text))'));
   assert.ok(sc.includes('private fun numberFromLines(lines: List<String>): String? = firstCardNumber(lines)'));
   assert.equal((KT_SCANNER.match(/store\.resolve\(num\)/g) || []).length, 0, 'no caller bypasses resolveScan');
 });
@@ -278,8 +284,10 @@ test('a dashed, slashed, split or lookalike number still resolves when only one 
   assert.equal(firstCardNumber(['EBP01\u2014001']), 'EBP01-001');
   assert.equal(firstCardNumber(['EBP01/001']), 'EBP01-001');
   assert.equal(firstCardNumber(['EBP01-', '001']), 'EBP01-001');
+  assert.equal(firstCardNumber(['EBP01-\n001']), 'EBP01-001');
   assert.equal(firstCardNumber(['EBPO1-001']), 'EBP01-001');
   assert.equal(firstCardNumber(['EBP0I-001']), 'EBP01-001');
+  assert.equal(firstCardNumber(['EBP0I-001OSR']), 'EBP01-001OSR');
   assert.equal(firstCardNumber(['BP0I-001']), 'BP01-001');
   assert.equal(firstCardNumber(['EBP01-001OSR']), 'EBP01-001OSR');
   assert.equal(firstCardNumber(['Deal 100 damage']), null);
