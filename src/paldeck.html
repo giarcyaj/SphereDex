@@ -279,8 +279,11 @@
   .pagehead .pn { font-family:var(--font-display); font-weight:800; font-size:.95rem; color:var(--ink-soft); letter-spacing:.02em; }
   .pagehead .pc { font-family:var(--font-mono); font-size:.72rem; color:var(--ink-faint); }
   .pagegrid { display:grid; gap:12px; }
+  .pagegrid.p2 { grid-template-columns:repeat(2,1fr); }
   .pagegrid.p3 { grid-template-columns:repeat(3,1fr); }
   .pagegrid.p4 { grid-template-columns:repeat(4,1fr); }
+  .openworth { margin:8px 0 0; font-size:.8rem; color:var(--ink-soft); line-height:1.45; }
+  .openworth b { color:var(--ink); font-weight:700; }
   @media (max-width:560px){ .grid.cols-6{ grid-template-columns:repeat(3,1fr);} .grid.cols-4{ grid-template-columns:repeat(2,1fr);} }
   .card { position:relative; border-radius:10px; overflow:hidden; text-align:left; background:var(--surface);
     border:1.5px solid var(--line-strong); color:var(--ink); display:flex; flex-direction:column;
@@ -2476,7 +2479,7 @@ label.acctsetrow { align-items:center; }
     .scanowned .sonew{ background:color-mix(in srgb,var(--accent) 12%,var(--surface-2)); }
   }
   .scanowned .soother{ font-size:.72rem; font-weight:600; color:var(--ink-soft); margin-top:4px; word-break:break-word; }
-  .segrow{ display:flex; gap:8px; }
+  .segrow{ display:flex; gap:8px; flex-wrap:wrap; }
   .segrow .seg{ flex:1; border:1.5px solid var(--line-strong); background:var(--surface-2); color:var(--ink-soft); border-radius:12px;
     padding:10px; font-family:inherit; font-weight:650; font-size:.9rem; cursor:pointer; transition:border-color .14s, background .14s, color .14s; }
   .segrow .seg[aria-pressed="true"]{ border-color:var(--accent); background:color-mix(in srgb,var(--accent) 16%,var(--surface-2)); color:var(--accent-ink); }
@@ -3115,8 +3118,10 @@ label.acctsetrow { align-items:center; }
         <option value="4">View · 4</option>
         <option value="6">View · 6</option>
         <option value="list">View · List</option>
+        <option value="binder4">View · 4 pocket</option>
         <option value="binder9">View · 9 pocket</option>
         <option value="binder12">View · 12 pocket</option>
+        <option value="binder16">View · 16 pocket</option>
       </select>
       <select class="sortsel priceui" id="cardEd" aria-label="Edition for prices" title="Which edition's prices to show">
         <option value="en">Edition · English</option>
@@ -3376,8 +3381,10 @@ label.acctsetrow { align-items:center; }
           <option value="4">4 per row</option>
           <option value="6">6 per row</option>
           <option value="list">List</option>
+          <option value="binder4">4 pocket binder</option>
           <option value="binder9">9 pocket binder</option>
           <option value="binder12">12 pocket binder</option>
+          <option value="binder16">16 pocket binder</option>
         </select>
       </div>
       <div class="setrow priceui">
@@ -3886,8 +3893,10 @@ label.acctsetrow { align-items:center; }
     <p class="scanreviewintro" id="multiScanIntro">Take or choose one photo of a spread of pulls, or a binder page. SphereDex finds each card on this device. Nothing is added until you review the list.</p>
     <div class="segrow" id="multiScanLayout" role="group" aria-label="Photo layout">
       <button type="button" class="seg" data-layout="auto" aria-pressed="true">Auto</button>
+      <button type="button" class="seg" data-layout="b4" aria-pressed="false">4 pocket</button>
       <button type="button" class="seg" data-layout="b9" aria-pressed="false">9 pocket</button>
       <button type="button" class="seg" data-layout="b12" aria-pressed="false">12 pocket</button>
+      <button type="button" class="seg" data-layout="b16" aria-pressed="false">16 pocket</button>
     </div>
     <p class="qhint" id="multiScanStatus"></p>
     <div class="askbtns">
@@ -6247,9 +6256,10 @@ label.acctsetrow { align-items:center; }
       // An empty wishlist or favourites list offers the way to the catalogue, the same place the Collection tab opens.
       var wb=e.querySelector("#wishBrowse"); if(wb) wb.onclick=function(){ showPage("collection"); };
       var fb=e.querySelector("#favBrowse"); if(fb) fb.onclick=function(){ showPage("collection"); };
-    } else if (viewMode==="binder9" || viewMode==="binder12"){
+    } else if (viewMode==="binder4" || viewMode==="binder9" || viewMode==="binder12" || viewMode==="binder16"){
       grid.classList.add("binder");
-      var per=viewMode==="binder9"?9:12, cols=viewMode==="binder9"?3:4;
+      var per=viewMode==="binder4"?4:(viewMode==="binder9"?9:(viewMode==="binder16"?16:12));
+      var cols=viewMode==="binder4"?2:((viewMode==="binder9")?3:4);
       var frag=document.createDocumentFragment();
       for (var i=0; i<cards.length; i+=per){
         var slice=cards.slice(i,i+per), pageNo=(i/per|0)+1;
@@ -9916,6 +9926,7 @@ label.acctsetrow { align-items:center; }
           '<div class="sb">'+
             '<div class="snm sdopen">'+esc(title)+'</div><div class="ssub">'+esc(subline)+'</div>'+
             '<div class="predate">Out '+esc(sealDate(p)||"soon")+'</div>'+
+            openWorthBadge(p.id)+
           '</div>';
       } else {
         var s=sealItem(p.id), pr=sealPrice(s), rrpShown=(+pr.rrp||defaultRRP(p.id)), box=(window.CARD_IMG&&window.CARD_IMG[p.box])?window.CARD_IMG[p.box]:"";
@@ -9927,6 +9938,7 @@ label.acctsetrow { align-items:center; }
             '<div class="qtyrow"><span class="stepper"><button data-d="-1" aria-label="Remove one">–</button><span class="qv">'+s.qty+'</span><button data-d="1" aria-label="Add one">+</button></span>'+
               '<span class="sealval">'+money((+s.qty||0)*sealUnit(s))+'</span></div>'+
             '<div class="sealprices priceui"><span class="spx"><i class="spdot spsold"></i>Sold '+((+pr.sold>0)?money(pr.sold):'n/a')+'</span><span class="spx"><i class="spdot splive"></i>Live '+((+pr.list>0)?money(pr.list):'n/a')+'</span></div>'+
+            openWorthBadge(p.id)+
             sealRrpBadgeHtml(p, pr, rrpShown)+
             (apiBase()?'<button class="addgrade sealpull priceui" type="button">'+icon('refresh')+' Refresh</button>':'')+
           '</div>';
@@ -10118,6 +10130,57 @@ label.acctsetrow { align-items:center; }
     var mk=(+pr.sold>0)?+pr.sold:((+pr.list>0)?+pr.list:0), d=rrpDelta(mk, rrpShown);
     return d ? { src:"market", delta:d, price:mk } : null;
   }
+  // Booster boxes and packs only. Official product pages say 7 cards a pack and 12 packs a box, and they
+  // do not publish odds. The range is an estimate of that missing rate: every card bulk, or one of them
+  // a rare parallel. It is not a promise of what a pack contains.
+  var OPEN_WORTH = {
+    "box-ebp01":{set:"EBP01",packs:12},
+    "pack-ebp01":{set:"EBP01",packs:1},
+    "box-ebp01-2e":{set:"EBP01",packs:12,reprint:1},
+    "box-bp02":{set:"EBP02",packs:12},
+    "pack-bp02":{set:"EBP02",packs:1},
+    "box-bp03":{set:"EBP03",packs:12},
+    "pack-bp03":{set:"EBP03",packs:1}
+  };
+  var OPEN_WORTH_PACK = 7;
+  var OPEN_WORTH_BULK = {C:1,U:1};
+  var OPEN_WORTH_HIT = {SR:1,OSR:1,SP:1,SSP:1};
+  function openWorthMedian(vals){
+    var a=vals.filter(function(v){ return +v>0; }).sort(function(x,y){ return x-y; });
+    if(!a.length) return 0;
+    var m=a.length>>1;
+    return a.length%2 ? a[m] : (a[m-1]+a[m])/2;
+  }
+  function openWorthEstimate(id){
+    var spec=OPEN_WORTH[id]; if(!spec || typeof CARDS==="undefined") return null;
+    var bulk=[], hit=[], i, c, v;
+    for(i=0;i<CARDS.length;i++){
+      c=CARDS[i]; if(!c || c.set!==spec.set) continue;
+      v=0; try{ v=+unitOf(c.id)||0; }catch(e){ v=0; }
+      if(!(v>0)) continue;
+      if(OPEN_WORTH_BULK[c.rare]) bulk.push(v);
+      else if(OPEN_WORTH_HIT[c.rare]) hit.push(v);
+    }
+    if(bulk.length<8 || !hit.length) return null;
+    var b=openWorthMedian(bulk), h=openWorthMedian(hit), per=+spec.packs||1;
+    var low=OPEN_WORTH_PACK*b*per, high=((OPEN_WORTH_PACK-1)*b+h)*per;
+    if(high<low){ var t=low; low=high; high=t; }
+    return { low:low, high:high, packs:per, cards:OPEN_WORTH_PACK, reprint:!!spec.reprint, set:spec.set };
+  }
+  function openWorthNote(e){
+    var note="Estimate, not an official pull rate. No pack odds are published. The low end prices every card as a bulk common or uncommon. The high end swaps one card for a median rare parallel (SR, OSR, SP or SSP).";
+    if(e.packs>1) note+=" A box is "+e.packs+" packs at that same estimate.";
+    if(e.reprint) note+=" Uses the card prices on file for this set. A later printing can sell for a different amount.";
+    return note;
+  }
+  function openWorthHtml(id){
+    var e=openWorthEstimate(id); if(!e) return "";
+    return '<p class="openworth priceui"><b>If you opened it</b> '+esc(money(e.low))+" to "+esc(money(e.high))+'. <span class="owhint">'+esc(openWorthNote(e))+'</span></p>';
+  }
+  function openWorthBadge(id){
+    var e=openWorthEstimate(id); if(!e) return "";
+    return '<div class="rrpbadge priceui" title="'+esc(openWorthNote(e))+'">Opening estimate '+esc(money(e.low))+' to '+esc(money(e.high))+'</div>';
+  }
   function sealRrpLineHtml(p, pr, rrpShown){
     var r=sealRrpReading(p, pr, rrpShown);
     if(!r) return "";
@@ -10250,6 +10313,7 @@ label.acctsetrow { align-items:center; }
           '<div class="meditor">'+
             (stockAlertBtn(p)?'<div class="sdbtnrow" style="display:flex;margin-top:9px">'+stockAlertBtn(p)+'</div>':'')+stockAlertNote(p)+
             '<p class="qsub" style="margin-top:10px">Not released yet, so there is no market price. It will track once it launches.</p>'+
+            openWorthHtml(p.id)+
           '</div>'+
         '</div>';
       var c0=$("mClose"); if(c0) c0.onclick=function(){ dismissOverlay(); };
@@ -10276,6 +10340,7 @@ label.acctsetrow { align-items:center; }
           '<button class="bub glancebub priceui" id="sdListBtn" type="button"><span class="gllab">Live listings</span><b class="glval" id="sdList">'+(willLoad?SPIN:((+pr.list>0)?money(pr.list):"n/a"))+'</b></button>'+
           '<button class="bub glancebub priceui" id="sdValBtn" type="button"><span class="gllab">Your value</span><b class="glval" id="sdVal">'+money((+s.qty||0)*sealUnit(s))+'</b></button>'+
         '</div>'+
+        openWorthHtml(p.id)+
         '<div class="bubpanel priceui" id="sdPanelSold" hidden><div class="glabel"><span>Last 5 sold</span><a class="ebaysearch" href="'+sealEbayUrl(p,true)+'" target="_blank" rel="noopener">'+icon('search')+' Search sold on eBay ↗</a></div><div class="salesavg" id="sdSoldAvg"></div><div id="sdSoldRows">'+sealRowsHtml(pr.sales, "sold")+'</div></div>'+
         '<div class="bubpanel priceui" id="sdPanelList" hidden><div class="glabel"><span>Live listings</span><a class="ebaysearch" href="'+sealEbayUrl(p,false)+'" target="_blank" rel="noopener">'+icon('search')+' Search live on eBay ↗</a></div><div class="salesavg" id="sdListHint"></div><div id="sdListRows">'+sealRowsHtml(pr.listings, "live")+'</div></div>'+
         '<div class="bubpanel priceui" id="sdPanelVal" hidden><div class="glabel"><span>Your value</span></div><div class="salesavg" id="sdValBreak"></div></div>'; })()+
@@ -18539,11 +18604,13 @@ label.acctsetrow { align-items:center; }
       decodeFile(file).then(function(image){
         setStatus("Finding cards…");
         return yieldTick().then(function(){
-          var quads=layout==="b9" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 3, 3)
+          var quads=layout==="b4" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 2, 2)
+            : layout==="b9" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 3, 3)
             : layout==="b12" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 3, 4)
+            : layout==="b16" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 4, 4)
             : MULTI_SCAN.detect(image.rgba, image.w, image.h);
           if(!quads.length){
-            setStatus("No separate cards found. Spread them out a little, or choose 9 pocket or 12 pocket for a binder page.");
+            setStatus("No separate cards found. Spread them out a little, or choose 4 pocket, 9 pocket, 12 pocket or 16 pocket for a binder page.");
             busy=false;
             return null;
           }
@@ -18750,10 +18817,26 @@ label.acctsetrow { align-items:center; }
       vo.textContent=(t>0)?"×"+t:""; vo.title=(t>0)?(t+" in "+(col.name||"")):""; vo.hidden=!(t>0);
     });
   }
+  // Printed name, for grouping a set card with the promo that shares it. Spaces collapsed.
+  function scanNameKey(name){
+    return String(name||"").toUpperCase().replace(/[^A-Z0-9]+/g," ").replace(/ +/g," ").trim();
+  }
+  // Same-base printings always. When the match is unsure, also every other card with the same printed name,
+  // so a promo is not filed as the set card (or the other way round) without a chance to switch.
+  function scanVariantIds(card, lowConf){
+    var ids=[], seen={};
+    function add(c){ if(!c || seen[c.id]) return; seen[c.id]=1; ids.push(c.id); }
+    CARDS.forEach(function(c){ if(c.base===card.base) add(c); });
+    if(lowConf){
+      var key=scanNameKey(card.name);
+      if(key) CARDS.forEach(function(c){ if(scanNameKey(c.name)===key) add(c); });
+    }
+    return ids;
+  }
   // OCR often misreads full-art (SR/OSR/SSP) cards, so let the user pick the right printing of the same number.
-  function scanBuildVariants(card){
+  function scanBuildVariants(card, lowConf){
     var vs=$("scanVariants"), wb=$("scanWrong"); if(!vs||!wb) return;
-    var variants=CARDS.filter(function(c){ return c.base===card.base; });
+    var variants=scanVariantIds(card, lowConf).map(function(id){ return byNumberIdx[id.toUpperCase()]; }).filter(Boolean);
     if(variants.length<=1){ wb.hidden=true; vs.hidden=true; vs.innerHTML=""; return; }
     wb.hidden=false; vs.hidden=true;
     vs.innerHTML=variants.map(function(c){ return '<button type="button" class="scanvar'+(c.id===card.id?' on':'')+'" data-id="'+esc(c.id)+'"><img src="'+imgSrc(c)+'" alt=""><span class="vn">'+esc(c.id)+'</span><span class="vo" hidden></span><span class="vr">'+esc(c.rare)+'</span></button>'; }).join("");
@@ -18803,7 +18886,7 @@ label.acctsetrow { align-items:center; }
     $("scanGradeSel").innerHTML=GRADES.map(function(x){return '<option'+(String(x)===gGd?' selected':'')+'>'+x+'</option>';}).join("");
     var certEl=$("scanCert"); if(certEl) certEl.value=(graded&&graded.cert)?String(graded.cert):"";
     scanSetCard(card);
-    scanBuildVariants(card);
+    scanBuildVariants(card, !!lowConf);
     // Running-session tally (auto-resets after 60s idle) + low-confidence prompt (TCGplayer-inspired: don't silently guess).
     if(Date.now()-scanSession.ts > 60000) resetScanSession();
     refreshScanSessionUI();

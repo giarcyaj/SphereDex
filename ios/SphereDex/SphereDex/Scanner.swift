@@ -7,10 +7,31 @@ import QuartzCore
 // e.g. EBP01-001, EBP01001, EBP01-001OSR, ETD01-001TSR, EPR-001.
 private let cardNumberRegex = try! NSRegularExpression(pattern: "E[A-Z]{1,4}\\d{0,2}-?\\d{3}[A-Z]{0,3}")
 
+// OCR often prints the hyphen as a unicode dash, or as a slash. Fold those to an ASCII hyphen first.
+private let scanDashScalars: [String] = ["\u{2010}", "\u{2011}", "\u{2012}", "\u{2013}", "\u{2014}", "\u{2015}", "\u{2212}", "\u{FE58}", "\u{FE63}", "\u{FF0D}"]
+private let scanBreakRegex = try! NSRegularExpression(pattern: "(?<=[A-Z0-9])[/_|](?=[A-Z0-9])")
+
+func normalizeScanText(_ text: String) -> String {
+    var t = text.uppercased()
+    for dash in scanDashScalars { t = t.replacingOccurrences(of: dash, with: "-") }
+    let range = NSRange(t.startIndex..., in: t)
+    return scanBreakRegex.stringByReplacingMatches(in: t, range: range, withTemplate: "-")
+}
+
 func extractCardNumber(from text: String) -> String? {
-    let t = text.uppercased().replacingOccurrences(of: " ", with: "")
+    let t = normalizeScanText(text).replacingOccurrences(of: " ", with: "")
     let range = NSRange(t.startIndex..., in: t)
     guard let m = cardNumberRegex.firstMatch(in: t, range: range),
+          let r = Range(m.range, in: t) else { return nil }
+    return String(t[r])
+}
+
+private let looseNumberRegex = try! NSRegularExpression(pattern: "E[A-Z]{1,4}[0-9OIL]{0,2}-?[0-9OIL]{3}[A-Z]{0,3}")
+
+func extractLooseCardNumber(from text: String) -> String? {
+    let t = normalizeScanText(text).replacingOccurrences(of: " ", with: "")
+    let range = NSRange(t.startIndex..., in: t)
+    guard let m = looseNumberRegex.firstMatch(in: t, range: range),
           let r = Range(m.range, in: t) else { return nil }
     return String(t[r])
 }
@@ -23,13 +44,68 @@ func extractCardNumber(from text: String) -> String? {
 private let jpCardNumberRegex = try! NSRegularExpression(pattern: "(?<![A-Z0-9])(?:BP\\d{2}|TD\\d{2}|SS\\d{2}|PR|SOUL)-?\\d{3}(?!\\d)[A-Z]{0,3}")
 
 func extractJapaneseCardNumber(from text: String) -> String? {
-    let t = text.uppercased()
+    let t = normalizeScanText(text)
         .replacingOccurrences(of: " *- *", with: "-", options: .regularExpression)
         .replacingOccurrences(of: "(?<=\\d) +(?=[A-Z]{1,3}(?![A-Z0-9]))", with: "", options: .regularExpression)
     let range = NSRange(t.startIndex..., in: t)
     guard let m = jpCardNumberRegex.firstMatch(in: t, range: range),
           let r = Range(m.range, in: t) else { return nil }
     return String(t[r])
+}
+
+private let looseJpNumberRegex = try! NSRegularExpression(pattern: "(?<![A-Z0-9])(?:BP[0-9OIL]{2}|TD[0-9OIL]{2}|SS[0-9OIL]{2}|PR|SOUL)-?[0-9OIL]{3}(?![0-9OIL])[A-Z]{0,3}")
+
+func extractLooseJapaneseCardNumber(from text: String) -> String? {
+    let t = normalizeScanText(text)
+        .replacingOccurrences(of: " *- *", with: "-", options: .regularExpression)
+        .replacingOccurrences(of: "(?<=\\d) +(?=[A-Z]{1,3}(?![A-Z0-9]))", with: "", options: .regularExpression)
+    let range = NSRange(t.startIndex..., in: t)
+    guard let m = looseJpNumberRegex.firstMatch(in: t, range: range),
+          let r = Range(m.range, in: t) else { return nil }
+    return String(t[r])
+}
+
+/// Indexes of O, I or L that sit next to a digit or a hyphen, so a rarity letter such as the O in OSR is left alone.
+func confusableSlots(_ raw: String) -> [Int] {
+    let s = Array(raw.uppercased())
+    var out: [Int] = []
+    func digitish(_ ch: Character) -> Bool { ch.isNumber || ch == "-" }
+    for i in s.indices {
+        let c = s[i]
+        if c != "O" && c != "I" && c != "L" { continue }
+        let prev: Character = i > 0 ? s[i - 1] : " "
+        let next: Character = i + 1 < s.count ? s[i + 1] : " "
+        if digitish(prev) || digitish(next) { out.append(i) }
+    }
+    return out
+}
+
+/// Lookalike repairs of a number that did not resolve. Skips the original. At most 4 slots.
+func confusableVariants(_ raw: String) -> [String] {
+    let slots = confusableSlots(raw)
+    if slots.isEmpty || slots.count > 4 { return [] }
+    let chars = Array(raw.uppercased())
+    var out: [String] = []
+    let n = 1 << slots.count
+    for mask in 1..<n {
+        var copy = chars
+        for b in slots.indices {
+            if (mask >> b) & 1 == 1 {
+                copy[slots[b]] = chars[slots[b]] == Character("O") ? Character("0") : Character("1")
+            }
+        }
+        out.append(String(copy))
+    }
+    return out
+}
+
+/// Each OCR line, plus each adjacent pair joined, because the number is often split across two lines.
+func scanPieces(_ texts: [String]) -> [String] {
+    var out = texts
+    if texts.count >= 2 {
+        for i in 0..<(texts.count - 1) { out.append(texts[i] + " " + texts[i + 1]) }
+    }
+    return out
 }
 
 /// Everything the redesigned confirm popup needs from one scan.
@@ -408,9 +484,22 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     /// First printed number in these texts that resolves, English (E) numbers first across all of them, so
     /// a frame that shows both never reads as Japanese and English scans behave exactly as before.
     private func firstCardNumber(_ texts: [String]) -> String? {
-        for t in texts { if let raw = extractCardNumber(from: t), let num = scannedNumber(raw) { return num } }
-        for t in texts { if let raw = extractJapaneseCardNumber(from: t), let num = scannedNumber(raw) { return num } }
+        let pieces = scanPieces(texts)
+        for t in pieces { if let raw = extractCardNumber(from: t) ?? extractLooseCardNumber(from: t), let num = readResolved(raw) { return num } }
+        for t in pieces { if let raw = extractJapaneseCardNumber(from: t) ?? extractLooseJapaneseCardNumber(from: t), let num = readResolved(raw) { return num } }
         return nil
+    }
+
+    /// The printed number if it resolves, else the one lookalike repair that resolves to a single card.
+    private func readResolved(_ raw: String) -> String? {
+        if let hit = scannedNumber(raw) { return hit }
+        var hit: String?
+        for v in confusableVariants(raw) {
+            guard let got = scannedNumber(v) else { continue }
+            if hit == nil { hit = got }
+            else if hit != got { return nil }
+        }
+        return hit
     }
 
     /// The number handed to the web app for a scanned number, or nil when it is not a card. A Japanese read

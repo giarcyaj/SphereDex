@@ -99,6 +99,28 @@ class BinderStore(private val context: Context) {
     private fun nameTokens(name: String): List<String> =
         name.uppercase().split(Regex("[^A-Z0-9]+")).filter { it.length >= 4 }
 
+    private fun nameKey(name: String) = normalizeText(name).trim().replace(Regex(" +"), " ")
+
+    /** Whole word only. "MOON" must not match inside "MOONLIGHT" or "LOUPMOON". */
+    private fun hasWord(cand: String, token: String): Boolean {
+        val padded = " $cand "
+        return padded.contains(" $token ")
+    }
+
+    // How many base printings share a printed name. "Soul" is dozens of cards. A name match cannot
+    // pick one of them.
+    private val nameKeyCount: Map<String, Int> by lazy {
+        val counts = HashMap<String, Int>()
+        val seen = HashSet<String>()
+        for (c in cards) {
+            if (!seen.add(c.base)) continue
+            val key = nameKey(c.name)
+            if (key.isEmpty()) continue
+            counts[key] = (counts[key] ?: 0) + 1
+        }
+        counts
+    }
+
     // Distinctive name tokens -> one representative card per base printing (variants share a name; the
     // scan popup's variant picker then narrows to the exact printing).
     private val nameIndex: List<Pair<List<String>, Card>> by lazy {
@@ -131,7 +153,7 @@ class BinderStore(private val context: Context) {
             var hits = 0
             for (cand in candidates) {
                 var h = 0
-                for (t in toks) if (cand.contains(t)) h++
+                for (t in toks) if (hasWord(cand, t)) h++
                 if (h > hits) hits = h
             }
             if (hits == 0) continue
@@ -141,6 +163,9 @@ class BinderStore(private val context: Context) {
             }
         }
         if (best == null) return null
+        // Several different cards share this printed name (Soul, a promo and its set card). Do not
+        // guess one. The number read and the image match can still tell them apart.
+        if ((nameKeyCount[nameKey(best.name)] ?: 0) > 1) return null
         return when {
             bestHits >= 2 && bestScore >= 0.5 -> best   // two or more distinctive words, half the name
             bestHits >= 1 && bestTok == 1 -> best        // a single-word name matched in full

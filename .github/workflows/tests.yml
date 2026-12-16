@@ -16,6 +16,8 @@ name: Tests
 #      tools/test_sealed_images.cjs — sealed product image feed, files and launch loader.
 #      tools/test_tournament_decks.cjs — winning-deck counts, the staple rule and filter, tournament-decks.json.
 #      tools/test_native_scan_numbers.cjs — English and Japanese card numbers in both native scanners.
+#      tools/test_scan_reliability.cjs — OCR repairs, shared names, and the Android full card margin.
+#      tools/test_open_worth.cjs — booster open estimate from card prices.
 #      tools/test_trade_check.cjs — trade checker lists, prices, collection move and history.
 #      tools/test_deck_share.cjs — deck share links: round trip, unknown cards and bad counts.
 #      tools/test_share_list.cjs — read-only wants and spares share link: build, encode, decode, clean.
@@ -113,6 +115,12 @@ jobs:
 
       - name: Multi-card photo scan
         run: node tools/test_multi_scan.cjs
+
+      - name: Scanner reliability
+        run: node tools/test_scan_reliability.cjs
+
+      - name: Open or keep sealed estimate
+        run: node tools/test_open_worth.cjs
 
       - name: Editions / CSV guard suite
         run: node tools/test_editions.cjs

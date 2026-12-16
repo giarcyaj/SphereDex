@@ -64,6 +64,8 @@ node tools/test_upcoming_cards.cjs
 node tools/test_sealed_images.cjs
 node tools/test_tournament_decks.cjs
 node tools/test_native_scan_numbers.cjs
+node tools/test_scan_reliability.cjs
+node tools/test_open_worth.cjs
 node tools/test_chase_check.cjs
 node tools/test_copy_photos.cjs
 node tools/test_inventory_report.cjs
