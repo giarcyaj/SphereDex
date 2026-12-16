@@ -81,6 +81,7 @@ node tools/test_wish_priority.cjs
 node tools/test_release_dates.cjs
 node tools/test_deck_owned_only.cjs
 node tools/test_printings.cjs
+node tools/test_set_browse.cjs
 
 # Python 3.11 pipeline tests
 cd tools && python -m unittest discover -p 'test_*.py' -v

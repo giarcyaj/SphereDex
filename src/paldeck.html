@@ -4298,8 +4298,8 @@ label.acctsetrow { align-items:center; }
   // Existing own[cardId] entries are never moved.
   var SET_PRINTINGS = {};
   // Filters > Set: the real sets (plus Promo), each with its products as Product sub filters. Only products that
-  // print their own card codes are listed (a booster pack shares the booster box's codes). Upcoming sets carry
-  // their codes already, so their cards filter as soon as they are added. Keep in step with SETS when staging a set.
+  // print their own card codes are listed (a booster pack shares the booster box's codes). A product with no
+  // cards yet stays registered, and its chip appears once a card with that code exists. Keep in step with SETS.
   var FILTER_SETS = [
     { key:"dop", name:"Dawn of Palpagos", products:[ {code:"EBP01", name:"Booster Box"}, {code:"ETD01", name:"Trial Deck Red · Blue"}, {code:"ETD02", name:"Trial Deck Green · Purple"} ] },
     { key:"la", name:"Legends Awaken", products:[ {code:"EBP02", name:"Booster Box"} ] },
@@ -5999,6 +5999,15 @@ label.acctsetrow { align-items:center; }
   }
 
   function keysOn(obj){ return Object.keys(obj).filter(function(k){return obj[k];}); }
+  // A product chip is a way into cards. Hide one that has none yet (Eternal Ascent's booster) so it
+  // cannot look like the set itself is empty. The code stays in FILTER_SETS, and the chip returns
+  // on the next paint once a catalogue row uses it. With no card table loaded, leave every chip up.
+  function productHasCards(code){
+    if(!code) return false;
+    if(typeof CARDS==="undefined" || !CARDS) return true;
+    for(var i=0;i<CARDS.length;i++){ if(CARDS[i] && CARDS[i].set===code) return true; }
+    return false;
+  }
   // Paint the Set chips from filters.exps and rebuild the Product row for the chosen sets that have more than one product.
   function syncSetChips(){
     Array.prototype.forEach.call($("setChips").querySelectorAll(".chip"), function(ch){ ch.setAttribute("aria-pressed", filters.exps[ch.getAttribute("data-set")]?"true":"false"); });
@@ -6007,7 +6016,7 @@ label.acctsetrow { align-items:center; }
     var any=false;
     FILTER_SETS.forEach(function(x){
       if(!filters.exps[x.key]) return;
-      var prods=x.products.filter(function(p){ return !(typeof printView==="function" && printView()==="any" && typeof isExtraPrintingCode==="function" && isExtraPrintingCode(p.code)); });
+      var prods=x.products.filter(function(p){ return productHasCards(p.code) && !(typeof printView==="function" && printView()==="any" && typeof isExtraPrintingCode==="function" && isExtraPrintingCode(p.code)); });
       if(prods.length<2) return;
       prods.forEach(function(p){ any=true;
         var b = chip(esc(p.name), "", "var(--accent)", !!filters.sets[p.code]); b.classList.add("solid"); b.title = x.name+" · "+p.name;
@@ -6197,7 +6206,7 @@ label.acctsetrow { align-items:center; }
     out.sort(function(a,b){
       var pr=(a.set==="PR2026"?1:0)-(b.set==="PR2026"?1:0);
       if (s==="recent") return (addedAt(b.id)-addedAt(a.id)) || pr || a.setIdx-b.setIdx || a.seq-b.seq;   // newest add first, so a promo you just added stays with its session
-      if(pr) return pr;   // in every other sort, promos sink to the bottom
+      if(s!=="value" && pr) return pr;   // sorting by value orders promos with the other cards; the rest still sink them
       // Sort on the English name whatever is displayed, so switching language never reorders a list
       // under the reader.
       if (s==="name") return (a.nameEn||a.name).localeCompare(b.nameEn||b.name) || a.setIdx-b.setIdx || a.seq-b.seq;
@@ -6212,10 +6221,25 @@ label.acctsetrow { align-items:center; }
   }
 
   // When every chosen set has no cards in the app yet, say so instead of blaming the filters.
+  // A single product with no cards, inside a set that already has others, must not claim the whole set is missing.
   function soonMsg(){
     var chosen=FILTER_SETS.filter(function(x){ return filters.exps[x.key]; }); if(!chosen.length) return "";
     var codes=setFilterCodes();
     if(CARDS.some(function(c){ return codes.indexOf(c.set)!==-1; })) return "";
+    var named=[];
+    chosen.forEach(function(x){
+      x.products.forEach(function(p){
+        if(codes.indexOf(p.code)===-1 || productHasCards(p.code)) return;
+        named.push(p.name);
+      });
+    });
+    var sibling=chosen.some(function(x){
+      return x.products.some(function(p){ return codes.indexOf(p.code)===-1 && productHasCards(p.code); });
+    });
+    if(sibling && named.length){
+      var oneP=named.length===1;
+      return "<b>"+esc(named.join(" and "))+(oneP?" has":" have")+" no cards in the app yet</b>The other products in this set are already listed.";
+    }
     var names=chosen.map(function(x){ return x.name; }), one=names.length===1;
     var bx=one && typeof BROWSE_EXPANSIONS!=="undefined" ? BROWSE_EXPANSIONS.filter(function(b){ return b.name===names[0]; })[0] : null;
     return "<b>"+esc(names.join(" and "))+(one?" is":" are")+" not out yet</b>"+(one?"Its":"Their")+" cards show up here once "+(one?"it releases":"they release")+(bx&&bx.release?" on "+esc(bx.release):"")+".";
@@ -8666,13 +8690,16 @@ label.acctsetrow { align-items:center; }
     if(!ordered.length) return "";
     return '<div class="collage n'+ordered.length+'">'+ordered.map(function(c){ return '<img src="'+imgSrc(c)+'" alt="'+esc(c.name)+'">'; }).join("")+'</div>';
   }
-  // Browse-by-Set expansions: the released products grouped into their real set (Dawn of Palpagos = the
-  // booster + both trial decks), then the upcoming ones (informational, they have no cards in-app yet).
+  // Browse-by-Set expansions: products grouped into their real set (Dawn of Palpagos = the booster
+  // plus both trial decks). A set with any cards in the catalogue opens those cards. List every product
+  // code for the set, including one that has no cards yet, so a later catalogue drop lands in the same
+  // tile. Eternal Ascent's booster (EBP03) is registered and empty. Its trial decks (ETD03, ETD04) are
+  // the cards the tile opens. An upcoming tile is only for a set that still has no cards at all.
   var BROWSE_EXPANSIONS = [
     { name:"Dawn of Palpagos", sets:["EBP01","ETD01","ETD02"], release:"Jul 30, 2026", logo:(typeof DOP_LOGO!=="undefined"?DOP_LOGO:"") },
     { name:"Sleeve & Card Set Vol. 1", sets:["ESS01"], release:"Oct 16, 2026", logo:"" },
     { name:"Legends Awaken", sets:["EBP02"], release:"Oct 30, 2026", logo:"LOGO_BP02" },
-    { name:"Eternal Ascent", upcoming:true, release:"Dec 18, 2026", logo:"LOGO_BP03" }
+    { name:"Eternal Ascent", sets:["EBP03","ETD03","ETD04"], release:"Dec 18, 2026", logo:"LOGO_BP03" }
   ];
   // "Sets" counts released EXPANSIONS (Dawn of Palpagos = booster + both trial decks as one set), not
   // the individual products; promos and unreleased sets don't count. sp = {owned:{},tot:{}} per set key.
@@ -14601,7 +14628,16 @@ label.acctsetrow { align-items:center; }
     };
     var cards=CARDS.map(function(c){ return {c:c,s:cardScore(c)}; }).filter(function(x){return x.s>0;}).sort(function(a,b){return b.s-a.s;}).slice(0,5);
     cards.forEach(function(x){ var c=x.c; add("Card",c.name,c.id+" · "+(c.rare||c.kind)+" · "+((SETS[c.set]||{}).name||c.set),"grid",x.s,function(){openDetail(c);},imgSrc(c)); });
-    (BROWSE_EXPANSIONS||[]).forEach(function(g){ var s=globalTextScore(q,g.name+" "+g.release); if(s) add("Set",g.name,"Set progress and missing cards","calendar",s+3,function(){openSetGroup(g.sets,"all");}); });
+    (BROWSE_EXPANSIONS||[]).forEach(function(g){
+      var s=globalTextScore(q,g.name+" "+(g.release||"")); if(!s) return;
+      // A set with cards opens the grid. One that is still only a release date opens Releases,
+      // the same place its Coming soon tile goes. Passing a missing sets list into openSetGroup threw.
+      var openable=g.sets && g.sets.length && !g.upcoming;
+      add("Set", g.name, openable?"Set progress and missing cards":"Coming soon", "calendar", s+3, function(){
+        if(openable) openSetGroup(g.sets,"all");
+        else { showPage("releases"); if(typeof renderReleases==="function") renderReleases(); }
+      });
+    });
     SET_ORDER.forEach(function(k){ var nm=(SETS[k]||{}).name||k, s=globalTextScore(q,nm+" "+k); if(s) add("Set",nm,k,"calendar",s,function(){openSet(k,"all");}); });
     SEALED.forEach(function(p){ var s=globalTextScore(q,p.name+" "+p.sub+" "+p.set); if(s) add("Sealed",p.name,p.sub||p.set||"Sealed product","box",s,function(){openSealedDetail(p);}); });
     if(playerToolsOn()) decks().forEach(function(d){ var s=globalTextScore(q,d.name); if(s) add("Deck",d.name,"Your deck","layers",s,function(){STATE.activeDeck=d.id;save();showPage("decks");}); });
@@ -16867,6 +16903,8 @@ label.acctsetrow { align-items:center; }
   // Open several sets at once (a Browse expansion that groups multiple products, e.g. Dawn of Palpagos).
   function openSetGroup(sets, view){
     view=view||"all";
+    sets=Array.isArray(sets)?sets:[];
+    if(!sets.length){ showPage("releases"); if(typeof renderReleases==="function") renderReleases(); return; }
     if(typeof ensurePrintingSets==="function") ensurePrintingSets();
     clearSinceVisit();
     filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view=view;

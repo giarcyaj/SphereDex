@@ -206,6 +206,9 @@ jobs:
       - name: Second printing collection view
         run: node tools/test_printings.cjs
 
+      - name: Cards browse reaches every catalogue set
+        run: node tools/test_set_browse.cjs
+
       - name: Small 2.4.2 fixes (shop list, notification note, push registration, sealed art)
         run: node tools/test_small_fixes.cjs
 
@@ -214,6 +217,9 @@ jobs:
 
       - name: Promo How to get it copy (EPR-010 and EPR-011)
         run: node tools/test_promo_sources.cjs
+
+      - name: Collection value sort orders promos by price
+        run: node tools/test_collection_sort.cjs
 
       - name: Event results log
         run: node tools/test_event_log.cjs
