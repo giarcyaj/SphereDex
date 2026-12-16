@@ -5219,6 +5219,9 @@ label.acctsetrow { align-items:center; }
   function priceLeadQuote(id, side){
     var choice=priceLeadChoice();
     if(!choice || typeof SOURCE_QUOTES==="undefined" || !SOURCE_QUOTES) return null;
+    // The quotes are the English singles book for the eBay market. Japanese edition prices live on the
+    // owned card, and the automatic order keeps them. A lead must not replace those with an English quote.
+    if(typeof SEAL_ED!=="undefined" && SEAL_ED==="jp") return null;
     if(SOURCE_QUOTES.region!==ebayReg() || !SOURCE_QUOTES.cards) return null;
     var row=SOURCE_QUOTES.cards[id];
     if(!row) return null;
@@ -5230,9 +5233,15 @@ label.acctsetrow { align-items:center; }
       q=bag[keys[i]];
       if(!q || q.market==null || !(+q.market>0)) continue;
       if(!quoteCurrencyOk(q, marketCur)) continue;
+      // The sold book already drops a figure wildly above this card's live listing. A lead must not put it back.
+      if(side==="sold" && typeof saneSold==="function" && saneSold(id, +q.market)==null) continue;
       return { market:+q.market, source:keys[i], converted:!!q.converted };
     }
     return null;
+  }
+  function syncPriceLeadControl(){
+    var sel=document.getElementById("setPriceLead");
+    if(sel) sel.value=priceLeadChoice() || "auto";
   }
   // Unit market price for a card in the ACTIVE mode. LIVE: precise e.list -> the daily live book (owned or
   // not) -> the sold-derived headline as a last resort. SOLD: precise e.sold -> the sold headline -> the
@@ -5241,13 +5250,9 @@ label.acctsetrow { align-items:center; }
   function unitOf(id, mode){ return unitOfEntry(id, mode, own[id]); }
   // why, when given, gets why.k = the kind of figure chosen (see srcKind), for the Settings source breakdown.
   function unitOfEntry(id, mode, e, why){ var sold=((mode||priceMode())==="sold"); why=why||{};
+    // The lead replaces the bulk book only. A typed price, a fresh sold pull, and a Japanese owned
+    // price still win where the automatic order already keeps them.
     var lead=(typeof priceLeadQuote==="function") ? priceLeadQuote(id, sold?"sold":"live") : null;
-    var yours=false;
-    if(e && !(+e.pAt>0) && +e.mkt>0){
-      if(sold) yours=!(+e.sold>0);
-      else yours=(typeof PRICEBOOK==="undefined" || PRICEBOOK[id]==null) && !(+e.list>0);
-    }
-    if(lead && !yours){ why.k=srcKind(lead.source); return lead.market; }
     if(sold){
       // Sold mode: your precise last-sold, then the sold-preferred owned headline, then the weekly bulk sold book.
       // A precise figure only outranks the book while it is at least as fresh as the book is. Pulled once and
@@ -5265,12 +5270,14 @@ label.acctsetrow { align-items:center; }
           if(+e.mkt>0){ why.k=+e.pAt>0 ? (+e.list>0?"list":"sold") : "yours"; return +e.mkt; }
         }
       }
+      if(lead){ why.k=srcKind(lead.source); return lead.market; }
       var pbs=PRICEBOOK_SOLD[id]; if(pbs!=null){ why.k=srcKind(PRICESRC_SOLD[id]); return +pbs; }
     } else {
       // Live mode: the DAILY live book FIRST (the server refreshes it every night, so it never goes stale),
       // then a precise per-card live figure only if the book has nothing for this card, and the sold-derived
       // headline as a last resort — never let e.mkt (sold) masquerade as live. Book-first is what stops an
       // owned card freezing on an old per-card e.list while the daily book moves underneath it.
+      if(lead){ why.k=srcKind(lead.source); return lead.market; }
       var pbl=PRICEBOOK[id]; if(pbl!=null){ why.k=srcKind(PRICESRC[id]); return +pbl; }
       if(e && !implausiblePull(id, e)){
         if(+e.list>0){ why.k="list"; return +e.list; }
@@ -5324,8 +5331,20 @@ label.acctsetrow { align-items:center; }
   function mktOf(id){ return unitOf(id); }
   // True when the price shown for a card is a USD->local conversion (Palworld fallback), not a native
   // figure. Your own entered value (owned cards) is always native, so it is never flagged converted.
+  // The lead quote only when unitOfEntry would actually show it. A typed price that beat the lead
+  // must not be labelled with the source that was not used.
+  function leadInUse(id, mode){
+    if(typeof priceLeadQuote!=="function" || typeof unitOfEntry!=="function") return null;
+    var sold=((mode||priceMode())==="sold");
+    var lead=priceLeadQuote(id, sold?"sold":"live");
+    if(!lead) return null;
+    var why={}, entry=(typeof own!=="undefined" && own) ? own[id] : null;
+    var v=unitOfEntry(id, mode, entry, why);
+    if(why.k!==srcKind(lead.source) || +v!==+lead.market) return null;
+    return lead;
+  }
   function isConverted(id, mode){
-    var lead=(typeof priceLeadQuote==="function") ? priceLeadQuote(id, ((mode||priceMode())==="sold")?"sold":"live") : null;
+    var lead=(typeof leadInUse==="function") ? leadInUse(id, mode) : null;
     if(lead) return !!lead.converted;
     var e=own[id]; if(e&&+e.mkt>0) return false;
     return !!((mode||priceMode())==="sold" ? PRICEMETA_SOLD[id] : PRICEMETA[id]); }
@@ -5334,7 +5353,7 @@ label.acctsetrow { align-items:center; }
   // The source string on the book the active mode is reading. "" when that book has no source for the card.
   function activePriceSrc(id, mode){
     var sold=((mode||priceMode())==="sold");
-    var lead=(typeof priceLeadQuote==="function") ? priceLeadQuote(id, sold?"sold":"live") : null;
+    var lead=(typeof leadInUse==="function") ? leadInUse(id, mode) : null;
     if(lead) return lead.source;
     var book=sold ? PRICESRC_SOLD : PRICESRC;
     return (book && book[id]) || "";
@@ -5956,6 +5975,7 @@ label.acctsetrow { align-items:center; }
     // another market's currency symbol. Empty the books and ask again.
     if(a.ebayRegion!==undefined && a.ebayRegion!==_regionBefore){
       PRICEBOOK={}; PRICEBOOK_SOLD={}; PRICEMETA={}; PRICEMETA_SOLD={}; PRICEPREV={}; PRICESRC={}; PRICESRC_SOLD={};
+      if(typeof SOURCE_QUOTES!=="undefined") SOURCE_QUOTES=null;
       try{ localStorage.removeItem("palvault-pricebook-at"); }catch(e){}
       clearFetchedPrices();   // the books refill, but the per card and per sealed figures had to go too
       if(typeof fetchServerPrices==="function") fetchServerPrices(true);
@@ -5966,6 +5986,7 @@ label.acctsetrow { align-items:center; }
     }
     // The pickers are painted once at startup, so the account's answers have to be put into them here too.
     var _er=document.getElementById("setEbayRegion"); if(_er) _er.value=ebayReg();
+    if(typeof syncPriceLeadControl==="function") syncPriceLeadControl();
     var _gr=document.getElementById("setGrader"); if(_gr) _gr.value=SETTINGS.defaultGrader||"PSA";
     var _pm=document.getElementById("setPriceMode"); if(_pm) _pm.value=(SETTINGS.priceMode==="sold")?"sold":"live";
     var _cs=document.getElementById("curSel"); if(_cs && CUR) _cs.value=CUR.code;
@@ -19247,7 +19268,6 @@ label.acctsetrow { align-items:center; }
       clearFetchedPrices();
       syncPushPrefs(); renderPriceAlertList(); fetchServerPrices(true);
     }; }
-    function syncPriceLeadControl(){ var sel=$("setPriceLead"); if(sel) sel.value=(typeof priceLeadChoice==="function" && priceLeadChoice()) || "auto"; }
     var pl=$("setPriceLead"); if(pl){ syncPriceLeadControl(); pl.onchange=function(){
       if(!SETTINGS.priceLead || typeof SETTINGS.priceLead!=="object") SETTINGS.priceLead={};
       var v=pl.value;
@@ -20107,14 +20127,22 @@ label.acctsetrow { align-items:center; }
   // Pull the server price book (all cards) into PRICEBOOK so "Sort by Value" ranks every card, not
   // just owned ones. We do NOT write these onto owned cards, so the daily bulk (asking-price) data
   // never overwrites the precise sold values you pull per card. Pass silent for background use.
+  var _priceFetchGen=0, _sourcesAskedAt=0;
   function fetchServerPrices(silent){
     if(!apiBase()){ if(!silent) toast("Prices are unavailable right now"); return Promise.resolve(); }
-    var reg=encodeURIComponent(ebayReg());
+    var region=ebayReg();
     // sources=1 is only asked when this market has a chosen lead. The default reply, and every
     // field already read from it, stays the same for anyone who leaves the automatic order.
-    var url="/api/prices?region="+reg;
-    if(typeof priceLeadChoice==="function" && priceLeadChoice()) url+="&sources=1";
+    var wantSources=typeof priceLeadChoice==="function" && !!priceLeadChoice();
+    if(typeof _priceFetchGen!=="number") _priceFetchGen=0;
+    var gen=++_priceFetchGen;
+    if(wantSources) _sourcesAskedAt=Date.now();
+    var url="/api/prices?region="+encodeURIComponent(region);
+    if(wantSources) url+="&sources=1";
     return api(url,"GET").then(function(r){
+      // A slower reply from the previous market must not replace the books or clear the quotes
+      // a newer request already stored.
+      if(gen!==_priceFetchGen || ebayReg()!==region) return;
       if(!r.ok){ if(silent) priceFetchFailed(); else toast(priceErr()); return; }
       priceFetchOk();
       var base=r.body.prices||{}, liveMap=r.body.live||{}, soldMap=r.body.sold||{}, n=0;
@@ -20155,8 +20183,11 @@ label.acctsetrow { align-items:center; }
       if(r.body.liveCoverage) LIVE_COV=r.body.liveCoverage;
       if(r.body.soldCoverage) SOLD_COV=r.body.soldCoverage;
       if(typeof priceLeadChoice==="function"){
-        if(priceLeadChoice() && r.body && r.body.sourcePrices) SOURCE_QUOTES=sourceQuotesFrom(r.body.sourcePrices, ebayReg());
-        else SOURCE_QUOTES=null;
+        if(wantSources && priceLeadChoice() && ebayReg()===region){
+          var pack=(r.body && r.body.sourcePrices) ? sourceQuotesFrom(r.body.sourcePrices, region) : null;
+          // An answer with no usable quotes is still an answer. Leaving this null made every gate ask again.
+          SOURCE_QUOTES=pack || { region:region, currency:"", cards:{} };
+        } else if(!priceLeadChoice()) SOURCE_QUOTES=null;
       }
       try{ localStorage.setItem("palvault-pricebook", JSON.stringify(PRICEBOOK)); localStorage.setItem("palvault-pricebook-sold", JSON.stringify(PRICEBOOK_SOLD)); localStorage.setItem("palvault-priceprev", JSON.stringify(PRICEPREV)); localStorage.setItem("palvault-pricemeta", JSON.stringify(PRICEMETA)); localStorage.setItem("palvault-pricemeta-sold", JSON.stringify(PRICEMETA_SOLD)); localStorage.setItem("palvault-pricesrc", JSON.stringify(PRICESRC)); localStorage.setItem("palvault-pricesrc-sold", JSON.stringify(PRICESRC_SOLD)); if(priceReply && nextPop) localStorage.setItem("palvault-psapop", JSON.stringify(PSAPOP)); localStorage.setItem("palvault-pricebook-at", String(Date.now())); if(PRICEASOF) localStorage.setItem("palvault-price-asof", String(PRICEASOF)); if(LIVE_ASOF) localStorage.setItem("palvault-live-asof", String(LIVE_ASOF)); if(SOLD_ASOF) localStorage.setItem("palvault-sold-asof", String(SOLD_ASOF)); else localStorage.removeItem("palvault-sold-asof"); }catch(_){}
       // Drop a blue "last sold" mark automatically when the server's weekly sold rotation produced newer
@@ -20173,7 +20204,7 @@ label.acctsetrow { align-items:center; }
         if(!silent) toast("Updated "+n+" market price"+(n>1?"s":"")); }
       else if(!silent) toast("No market prices available yet");
       updateRefreshLabel();   // reflect the server refresh time even when no book prices changed
-    }).catch(function(){ if(silent) priceFetchFailed(); else toast("Price fetch failed"); });
+    }).catch(function(){ if(gen!==_priceFetchGen || ebayReg()!==region) return; if(silent) priceFetchFailed(); else toast("Price fetch failed"); });
   }
   // Is the price book we are holding worth replacing? The old rule assumed the nightly cron had finished by
   // 01:10 UTC: anyone who opened after that stamped "checked" while still receiving yesterday's prices for a
@@ -20196,7 +20227,8 @@ label.acctsetrow { align-items:center; }
   }
   function priceBookGate(){
     if(!apiBase() || !priceBookStale()){
-      if(apiBase() && typeof priceLeadChoice==="function" && priceLeadChoice() && !SOURCE_QUOTES) fetchServerPrices(true);
+      // Ask once for source quotes, then wait. A reply with none, or a failed ask, must not refetch on every gate.
+      if(apiBase() && typeof priceLeadChoice==="function" && priceLeadChoice() && !SOURCE_QUOTES && Date.now()-(_sourcesAskedAt||0)>30*60*1000) fetchServerPrices(true);
       return;
     }
     try{ lsSet("palvault-pricebook-try", String(Date.now())); }catch(_){}

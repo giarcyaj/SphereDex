@@ -22,7 +22,7 @@ function appFunction(name) {
   throw new Error('Could not extract ' + name);
 }
 
-const NAMES = ['priceLeadChoice', 'leadSourceKeys', 'quoteCurrencyOk', 'priceLeadQuote', 'srcKind', 'unitOfEntry'];
+const NAMES = ['priceLeadChoice', 'leadSourceKeys', 'quoteCurrencyOk', 'priceLeadQuote', 'saneSold', 'srcKind', 'isFallbackSrc', 'unitOfEntry', 'leadInUse', 'isConverted', 'activePriceSrc'];
 
 function boot(opts) {
   const sb = {
@@ -37,8 +37,10 @@ function boot(opts) {
     PRICESRC_SOLD: { 'EBP01-001': 'openwebninja' },
     PRICEMETA: {},
     PRICEMETA_SOLD: {},
-    SOLD_ASOF: 0,
-    SEAL_ED: 'en',
+    SOLD_ASOF: opts.soldAsOf || 0,
+    SEAL_ED: opts.edition || 'en',
+    SANE_RATIO: 20,
+    own: opts.own || {},
     implausiblePull: () => false,
   };
   vm.createContext(sb);
@@ -170,10 +172,54 @@ test('a typed price still wins where it already did, and an unknown market curre
   assert.equal(unknown.unitOfEntry('EBP01-001', 'live', null, {}), 2.5);
 });
 
+test('a fresh sold pull, a Japanese owned price, and a spiked sold quote stay off the lead', () => {
+  const fresh = boot({
+    mode: 'sold',
+    lead: { com: 'tcgplayer' },
+    quotes: quotes('com', 'USD', {
+      live: {},
+      sold: { tcgplayer: { market: 8, currency: 'USD', converted: 0 } },
+    }),
+    own: { 'EBP01-001': { sold: 5, mkt: 5, pAt: 1 } },
+  });
+  const freshWhy = {};
+  assert.equal(fresh.unitOfEntry('EBP01-001', 'sold', fresh.own['EBP01-001'], freshWhy), 5);
+  assert.notEqual(freshWhy.k, 'tcgplayer');
+  assert.equal(fresh.isConverted('EBP01-001', 'sold'), false);
+
+  const jp = boot({
+    edition: 'jp',
+    mode: 'sold',
+    lead: { com: 'tcgplayer' },
+    quotes: quotes('com', 'USD', {
+      live: { tcgplayer: { market: 9.5, currency: 'USD', converted: 0 } },
+      sold: { tcgplayer: { market: 8, currency: 'USD', converted: 0 } },
+    }),
+    own: { 'EBP01-001': { sold: 0, mkt: 1200, pAt: 0 } },
+  });
+  assert.equal(jp.priceLeadQuote('EBP01-001', 'sold'), null);
+  assert.equal(jp.unitOfEntry('EBP01-001', 'sold', jp.own['EBP01-001'], {}), 1200);
+
+  const spike = boot({
+    mode: 'sold',
+    lead: { com: 'tcgplayer' },
+    book: { 'EBP01-001': 2.5 },
+    soldBook: { 'EBP01-001': 2 },
+    quotes: quotes('com', 'USD', {
+      live: {},
+      sold: { tcgplayer: { market: 900, currency: 'USD', converted: 0 } },
+    }),
+  });
+  assert.equal(spike.priceLeadQuote('EBP01-001', 'sold'), null);
+  assert.equal(spike.unitOfEntry('EBP01-001', 'sold', null, {}), 2);
+});
+
 test('the prices request asks for sourcePrices only when a lead is chosen', () => {
-  assert.match(source, /if\(typeof priceLeadChoice==="function" && priceLeadChoice\(\)\) url\+="&sources=1"/);
-  assert.doesNotMatch(source, /\/api\/prices\?region="\+reg\+"&sources=1"/);
-  assert.match(source, /id="setPriceLead"/);
+  assert.match(source, /var wantSources=typeof priceLeadChoice==="function" && !!priceLeadChoice\(\)/);
+  assert.match(source, /if\(wantSources\) url\+="&sources=1"/);
+  assert.match(source, /if\(gen!==_priceFetchGen \|\| ebayReg\(\)!==region\) return/);
+  assert.match(source, /SOURCE_QUOTES=pack \|\| \{ region:region, currency:"", cards:\{\} \}/);
+  assert.match(source, /getElementById\("setPriceLead"\)/);
   assert.doesNotMatch(source, /value="cardmarket"/);
   const roadmap = fs.readFileSync(path.join(root, 'docs', 'roadmap.html'), 'utf8');
   assert.match(roadmap, /asked for by u\/Holiday_Inspector177/);
