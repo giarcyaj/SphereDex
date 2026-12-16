@@ -55,6 +55,7 @@ node tools/test_editions.cjs
 node tools/test_v21.cjs
 node tools/test_card_language.cjs
 node tools/test_price_chart.cjs
+node tools/test_price_lead.cjs
 node tools/test_stock_glance.cjs
 node tools/test_price_vs_rrp.cjs
 node tools/test_release_startup.cjs
@@ -64,6 +65,8 @@ node tools/test_upcoming_cards.cjs
 node tools/test_sealed_images.cjs
 node tools/test_tournament_decks.cjs
 node tools/test_native_scan_numbers.cjs
+node tools/test_scan_reliability.cjs
+node tools/test_open_worth.cjs
 node tools/test_chase_check.cjs
 node tools/test_copy_photos.cjs
 node tools/test_inventory_report.cjs

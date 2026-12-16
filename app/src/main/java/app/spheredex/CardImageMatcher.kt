@@ -14,27 +14,34 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * dHash sampling grid. The image is scaled to (HASH_WIDTH+1) x HASH_HEIGHT grayscale and each
- * pixel is compared with its right neighbour, yielding HASH_WIDTH*HASH_HEIGHT bits. 8x8 => 64 bits,
- * which packs into a single Long. dHash is robust to brightness/contrast/JPEG noise, so a phone
- * photo of a card still lands close to the clean bundled render.
+ * pixel is compared with its right neighbour, yielding HASH_WIDTH*HASH_HEIGHT bits. 16x16 => 256 bits,
+ * packed into four Longs. 8x8 collapsed different cards (a set card and its promo, a base card and its
+ * SR) to the same hash, so a full-card scan auto-accepted the wrong number. 16x16 separates those.
  */
-const val HASH_WIDTH = 8
-const val HASH_HEIGHT = 8
-const val HASH_BITS = HASH_WIDTH * HASH_HEIGHT               // 64
+const val HASH_WIDTH = 16
+const val HASH_HEIGHT = 16
+const val HASH_BITS = HASH_WIDTH * HASH_HEIGHT               // 256
+const val HASH_LONGS = 4
 
-/** Best Hamming distance (0..HASH_BITS) above which [CardImageMatcher.match] returns null. Lower = stricter.
- *  A phone photo (lighting, perspective, glare) lands further from the clean render than a screenshot would,
- *  so this is looser than a pixel-exact match. On-device tuning knob. */
-const val REJECT_DISTANCE = 16
+/** Best Hamming distance (0..HASH_BITS) above which [CardImageMatcher.match] returns null. */
+const val REJECT_DISTANCE = 40
+
+/** At or under this distance, a card that fills the frame still matches its own art (checked on the
+ *  bundled images with brightness and a little blur). Above it, wait for a clearer frame or a tap. */
+const val AUTO_DISTANCE = 20
+
+/** When the nearest card with a different base number is within this many bits, the hit is ambiguous
+ *  (set card versus the promo of the same art). Do not auto-add it. */
+const val DIFFERENT_BASE_MARGIN = 8
 
 /** Hamming distance mapped to 0f confidence; distance 0 maps to 1f, linear in between (then clamped). */
-const val CONFIDENCE_ZERO_DISTANCE = 32f
+const val CONFIDENCE_ZERO_DISTANCE = 64f
 
 /** Smallest image edge (px) kept when down-sampling a reference decode: plenty to feed the tiny grid. */
 private const val DECODE_MIN_EDGE = 32
 
 /** Bumped whenever the hash algorithm or cache layout changes, to invalidate stale cache files. */
-private const val FORMAT_VERSION = 2
+private const val FORMAT_VERSION = 3
 
 /** Asset folder of bundled card art (assets/img/EBP01-001.jpg), mirrored from docs/app/img by tools/rebuild.py. */
 private const val IMG_DIR = "img"
@@ -47,9 +54,19 @@ private val IMG_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
  *  so the box, banner and logo art in the same folder is skipped. */
 private val KEY_SHAPE = Regex("^[A-Z0-9]{1,10}-[0-9]{3}[A-Z0-9]{0,8}$")
 
+/** One full-card image hit. [ambiguous] is true when a different card is nearly as close. */
+data class CardImageHit(
+    val number: String,
+    val distance: Int,
+    val confidence: Float,
+    val ambiguous: Boolean,
+)
+
+private fun cardBase(number: String) = number.replace(Regex("(OSR|SSP|TSR|TSP|SP|SR)$"), "")
+
 /**
  * On-device full-card recognition by perceptual hash (dHash) of the bundled card art. No ML Kit,
- * no third-party deps: builds a `cardNumber -> 64-bit hash` table from the card image files in
+ * no third-party deps: builds a `cardNumber -> 256-bit hash` table from the card image files in
  * assets/img once, caches it in filesDir, then matches a query crop by Hamming distance.
  */
 object CardImageMatcher {
@@ -75,7 +92,7 @@ object CardImageMatcher {
 
     // Built once on a background thread, then only read; published via the @Volatile reference.
     @Volatile
-    private var hashes: Map<String, Long>? = null
+    private var hashes: Map<String, LongArray>? = null
 
     private val started = AtomicBoolean(false)
     private val executor = Executors.newSingleThreadExecutor()
@@ -110,32 +127,41 @@ object CardImageMatcher {
     /**
      * Matches an upright crop of the card region. CPU-only and quick (one hash + a table scan);
      * the caller is expected to invoke it off the UI thread. Returns (cardNumber, confidence 0f..1f)
-     * for the nearest reference within [maxDistance], or null. [lastBestKey]/[lastBestDistance] are
-     * always updated with the nearest reference (even when rejected) for the diagnostic readout.
+     * for the nearest reference within [maxDistance], or null. [ambiguous] is set when another card
+     * with a different base number is within [DIFFERENT_BASE_MARGIN]. [lastBestKey]/[lastBestDistance]
+     * are always updated with the nearest reference (even when rejected) for the diagnostic readout.
      * Pass [maxDistance] = Int.MAX_VALUE to force-accept the nearest match (used by tap-to-scan).
      */
-    fun match(bitmap: Bitmap, maxDistance: Int = REJECT_DISTANCE): Pair<String, Float>? {
+    fun match(bitmap: Bitmap, maxDistance: Int = REJECT_DISTANCE): CardImageHit? {
         val map = hashes ?: return null
         val q = perceptualHash(bitmap) ?: return null
         var bestKey: String? = null
         var bestDist = Int.MAX_VALUE
         for ((key, h) in map) {
-            val d = (q xor h).countOneBits()
+            val d = hashDistance(q, h)
             if (d < bestDist) { bestDist = d; bestKey = key }
         }
         val key = bestKey ?: return null
         lastBestKey = key
         lastBestDistance = bestDist
         if (bestDist > maxDistance) return null
+        val bestBase = cardBase(key)
+        var otherBase = Int.MAX_VALUE
+        for ((other, h) in map) {
+            if (cardBase(other) == bestBase) continue
+            val d = hashDistance(q, h)
+            if (d < otherBase) otherBase = d
+        }
+        val ambiguous = otherBase - bestDist < DIFFERENT_BASE_MARGIN
         val confidence = (1f - bestDist / CONFIDENCE_ZERO_DISTANCE).coerceIn(0f, 1f)
-        return key to confidence
+        return CardImageHit(key, bestDist, confidence, ambiguous)
     }
 
     // ---- build / cache ----
 
     /** Decodes and hashes each card image asset, one small sampled bitmap at a time. Null if none could be read. */
-    private fun build(context: Context, names: List<String>): Map<String, Long>? {
-        val out = HashMap<String, Long>(names.size * 2)
+    private fun build(context: Context, names: List<String>): Map<String, LongArray>? {
+        val out = HashMap<String, LongArray>(names.size * 2)
         for (name in names) {
             val bmp = decodeSampled(context, "$IMG_DIR/$name") ?: continue
             val hash = perceptualHash(bmp)
@@ -172,7 +198,7 @@ object CardImageMatcher {
     }
 
     /** Loads the cached table if the header (format, art signature, bit count) still matches; else null. */
-    private fun loadCache(file: File, signature: String): Map<String, Long>? {
+    private fun loadCache(file: File, signature: String): Map<String, LongArray>? {
         if (!file.exists()) return null
         return try {
             val lines = file.readLines()
@@ -182,10 +208,18 @@ object CardImageMatcher {
             if (h[1].toInt() != FORMAT_VERSION) return null
             if (h[2] != signature) return null
             if (h[3].toInt() != HASH_BITS) return null
-            val map = HashMap<String, Long>(lines.size)
+            val map = HashMap<String, LongArray>(lines.size)
             for (i in 1 until lines.size) {
                 val p = lines[i].split('\t')
-                if (p.size == 2) p[1].toLongOrNull()?.let { map[p[0]] = it }
+                if (p.size != 1 + HASH_LONGS) continue
+                val bits = LongArray(HASH_LONGS)
+                var ok = true
+                for (k in 0 until HASH_LONGS) {
+                    val v = p[k + 1].toLongOrNull()
+                    if (v == null) { ok = false; break }
+                    bits[k] = v
+                }
+                if (ok) map[p[0]] = bits
             }
             if (map.isEmpty()) null else map
         } catch (_: Throwable) {
@@ -194,12 +228,16 @@ object CardImageMatcher {
     }
 
     /** Writes the table with a self-describing header. Best-effort: failure just means a rebuild next launch. */
-    private fun persist(file: File, signature: String, map: Map<String, Long>) {
+    private fun persist(file: File, signature: String, map: Map<String, LongArray>) {
         try {
-            val sb = StringBuilder(map.size * 24 + 64)
+            val sb = StringBuilder(map.size * 80 + 64)
             sb.append("SDPHASH\t").append(FORMAT_VERSION).append('\t')
                 .append(signature).append('\t').append(HASH_BITS).append('\t').append(map.size).append('\n')
-            for ((k, v) in map) sb.append(k).append('\t').append(v).append('\n')
+            for ((k, v) in map) {
+                sb.append(k)
+                for (part in v) sb.append('\t').append(part)
+                sb.append('\n')
+            }
             file.writeText(sb.toString())
         } catch (_: Throwable) {
             // ignore
@@ -208,8 +246,8 @@ object CardImageMatcher {
 
     // ---- hashing ----
 
-    /** 64-bit difference hash (dHash) of a bitmap, or null on any failure. */
-    private fun perceptualHash(src: Bitmap): Long? {
+    /** 256-bit difference hash (dHash) of a bitmap, or null on any failure. */
+    private fun perceptualHash(src: Bitmap): LongArray? {
         return try {
             val w = HASH_WIDTH + 1
             val h = HASH_HEIGHT
@@ -217,14 +255,17 @@ object CardImageMatcher {
             val px = IntArray(w * h)
             small.getPixels(px, 0, w, 0, 0, w, h)
             if (small !== src) small.recycle()                          // never recycle the caller's bitmap
-            var hash = 0L
+            val hash = LongArray(HASH_LONGS)
             var bit = 0
             for (y in 0 until h) {
                 val row = y * w
                 var prev = luma(px[row])
                 for (x in 1 until w) {
                     val cur = luma(px[row + x])
-                    if (prev > cur) hash = hash or (1L shl bit)
+                    if (prev > cur) {
+                        val word = bit ushr 6
+                        hash[word] = hash[word] or (1L shl (bit and 63))
+                    }
                     prev = cur
                     bit++
                 }
@@ -233,6 +274,12 @@ object CardImageMatcher {
         } catch (_: Throwable) {
             null
         }
+    }
+
+    private fun hashDistance(a: LongArray, b: LongArray): Int {
+        var d = 0
+        for (i in 0 until HASH_LONGS) d += (a[i] xor b[i]).countOneBits()
+        return d
     }
 
     /** Fast integer luminance from an ARGB pixel. */

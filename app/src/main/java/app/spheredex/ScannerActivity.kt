@@ -46,8 +46,20 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 // Card numbers: E + short set-code letters + optional set digits + "-" + 3 digits + optional rarity letters.
 private val CARD_NUMBER = Regex("E[A-Z]{1,4}\\d{0,2}-?\\d{3}[A-Z]{0,3}")
+// OCR often prints the hyphen as a unicode dash, or as a slash. Fold those to an ASCII hyphen first.
+private val SCAN_DASH = Regex("[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]")
+private val SCAN_BREAK = Regex("(?<=[A-Z0-9])[/_|](?=[A-Z0-9])")
+private val SCAN_GAP = Regex("[\\r\\n\\t\\u00A0]+")
+fun normalizeScanText(text: String): String =
+    text.uppercase().replace(SCAN_GAP, " ").replace(SCAN_DASH, "-").replace(SCAN_BREAK, "-")
 fun extractCardNumber(text: String): String? =
-    CARD_NUMBER.find(text.uppercase().replace(" ", ""))?.value
+    CARD_NUMBER.find(normalizeScanText(text).replace(" ", ""))?.value
+
+// The strict pattern misses a digit that OCR read as O, I or L (EBP0I-001). This wider shape is only
+// kept when a lookalike repair resolves to exactly one catalogue card.
+private val LOOSE_NUMBER = Regex("E[A-Z]{1,4}[0-9OIL]{0,2}-?[0-9OIL]{3}[A-Z]{0,3}")
+fun extractLooseCardNumber(text: String): String? =
+    LOOSE_NUMBER.find(normalizeScanText(text).replace(" ", ""))?.value
 
 // Japanese prints carry the English number without the leading E (BP01-001 for EBP01-001). Only the set
 // codes the catalogue uses, with their exact digit counts, and never straight after a letter or digit, so
@@ -58,7 +70,59 @@ private val JP_CARD_NUMBER = Regex("(?<![A-Z0-9])(?:BP\\d{2}|TD\\d{2}|SS\\d{2}|P
 private val SPACED_HYPHEN = Regex(" *- *")
 private val SPACED_RARITY = Regex("(?<=\\d) +(?=[A-Z]{1,3}(?![A-Z0-9]))")
 fun extractJapaneseCardNumber(text: String): String? =
-    JP_CARD_NUMBER.find(text.uppercase().replace(SPACED_HYPHEN, "-").replace(SPACED_RARITY, ""))?.value
+    JP_CARD_NUMBER.find(normalizeScanText(text).replace(SPACED_HYPHEN, "-").replace(SPACED_RARITY, ""))?.value
+
+private val LOOSE_JP_NUMBER = Regex("(?<![A-Z0-9])(?:BP[0-9OIL]{2}|TD[0-9OIL]{2}|SS[0-9OIL]{2}|PR|SOUL)-?[0-9OIL]{3}(?![0-9OIL])[A-Z]{0,3}")
+fun extractLooseJapaneseCardNumber(text: String): String? =
+    LOOSE_JP_NUMBER.find(normalizeScanText(text).replace(SPACED_HYPHEN, "-").replace(SPACED_RARITY, ""))?.value
+
+/** Indexes of O, I or L that sit next to a digit or a hyphen. A letter that starts a rarity tail
+ *  (the O in OSR) is left alone, even when it sits against the last digit of the collector number. */
+private val RARITY_TAIL = listOf("OSR", "SSP", "TSR", "TSP", "SP", "SR")
+fun confusableSlots(raw: String): List<Int> {
+    val s = raw.uppercase()
+    val out = ArrayList<Int>()
+    fun digitish(ch: Char) = ch.isDigit() || ch == '-'
+    for (i in s.indices) {
+        val c = s[i]
+        if (c != 'O' && c != 'I' && c != 'L') continue
+        val prev = if (i > 0) s[i - 1] else ' '
+        val next = if (i + 1 < s.length) s[i + 1] else ' '
+        if (!(digitish(prev) || digitish(next))) continue
+        val tail = s.substring(i)
+        if (RARITY_TAIL.any { tail.startsWith(it) }) continue
+        out.add(i)
+    }
+    return out
+}
+
+/** Lookalike repairs of a number that did not resolve. Skips the original. At most 4 slots, so at most 15 strings. */
+fun confusableVariants(raw: String): List<String> {
+    val slots = confusableSlots(raw)
+    if (slots.isEmpty() || slots.size > 4) return emptyList()
+    val chars = raw.uppercase().toCharArray()
+    val out = ArrayList<String>()
+    val n = 1 shl slots.size
+    for (mask in 1 until n) {
+        val copy = chars.clone()
+        for (b in slots.indices) {
+            if ((mask shr b) and 1 == 1) copy[slots[b]] = if (chars[slots[b]] == 'O') '0' else '1'
+        }
+        out.add(String(copy))
+    }
+    return out
+}
+
+/** Each OCR line, plus each adjacent pair joined, because the number is often split across two lines.
+ *  A block that still contains a newline is split first, so the pair join sees the lines. */
+fun scanPieces(texts: List<String>): List<String> {
+    val lines = ArrayList<String>()
+    for (t in texts) for (part in t.split('\n', '\r')) if (part.isNotEmpty()) lines.add(part)
+    val out = ArrayList<String>(lines.size * 2)
+    out.addAll(lines)
+    for (i in 0 until lines.size - 1) out.add(lines[i] + " " + lines[i + 1])
+    return out
+}
 
 /** Shared reticle geometry so the drawn window and the AR-overlay anchor never diverge. */
 private fun computeReticle(w: Float, h: Float, fullCard: Boolean): RectF {
@@ -150,13 +214,12 @@ class ScannerActivity : ComponentActivity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    // Auto-accept a whole-card image match at/above this confidence; below it, wait for a stronger
-    // frame or a tap. Show the AR label from a lower bar so it appears early. dHash confidence runs
-    // ~0.57 (reject boundary) to 1.0, so these differ from the iOS feature-print thresholds. Tuning
-    // knobs: verify on-device, then adjust. OCR is the always-reliable fallback in both modes.
+    // Auto-accept a whole-card image match at/above this confidence, and only when it is not
+    // ambiguous against a different card. Show the AR label from a lower bar so it appears early.
+    // Confidence is 1 at distance 0 and 0 at CONFIDENCE_ZERO_DISTANCE (64). Distance 20 is about 0.69.
     private companion object {
-        const val FULL_AUTOACCEPT_CONFIDENCE = 0.72f   // ~<=9 Hamming on the 32-distance scale
-        const val FULL_OVERLAY_CONFIDENCE = 0.50f      // any accepted match (>= reject boundary) shows the AR label
+        const val FULL_AUTOACCEPT_CONFIDENCE = 0.68f
+        const val FULL_OVERLAY_CONFIDENCE = 0.50f
         const val FULL_MATCH_INTERVAL_MS = 250L
     }
 
@@ -412,7 +475,12 @@ class ScannerActivity : ComponentActivity() {
      *  thread (KEEP_ONLY_LATEST just drops the frames we skip). The slab probe runs on the same frame
      *  once a number is found, so a slabbed card scanned by its code still reports its grade. */
     private fun processCode(upright: Bitmap, forced: Boolean) {
-        val number = runOcr(upright)?.let { numberFrom(it) }
+        // The number is a small line. OCR of the whole frame misses it. Read the reticle strip first,
+        // scaled up, then the full frame if the strip had no number.
+        val strip = codeStripCrop(upright)
+        val fromStrip = if (strip != null) runOcr(strip)?.let { numberFrom(it) } else null
+        if (strip != null && strip !== upright) strip.recycle()
+        val number = fromStrip ?: runOcr(upright)?.let { numberFrom(it) }
         if (number != null) identify(upright, number, false, SlabReader.probe(upright)) else upright.recycle()
     }
 
@@ -446,28 +514,39 @@ class ScannerActivity : ComponentActivity() {
         if (!due || !CardImageMatcher.isReady) { upright.recycle(); return }
         lastFullMatch = now
 
-        // Hash only the card region (centre of the frame, card aspect) so the query matches the tight
-        // reference art. A tap (forced) accepts the nearest reference at any distance; else within REJECT.
-        val cardCrop = centerCardCrop(upright)
-        val match = if (cardCrop != null)
-            CardImageMatcher.match(cardCrop, if (forced) Int.MAX_VALUE else REJECT_DISTANCE) else null
-        cardCrop?.recycle()
-
-        val card = match?.let { store.resolve(it.first) }
+        // Hash the card region in both orientations. Location cards are landscape, and a portrait-only
+        // crop never lines up with them. A tap (forced) accepts the nearest reference at any distance.
+        val match = matchCardImage(upright, forced)
+        val card = match?.let { store.resolve(it.number) }
         if (card == null) {
             runOnUiThread { overlay.hide() }
             upright.recycle()
             return
         }
-        val confidence = match.second
+        val confidence = match.confidence
         if (!forced && confidence >= FULL_OVERLAY_CONFIDENCE) {
             runOnUiThread { if (!handled) overlay.show(card.name, card.number, null, currentReticle()) }
         }
+        val clear = !match.ambiguous && confidence >= FULL_AUTOACCEPT_CONFIDENCE && match.distance <= AUTO_DISTANCE
         when {
-            confidence >= FULL_AUTOACCEPT_CONFIDENCE -> identify(upright, card.number, false, slab)
+            clear -> identify(upright, card.number, false, slab)
             forced -> identify(upright, card.number, true, slab)   // tap accepted the nearest (may be weak)
             else -> upright.recycle()
         }
+    }
+
+    /** Portrait crop and landscape crop. The closer hash wins. */
+    private fun matchCardImage(upright: Bitmap, forced: Boolean): CardImageHit? {
+        if (!CardImageMatcher.isReady) return null
+        val maxDistance = if (forced) Int.MAX_VALUE else REJECT_DISTANCE
+        var best: CardImageHit? = null
+        for (landscape in booleanArrayOf(false, true)) {
+            val crop = centerCardCrop(upright, landscape) ?: continue
+            val hit = CardImageMatcher.match(crop, maxDistance)
+            if (crop !== upright) crop.recycle()
+            if (hit != null && (best == null || hit.distance < best.distance)) best = hit
+        }
+        return best
     }
 
     /** Slab probe (barcode/QR + label band OCR) on THIS frame. Never cached across frames: identify is
@@ -481,9 +560,22 @@ class ScannerActivity : ComponentActivity() {
     /** First printed number in these texts that resolves, English (E) numbers first across all of them, so
      *  a frame that shows both never reads as Japanese and English scans behave exactly as before. */
     private fun firstCardNumber(texts: List<String>): String? {
-        for (t in texts) { val num = extractCardNumber(t) ?: continue; scannedNumber(num)?.let { return it } }
-        for (t in texts) { val num = extractJapaneseCardNumber(t) ?: continue; scannedNumber(num)?.let { return it } }
+        val pieces = scanPieces(texts)
+        for (t in pieces) { val num = extractCardNumber(t) ?: extractLooseCardNumber(t) ?: continue; readResolved(num)?.let { return it } }
+        for (t in pieces) { val num = extractJapaneseCardNumber(t) ?: extractLooseJapaneseCardNumber(t) ?: continue; readResolved(num)?.let { return it } }
         return null
+    }
+
+    /** The printed number if it resolves, else the one lookalike repair that resolves to a single card. */
+    private fun readResolved(raw: String): String? {
+        scannedNumber(raw)?.let { return it }
+        var hit: String? = null
+        for (v in confusableVariants(raw)) {
+            val got = scannedNumber(v) ?: continue
+            if (hit == null) hit = got
+            else if (hit != got) return null
+        }
+        return hit
     }
 
     /** The number handed to the web app for a scanned number, or null when it is not a card. A Japanese read
@@ -496,16 +588,32 @@ class ScannerActivity : ComponentActivity() {
     /** Centre crop of the (already ViewPort-cropped) upright frame to roughly the reticle: card aspect,
      *  ~86% of the frame width. Keeps mostly card and drops surrounding background so the perceptual hash
      *  lines up with the tight reference art. Always a new bitmap (never the input); null on failure. */
-    private fun centerCardCrop(src: Bitmap): Bitmap? = try {
-        val aspect = 400f / 559f                        // reference card width / height
-        var cw = src.width * 0.86f
+    private fun centerCardCrop(src: Bitmap, landscape: Boolean = false): Bitmap? = try {
+        val aspect = if (landscape) 559f / 400f else 400f / 559f
+        var cw = src.width * if (landscape) 0.92f else 0.86f
         var ch = cw / aspect
-        if (ch > src.height * 0.96f) { ch = src.height * 0.96f; cw = ch * aspect }
-        val w = cw.toInt().coerceIn(1, src.width - 1)   // strictly < width, so createBitmap returns a new bitmap
+        val maxH = if (landscape) 0.55f else 0.96f
+        if (ch > src.height * maxH) { ch = src.height * maxH; cw = ch * aspect }
+        val w = cw.toInt().coerceIn(1, (src.width - 1).coerceAtLeast(1))
         val h = ch.toInt().coerceIn(1, src.height)
+        if (w >= src.width || h >= src.height) return null
         val left = ((src.width - w) / 2).coerceIn(0, src.width - w)
         val top = ((src.height - h) / 2).coerceIn(0, src.height - h)
         Bitmap.createBitmap(src, left, top, w, h)
+    } catch (_: Throwable) { null }
+
+    /** The short number window, scaled up so the collector number fills the OCR image. */
+    private fun codeStripCrop(src: Bitmap): Bitmap? = try {
+        val rw = src.width * 0.82f
+        val rh = rw * 0.26f
+        val w = rw.toInt().coerceIn(1, (src.width - 1).coerceAtLeast(1))
+        val h = rh.toInt().coerceIn(1, src.height)
+        if (w >= src.width) return null
+        val left = ((src.width - w) / 2).coerceIn(0, src.width - w)
+        val top = ((src.height - h) / 2).coerceIn(0, (src.height - h).coerceAtLeast(0))
+        val crop = Bitmap.createBitmap(src, left, top, w, h)
+        if (w >= 1400) crop
+        else Bitmap.createScaledBitmap(crop, w * 2, h * 2, true).also { if (it !== crop) crop.recycle() }
     } catch (_: Throwable) { null }
 
     /** Run ML Kit OCR once on an upright frame; null on failure. Blocking is fine on the single exec thread. */
@@ -521,7 +629,7 @@ class ScannerActivity : ComponentActivity() {
     }
 
     /** First printed card number in the OCR result that resolves to a catalogue card, else null. */
-    private fun numberFrom(text: Text): String? = firstCardNumber(text.textBlocks.map { it.text })
+    private fun numberFrom(text: Text): String? = firstCardNumber(ocrLines(text))
 
     /** A card number was identified. Read the 2nd-edition "II" mark from the frame and attach the slab
      *  (if any) the caller probed on this frame (full mode probes up front, code mode once a number

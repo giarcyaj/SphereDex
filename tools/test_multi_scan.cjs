@@ -96,6 +96,18 @@ test('auto detect finds separated cards in reading order and ignores a flat phot
   assert.equal(MS.detect(flat, w, h).length, 0);
 });
 
+test('4 pocket and 16 pocket are offered beside 9 and 12', () => {
+  const src = fs.readFileSync(FILES.src, 'utf8');
+  assert.match(src, /value="binder4"/);
+  assert.match(src, /value="binder16"/);
+  assert.match(src, /data-layout="b4"/);
+  assert.match(src, /data-layout="b16"/);
+  assert.match(src, /layout==="b4"/);
+  assert.match(src, /layout==="b16"/);
+  assert.match(src, /viewMode==="binder4"/);
+  assert.match(src, /viewMode==="binder16"/);
+});
+
 test('binder grid keeps busy pockets and skips an empty one', () => {
   const MS = engine();
   const w = 900, h = 1200;
@@ -109,6 +121,27 @@ test('binder grid keeps busy pockets and skips an empty one', () => {
   }
   const quads = MS.grid(rgba, w, h, 3, 3);
   assert.equal(quads.length, 8);
+
+  const w4 = 800, h4 = 1000;
+  const page4 = new Uint8ClampedArray(w4 * h4 * 4);
+  fill(page4, w4, h4, 16, 16, 18);
+  paintCard(page4, w4, 40, 40, 320, 420, 1);
+  paintCard(page4, w4, 440, 40, 320, 420, 2);
+  paintCard(page4, w4, 40, 520, 320, 420, 3);
+  const four = MS.grid(page4, w4, h4, 2, 2);
+  assert.equal(four.length, 3);
+
+  const w16 = 1200, h16 = 1600;
+  const page16 = new Uint8ClampedArray(w16 * h16 * 4);
+  fill(page16, w16, h16, 16, 16, 18);
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      if (r === 3 && c === 3) continue;
+      paintCard(page16, w16, 20 + c * 295, 20 + r * 395, 240, 340, r * 4 + c + 1);
+    }
+  }
+  const sixteen = MS.grid(page16, w16, h16, 4, 4);
+  assert.equal(sixteen.length, 15);
 });
 
 test('a crop matches its own art, and a different pattern stays unmatched', () => {
