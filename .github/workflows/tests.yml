@@ -198,6 +198,9 @@ jobs:
       - name: Second printing collection view
         run: node tools/test_printings.cjs
 
+      - name: Cards browse reaches every catalogue set
+        run: node tools/test_set_browse.cjs
+
       - name: Small 2.4.2 fixes (shop list, notification note, push registration, sealed art)
         run: node tools/test_small_fixes.cjs
 
