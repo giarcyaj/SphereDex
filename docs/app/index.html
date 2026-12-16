@@ -6184,7 +6184,7 @@ label.acctsetrow { align-items:center; }
     out.sort(function(a,b){
       var pr=(a.set==="PR2026"?1:0)-(b.set==="PR2026"?1:0);
       if (s==="recent") return (addedAt(b.id)-addedAt(a.id)) || pr || a.setIdx-b.setIdx || a.seq-b.seq;   // newest add first, so a promo you just added stays with its session
-      if(pr) return pr;   // in every other sort, promos sink to the bottom
+      if(s!=="value" && pr) return pr;   // sorting by value orders promos with the other cards; the rest still sink them
       // Sort on the English name whatever is displayed, so switching language never reorders a list
       // under the reader.
       if (s==="name") return (a.nameEn||a.name).localeCompare(b.nameEn||b.name) || a.setIdx-b.setIdx || a.seq-b.seq;
