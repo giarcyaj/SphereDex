@@ -5396,6 +5396,10 @@ label.acctsetrow { align-items:center; }
     if(typeof render==="function") render();
     if(typeof renderHome==="function") renderHome();
     if(typeof renderSealed==="function") renderSealed();
+    if(_sealDetailId && typeof openSealedDetail==="function" && typeof SEALED!=="undefined"){
+      var openP=SEALED.filter(function(x){ return x.id===_sealDetailId; })[0];
+      if(openP) openSealedDetail(openP);
+    }
     var pg=document.getElementById("page-portfolio"); if(pg&&pg.classList.contains("active")&&typeof renderPortfolioDetail==="function") renderPortfolioDetail();
   }
   reconcileEdition();   // align the flat prices with the saved edition on load
@@ -10153,6 +10157,10 @@ label.acctsetrow { align-items:center; }
   }
   function openWorthEstimate(id){
     var spec=OPEN_WORTH[id]; if(!spec || typeof CARDS==="undefined") return null;
+    // The nightly singles book is English. Japanese sealed prices are a separate pull, so an
+    // English range beside a Japanese box would mix two markets. Say nothing until a Japanese
+    // singles book exists, the same way the RRP comparison stays quiet on that edition.
+    if(typeof SEAL_ED!=="undefined" && SEAL_ED==="jp") return null;
     var bulk=[], hit=[], i, c, v;
     for(i=0;i<CARDS.length;i++){
       c=CARDS[i]; if(!c || c.set!==spec.set) continue;

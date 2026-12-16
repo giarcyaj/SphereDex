@@ -15,9 +15,10 @@ const end = source.indexOf('function sealRrpLineHtml', start);
 assert.ok(start > 0 && end > start, 'open worth block is in the source');
 const block = source.slice(start, end);
 
-function boot(cards, prices) {
+function boot(cards, prices, edition) {
   const sandbox = {
     CARDS: cards,
+    SEAL_ED: edition || 'en',
     unitOf: (id) => prices[id] || 0,
     money: (n) => '$' + Number(n).toFixed(2),
     esc: (s) => String(s),
@@ -50,6 +51,18 @@ test('a pack and a box use the same per card estimate, and a box is 12 packs', (
   assert.equal(full.low, pack.low * 12);
   assert.equal(full.high, pack.high * 12);
   assert.equal(full.reprint, false);
+});
+
+test('the Japanese edition shows no opening estimate, because the singles book is English', () => {
+  const list = cards('EBP01', ['C', 'C', 'C', 'C', 'U', 'U', 'U', 'U', 'SR']);
+  const prices = {};
+  list.forEach((c) => { prices[c.id] = 3; });
+  const en = boot(list, prices, 'en');
+  const jp = boot(list, prices, 'jp');
+  assert.ok(en.openWorthEstimate('pack-ebp01'));
+  assert.equal(jp.openWorthEstimate('box-ebp01'), null);
+  assert.equal(jp.openWorthHtml('pack-ebp01'), '');
+  assert.equal(jp.openWorthBadge('box-ebp01'), '');
 });
 
 test('too few priced cards, a promo pack, and a trial deck say nothing', () => {
