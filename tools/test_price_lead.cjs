@@ -172,6 +172,37 @@ test('a typed price still wins where it already did, and an unknown market curre
   assert.equal(unknown.unitOfEntry('EBP01-001', 'live', null, {}), 2.5);
 });
 
+test('a book copy does not hide the lead, and a typed live price still wins when the book is empty', () => {
+  const copied = boot({
+    mode: 'sold',
+    lead: { com: 'tcgplayer' },
+    soldBook: { 'EBP01-001': 2 },
+    quotes: quotes('com', 'USD', {
+      live: {},
+      sold: { tcgplayer: { market: 8, currency: 'USD', converted: 0 } },
+    }),
+  });
+  const copiedWhy = {};
+  assert.equal(copied.unitOfEntry('EBP01-001', 'sold', { sold: 2, mkt: 2, pAt: 1 }, copiedWhy), 8);
+  assert.equal(copiedWhy.k, 'tcgplayer');
+
+  const typedEntry = { mkt: 4.25, list: 0, sold: 0, pAt: 0 };
+  const typedLive = boot({
+    mode: 'live',
+    lead: { com: 'tcgplayer' },
+    book: {},
+    own: { 'EBP01-001': typedEntry },
+    quotes: quotes('com', 'USD', {
+      live: { tcgplayer: { market: 9.5, currency: 'USD', converted: 1 } },
+      sold: {},
+    }),
+  });
+  const typedWhy = {};
+  assert.equal(typedLive.unitOfEntry('EBP01-001', 'live', typedEntry, typedWhy), 4.25);
+  assert.equal(typedWhy.k, 'yours');
+  assert.equal(typedLive.isConverted('EBP01-001', 'live'), false);
+});
+
 test('a fresh sold pull, a Japanese owned price, and a spiked sold quote stay off the lead', () => {
   const fresh = boot({
     mode: 'sold',

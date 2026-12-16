@@ -5265,9 +5265,14 @@ label.acctsetrow { align-items:center; }
         var aged = (SEAL_ED!=="jp") && SOLD_ASOF && +e.pAt>0 && +e.pAt < SOLD_ASOF
           && PRICEBOOK_SOLD[id]!=null && (+e.mkt||0)===(+e.sold||0);
         if(!aged && !implausiblePull(id, e)){
-          // The bulk sold refresh copies book rows onto owned cards, so a figure equal to the book is the book's source.
-          if(+e.sold>0){ why.k=(+e.sold===+PRICEBOOK_SOLD[id] && srcKind(PRICESRC_SOLD[id])) || "sold"; return +e.sold; }
-          if(+e.mkt>0){ why.k=+e.pAt>0 ? (+e.list>0?"list":"sold") : "yours"; return +e.mkt; }
+          // The bulk sold refresh copies the automatic book onto owned cards and stamps pAt. That copy
+          // equals the book, so it is the book, and a chosen lead replaces it. A different sold figure
+          // is a precise pull and still wins. Japanese owned prices are not book copies.
+          var bookCopy = SEAL_ED!=="jp" && +e.sold>0 && PRICEBOOK_SOLD[id]!=null && +e.sold===+PRICEBOOK_SOLD[id];
+          if(!bookCopy){
+            if(+e.sold>0){ why.k="sold"; return +e.sold; }
+            if(+e.mkt>0){ why.k=+e.pAt>0 ? (+e.list>0?"list":"sold") : "yours"; return +e.mkt; }
+          }
         }
       }
       if(lead){ why.k=srcKind(lead.source); return lead.market; }
@@ -5277,8 +5282,12 @@ label.acctsetrow { align-items:center; }
       // then a precise per-card live figure only if the book has nothing for this card, and the sold-derived
       // headline as a last resort — never let e.mkt (sold) masquerade as live. Book-first is what stops an
       // owned card freezing on an old per-card e.list while the daily book moves underneath it.
+      // A typed value still wins when the live book has no row and there is no list price. The lead
+      // replaces the book, including when that book is what would have been shown.
+      var pbl=PRICEBOOK[id];
+      if(e && !(+e.pAt>0) && +e.mkt>0 && pbl==null && !(+e.list>0)){ why.k="yours"; return +e.mkt; }
       if(lead){ why.k=srcKind(lead.source); return lead.market; }
-      var pbl=PRICEBOOK[id]; if(pbl!=null){ why.k=srcKind(PRICESRC[id]); return +pbl; }
+      if(pbl!=null){ why.k=srcKind(PRICESRC[id]); return +pbl; }
       if(e && !implausiblePull(id, e)){
         if(+e.list>0){ why.k="list"; return +e.list; }
         if(+e.mkt>0){ why.k=+e.pAt>0?"sold":"yours"; return +e.mkt; }
