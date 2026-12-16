@@ -3422,7 +3422,7 @@ label.acctsetrow { align-items:center; }
         </select>
       </div>
       <div class="setrow priceui">
-        <div class="setinfo"><div class="stitle">eBay region</div><div class="sdesc">Which eBay marketplace the “Search sold listings” links open. Match it to where you buy and sell.</div></div>
+        <div class="setinfo"><div class="stitle">eBay region</div><div class="sdesc">Which eBay marketplace the “Search sold listings” links open. Match it to where you buy and sell. The price source below follows this market.</div></div>
         <select class="sortsel" id="setEbayRegion" aria-label="eBay region">
           <option value="co.uk">United Kingdom (ebay.co.uk)</option>
           <option value="com">United States (ebay.com)</option>
@@ -3432,6 +3432,16 @@ label.acctsetrow { align-items:center; }
           <option value="fr">France (ebay.fr)</option>
           <option value="it">Italy (ebay.it)</option>
           <option value="es">Spain (ebay.es)</option>
+        </select>
+      </div>
+      <div class="setrow priceui">
+        <div class="setinfo"><div class="stitle">Price source that leads</div><div class="sdesc">Which marketplace sets the price for the market you are viewing, when it has a price in that currency. Automatic keeps the usual order. A source with no price, or a price still in another currency, stays on the automatic figure.</div></div>
+        <select class="sortsel" id="setPriceLead" aria-label="Price source that leads">
+          <option value="auto">Automatic order</option>
+          <option value="ebay">eBay</option>
+          <option value="tcgplayer">TCGplayer</option>
+          <option value="palworld">Palworld Prices</option>
+          <option value="cardtrader">CardTrader</option>
         </select>
       </div>
       <div class="setrow priceui">
@@ -5169,6 +5179,9 @@ label.acctsetrow { align-items:center; }
   // "tcgplayer", "palworld", or "fallback-fx:<market>" for a live price copied from another marketplace),
   // so Settings can say what the numbers on screen are made of.
   var PRICESRC={}, PRICESRC_SOLD={};
+  // Optional per source quotes from /api/prices?sources=1. Null unless a lead source is chosen.
+  // Kept apart from the automatic books, so turning the choice off shows the same prices as before.
+  var SOURCE_QUOTES=null;
   // PSA population from the same /api/prices card rows (psa_pop). Not a price, so it never enters
   // PRICEBOOK, the chart, or a card's value. No entry means the card page shows nothing.
   var PSAPOP={};
@@ -5179,6 +5192,48 @@ label.acctsetrow { align-items:center; }
   // "sold" = last sold (weekly automatic + your manual refresh). Drives every value across the app.
   function priceMode(){ return (typeof SETTINGS!=="undefined"&&SETTINGS.priceMode==="sold")?"sold":"live"; }
   function basisOf(){ return priceMode()==="sold"?"sold":"list"; }  // maps the mode onto the sold/list value basis
+  // Which marketplace leads for the market on screen. "" means the automatic order. Stored per region,
+  // so TCGplayer for the United States does not change a UK view. Missing or unknown values stay automatic.
+  function priceLeadChoice(){
+    var map=SETTINGS && SETTINGS.priceLead;
+    if(!map || typeof map!=="object") return "";
+    var c=map[ebayReg()];
+    if(c==="ebay"||c==="tcgplayer"||c==="palworld"||c==="cardtrader") return c;
+    return "";
+  }
+  function leadSourceKeys(choice, sold){
+    if(choice==="ebay") return sold ? ["openwebninja","ebay"] : ["ebay-active"];
+    if(choice==="tcgplayer"||choice==="palworld"||choice==="cardtrader") return [choice];
+    return [];
+  }
+  // A quote may be used only in the market currency, or when the server already converted it.
+  // A TCGplayer catalogue figure stays USD in a GBP or EUR market. That number is not pounds or euros.
+  function quoteCurrencyOk(q, marketCur){
+    if(!q) return false;
+    if(q.converted) return true;
+    var c=q.currency ? String(q.currency).toUpperCase() : "";
+    var m=marketCur ? String(marketCur).toUpperCase() : "";
+    if(!c || !m) return false;
+    return c===m;
+  }
+  function priceLeadQuote(id, side){
+    var choice=priceLeadChoice();
+    if(!choice || typeof SOURCE_QUOTES==="undefined" || !SOURCE_QUOTES) return null;
+    if(SOURCE_QUOTES.region!==ebayReg() || !SOURCE_QUOTES.cards) return null;
+    var row=SOURCE_QUOTES.cards[id];
+    if(!row) return null;
+    var bag=side==="sold" ? row.sold : row.live;
+    if(!bag) return null;
+    var marketCur=SOURCE_QUOTES.currency || "";
+    var keys=leadSourceKeys(choice, side==="sold"), i, q;
+    for(i=0;i<keys.length;i++){
+      q=bag[keys[i]];
+      if(!q || q.market==null || !(+q.market>0)) continue;
+      if(!quoteCurrencyOk(q, marketCur)) continue;
+      return { market:+q.market, source:keys[i], converted:!!q.converted };
+    }
+    return null;
+  }
   // Unit market price for a card in the ACTIVE mode. LIVE: precise e.list -> the daily live book (owned or
   // not) -> the sold-derived headline as a last resort. SOLD: precise e.sold -> the sold headline -> the
   // weekly sold book. So live never shows a sold figure while a live book value exists, and vice-versa.
@@ -5186,6 +5241,13 @@ label.acctsetrow { align-items:center; }
   function unitOf(id, mode){ return unitOfEntry(id, mode, own[id]); }
   // why, when given, gets why.k = the kind of figure chosen (see srcKind), for the Settings source breakdown.
   function unitOfEntry(id, mode, e, why){ var sold=((mode||priceMode())==="sold"); why=why||{};
+    var lead=(typeof priceLeadQuote==="function") ? priceLeadQuote(id, sold?"sold":"live") : null;
+    var yours=false;
+    if(e && !(+e.pAt>0) && +e.mkt>0){
+      if(sold) yours=!(+e.sold>0);
+      else yours=(typeof PRICEBOOK==="undefined" || PRICEBOOK[id]==null) && !(+e.list>0);
+    }
+    if(lead && !yours){ why.k=srcKind(lead.source); return lead.market; }
     if(sold){
       // Sold mode: your precise last-sold, then the sold-preferred owned headline, then the weekly bulk sold book.
       // A precise figure only outranks the book while it is at least as fresh as the book is. Pulled once and
@@ -5262,13 +5324,18 @@ label.acctsetrow { align-items:center; }
   function mktOf(id){ return unitOf(id); }
   // True when the price shown for a card is a USD->local conversion (Palworld fallback), not a native
   // figure. Your own entered value (owned cards) is always native, so it is never flagged converted.
-  function isConverted(id, mode){ var e=own[id]; if(e&&+e.mkt>0) return false;
+  function isConverted(id, mode){
+    var lead=(typeof priceLeadQuote==="function") ? priceLeadQuote(id, ((mode||priceMode())==="sold")?"sold":"live") : null;
+    if(lead) return !!lead.converted;
+    var e=own[id]; if(e&&+e.mkt>0) return false;
     return !!((mode||priceMode())==="sold" ? PRICEMETA_SOLD[id] : PRICEMETA[id]); }
   // Keep estimates honest in compact UI too: native prices name the observed market basis, while
   // converted fallbacks never masquerade as a direct listing or sold result.
   // The source string on the book the active mode is reading. "" when that book has no source for the card.
   function activePriceSrc(id, mode){
     var sold=((mode||priceMode())==="sold");
+    var lead=(typeof priceLeadQuote==="function") ? priceLeadQuote(id, sold?"sold":"live") : null;
+    if(lead) return lead.source;
     var book=sold ? PRICESRC_SOLD : PRICESRC;
     return (book && book[id]) || "";
   }
@@ -8529,9 +8596,15 @@ label.acctsetrow { align-items:center; }
     var euAsk=reg==="de"||reg==="fr"||reg==="it";
     var chain=sold ? [site+" sold listings", "TCGplayer"+usd, pw]
                    : [site+" current listings"].concat(euAsk ? [ct] : []).concat([pw]);
+    var lead=(typeof priceLeadChoice==="function") ? priceLeadChoice() : "";
+    var LEAD_LABEL={ ebay:site+(sold?" sold listings":" current listings"), tcgplayer:"TCGplayer", palworld:pw, cardtrader:ct };
+    if(lead && LEAD_LABEL[lead]){
+      chain=chain.filter(function(s){ return s!==LEAD_LABEL[lead]; });
+      chain.unshift(LEAD_LABEL[lead]);
+    }
     var h='<div class="srcnote">'+esc(market)+' · '+esc(CUR.code)+' · '+(sold?'Last sold':'Live listings')+'</div>'+
       '<div class="srcchain">'+chain.map(function(s){ return '<span class="srcchip">'+s+'</span>'; }).join('<span class="srcarrow" aria-label="then">→</span>')+'</div>'+
-      '<div class="srcnote">Each card uses the first source that has a price for it.';
+      '<div class="srcnote">'+(lead ? 'Your chosen source leads when it has a price in '+esc(CUR.code)+'. Otherwise each card uses the first source that has a price for it.' : 'Each card uses the first source that has a price for it.');
     if(SETTINGS.fallbackUS && !us) h+=' Opening a card also checks ebay.com (USD) when '+site+' has nothing.';
     var n={}, total=0;
     CARDS.forEach(function(c){ var e=own[c.id]; if(!e || !(+e.qty>0)) return;
@@ -19169,9 +19242,22 @@ label.acctsetrow { align-items:center; }
     var pm=$("setPriceMode"); if(pm){ pm.value=SETTINGS.priceMode||"live"; pm.onchange=function(){ SETTINGS.priceMode=(pm.value==="sold")?"sold":"live"; valueBasis=basisOf(); saveSettings(); updateRefreshLabel(); render(); renderFoot(); renderPriceSources(); }; }
     var er=$("setEbayRegion"); if(er){ er.value=ebayReg(); er.onchange=function(){
       SETTINGS.ebayRegion=er.value; saveSettings(); renderPriceSources();
+      if(typeof syncPriceLeadControl==="function") syncPriceLeadControl();
       if(REGION_CUR[er.value]) applyCurrency(REGION_CUR[er.value]);
       clearFetchedPrices();
       syncPushPrefs(); renderPriceAlertList(); fetchServerPrices(true);
+    }; }
+    function syncPriceLeadControl(){ var sel=$("setPriceLead"); if(sel) sel.value=(typeof priceLeadChoice==="function" && priceLeadChoice()) || "auto"; }
+    var pl=$("setPriceLead"); if(pl){ syncPriceLeadControl(); pl.onchange=function(){
+      if(!SETTINGS.priceLead || typeof SETTINGS.priceLead!=="object") SETTINGS.priceLead={};
+      var v=pl.value;
+      if(!v || v==="auto") delete SETTINGS.priceLead[ebayReg()];
+      else SETTINGS.priceLead[ebayReg()]=v;
+      saveSettings();
+      SOURCE_QUOTES=null;
+      renderPriceSources();
+      if(typeof fetchServerPrices==="function") fetchServerPrices(true);
+      else { render(); if(typeof renderHome==="function") renderHome(); }
     }; }
     var fu=$("setFallbackUS"); if(fu){ fu.checked=!!SETTINGS.fallbackUS; fu.onchange=function(){ SETTINGS.fallbackUS=fu.checked; saveSettings(); renderPriceSources(); }; }
     var df=$("setDateFmt"); if(df){ df.value=SETTINGS.dateFmt||"rel"; df.onchange=function(){ SETTINGS.dateFmt=(df.value==="abs")?"abs":"rel"; saveSettings(); }; }
@@ -20024,13 +20110,11 @@ label.acctsetrow { align-items:center; }
   function fetchServerPrices(silent){
     if(!apiBase()){ if(!silent) toast("Prices are unavailable right now"); return Promise.resolve(); }
     var reg=encodeURIComponent(ebayReg());
-    // No id list. This used to send every card id in the query string: 4.5KB of url at 275 cards, and with
-    // Booster 02, the Sleeve and Card Set, the Eternal Ascent booster and both trial decks, and the 2nd Edition reprint already
-    // baked in as upcoming, heading for the ceiling proxies and CDNs enforce with a 414 nobody would have
-    // traced. Asking for the whole market is what we wanted anyway, it gives every user in a region the
-    // SAME url so the edge can actually serve it, and it prices cards the catalogue channel adds before
-    // this build knew they existed.
-    return api("/api/prices?region="+reg,"GET").then(function(r){
+    // sources=1 is only asked when this market has a chosen lead. The default reply, and every
+    // field already read from it, stays the same for anyone who leaves the automatic order.
+    var url="/api/prices?region="+reg;
+    if(typeof priceLeadChoice==="function" && priceLeadChoice()) url+="&sources=1";
+    return api(url,"GET").then(function(r){
       if(!r.ok){ if(silent) priceFetchFailed(); else toast(priceErr()); return; }
       priceFetchOk();
       var base=r.body.prices||{}, liveMap=r.body.live||{}, soldMap=r.body.sold||{}, n=0;
@@ -20070,6 +20154,10 @@ label.acctsetrow { align-items:center; }
       // of reporting the newest single write as if it covered everything.
       if(r.body.liveCoverage) LIVE_COV=r.body.liveCoverage;
       if(r.body.soldCoverage) SOLD_COV=r.body.soldCoverage;
+      if(typeof priceLeadChoice==="function"){
+        if(priceLeadChoice() && r.body && r.body.sourcePrices) SOURCE_QUOTES=sourceQuotesFrom(r.body.sourcePrices, ebayReg());
+        else SOURCE_QUOTES=null;
+      }
       try{ localStorage.setItem("palvault-pricebook", JSON.stringify(PRICEBOOK)); localStorage.setItem("palvault-pricebook-sold", JSON.stringify(PRICEBOOK_SOLD)); localStorage.setItem("palvault-priceprev", JSON.stringify(PRICEPREV)); localStorage.setItem("palvault-pricemeta", JSON.stringify(PRICEMETA)); localStorage.setItem("palvault-pricemeta-sold", JSON.stringify(PRICEMETA_SOLD)); localStorage.setItem("palvault-pricesrc", JSON.stringify(PRICESRC)); localStorage.setItem("palvault-pricesrc-sold", JSON.stringify(PRICESRC_SOLD)); if(priceReply && nextPop) localStorage.setItem("palvault-psapop", JSON.stringify(PSAPOP)); localStorage.setItem("palvault-pricebook-at", String(Date.now())); if(PRICEASOF) localStorage.setItem("palvault-price-asof", String(PRICEASOF)); if(LIVE_ASOF) localStorage.setItem("palvault-live-asof", String(LIVE_ASOF)); if(SOLD_ASOF) localStorage.setItem("palvault-sold-asof", String(SOLD_ASOF)); else localStorage.removeItem("palvault-sold-asof"); }catch(_){}
       // Drop a blue "last sold" mark automatically when the server's weekly sold rotation produced newer
       // data than we've already marked (so the graph gets a fresh sold point about weekly without a manual tap).
@@ -20091,6 +20179,11 @@ label.acctsetrow { align-items:center; }
   // 01:10 UTC: anyone who opened after that stamped "checked" while still receiving yesterday's prices for a
   // market the cron had not reached yet, and the gate could then never fire again that day. Ask the server's
   // own refresh time instead, which fetchServerPrices already stores as LIVE_ASOF.
+  function sourceQuotesFrom(raw, region){
+    if(!raw || typeof raw!=="object" || !raw.cards || typeof raw.cards!=="object") return null;
+    if(raw.region && raw.region!==region) return null;
+    return { region:region, currency: raw.currency==null ? "" : String(raw.currency), cards:raw.cards };
+  }
   function priceBookStale(){
     var now=Date.now(), lastAt=+lsGet("palvault-pricebook-at")||0;
     if(!lastAt) return true;
@@ -20102,7 +20195,10 @@ label.acctsetrow { align-items:center; }
     return !!(LIVE_ASOF && now-LIVE_ASOF > 25*3600*1000 && now-tried > 30*60*1000);
   }
   function priceBookGate(){
-    if(!apiBase() || !priceBookStale()) return;
+    if(!apiBase() || !priceBookStale()){
+      if(apiBase() && typeof priceLeadChoice==="function" && priceLeadChoice() && !SOURCE_QUOTES) fetchServerPrices(true);
+      return;
+    }
     try{ lsSet("palvault-pricebook-try", String(Date.now())); }catch(_){}
     fetchServerPrices(true);
   }
