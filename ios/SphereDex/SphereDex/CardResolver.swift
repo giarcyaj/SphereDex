@@ -9,8 +9,10 @@ final class CardResolver {
     private var byNormalized: [String: String] = [:]
     /// canonical card number -> display name (for the live AR overlay)
     private var nameByNumber: [String: String] = [:]
-    /// (distinctive name tokens, representative number) per base printing, for full-card name matching
-    private var nameIndex: [(tokens: [String], number: String)] = []
+    /// (distinctive name tokens, representative number, normalized printed name) per base printing
+    private var nameIndex: [(tokens: [String], number: String, nameKey: String)] = []
+    /// How many base printings share a printed name. More than one means a name match must not pick.
+    private var nameKeyCount: [String: Int] = [:]
 
     init() {
         guard let url = Bundle.main.url(forResource: "paldeck_cards", withExtension: "json"),
@@ -30,8 +32,11 @@ final class CardResolver {
             if let name = name {
                 let base = baseNumber(number)
                 if !seenBases.contains(base) {
+                    seenBases.insert(base)
+                    let key = nameKey(name)
+                    if !key.isEmpty { nameKeyCount[key, default: 0] += 1 }
                     let toks = nameTokens(name)
-                    if !toks.isEmpty { nameIndex.append((toks, number)); seenBases.insert(base) }
+                    if !toks.isEmpty { nameIndex.append((toks, number, key)) }
                 }
             }
         }
@@ -55,27 +60,42 @@ final class CardResolver {
             if i + 1 < lines.count { candidates.append(normalizeText(lines[i] + " " + lines[i + 1])) }
         }
         var bestNumber: String?
+        var bestKey = ""
         var bestHits = 0
         var bestScore = 0.0
         var bestTokCount = 0
         for entry in nameIndex {
             // Most of this card's tokens found within a SINGLE candidate (line/pair), not scattered.
+            // Whole words only, so MOON does not match inside MOONLIGHT.
             var hits = 0
             for cand in candidates {
                 var h = 0
-                for t in entry.tokens where cand.range(of: t) != nil { h += 1 }
+                for t in entry.tokens where hasWord(cand, t) { h += 1 }
                 if h > hits { hits = h }
             }
             if hits == 0 { continue }
             let score = Double(hits) / Double(entry.tokens.count)
             if hits > bestHits || (hits == bestHits && score > bestScore) {
-                bestHits = hits; bestScore = score; bestNumber = entry.number; bestTokCount = entry.tokens.count
+                bestHits = hits; bestScore = score; bestNumber = entry.number
+                bestKey = entry.nameKey; bestTokCount = entry.tokens.count
             }
         }
         guard let number = bestNumber else { return nil }
+        // Several different cards share this printed name. Do not guess one.
+        if (nameKeyCount[bestKey] ?? 0) > 1 { return nil }
         if bestHits >= 2 && bestScore >= 0.5 { return number }   // two or more distinctive words, half the name
         if bestHits >= 1 && bestTokCount == 1 { return number }   // a single-word name matched in full
         return nil
+    }
+
+    /// Whole word only. The candidate is already space separated.
+    private func hasWord(_ cand: String, _ token: String) -> Bool {
+        return (" " + cand + " ").contains(" " + token + " ")
+    }
+
+    private func nameKey(_ name: String) -> String {
+        let parts = normalizeText(name).split(separator: " ").map(String.init)
+        return parts.joined(separator: " ")
     }
 
     private func normalize(_ s: String) -> String {

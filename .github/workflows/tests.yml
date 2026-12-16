@@ -16,6 +16,8 @@ name: Tests
 #      tools/test_sealed_images.cjs — sealed product image feed, files and launch loader.
 #      tools/test_tournament_decks.cjs — winning-deck counts, the staple rule and filter, tournament-decks.json.
 #      tools/test_native_scan_numbers.cjs — English and Japanese card numbers in both native scanners.
+#      tools/test_scan_reliability.cjs — OCR repairs, shared names, and the Android full card margin.
+#      tools/test_open_worth.cjs — booster open estimate from card prices.
 #      tools/test_trade_check.cjs — trade checker lists, prices, collection move and history.
 #      tools/test_deck_share.cjs — deck share links: round trip, unknown cards and bad counts.
 #      tools/test_share_list.cjs — read-only wants and spares share link: build, encode, decode, clean.
@@ -114,6 +116,12 @@ jobs:
       - name: Multi-card photo scan
         run: node tools/test_multi_scan.cjs
 
+      - name: Scanner reliability
+        run: node tools/test_scan_reliability.cjs
+
+      - name: Open or keep sealed estimate
+        run: node tools/test_open_worth.cjs
+
       - name: Editions / CSV guard suite
         run: node tools/test_editions.cjs
 
@@ -128,6 +136,9 @@ jobs:
 
       - name: Card price history chart
         run: node tools/test_price_chart.cjs
+
+      - name: Price source that leads
+        run: node tools/test_price_lead.cjs
 
       - name: Sealed stock at a glance
         run: node tools/test_stock_glance.cjs
@@ -197,6 +208,9 @@ jobs:
 
       - name: Second printing collection view
         run: node tools/test_printings.cjs
+
+      - name: Cards browse reaches every catalogue set
+        run: node tools/test_set_browse.cjs
 
       - name: Small 2.4.2 fixes (shop list, notification note, push registration, sealed art)
         run: node tools/test_small_fixes.cjs
