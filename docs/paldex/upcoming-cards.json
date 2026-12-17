@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-10T10:49:04Z",
+  "updated_at": "2026-12-17T10:41:15Z",
   "entries": [
     {
       "pal": "Jetragon",
@@ -700,6 +700,26 @@
       "card_number": null,
       "source_url": "https://x.com/PalworldOCG_EN/status/2130950649760378888",
       "revealed_at": "2026-12-10T09:00:00Z"
+    },
+    {
+      "pal": "Knocklem",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Knocklem – Ironclad Knight",
+      "card_number": "EBP03-051",
+      "source_url": "https://x.com/PalworldOCG_EN/status/2133491296115495324",
+      "revealed_at": "2026-12-17T09:15:38Z"
+    },
+    {
+      "pal": "Lunaris",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Lunaris – Enthralling Eyes",
+      "card_number": "EBP03-098",
+      "source_url": "https://x.com/PalworldOCG_EN/status/2133491243544154520",
+      "revealed_at": "2026-12-17T09:15:25Z"
     }
   ]
 }
