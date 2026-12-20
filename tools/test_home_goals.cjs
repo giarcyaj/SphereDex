@@ -1,0 +1,281 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'paldeck.html'), 'utf8');
+
+function appFunction(name) {
+  const start = source.indexOf('  function ' + name + '(');
+  assert.notEqual(start, -1, name);
+  for (let end = source.indexOf('}', start); end >= 0; end = source.indexOf('}', end + 1)) {
+    const code = source.slice(start, end + 1);
+    try { new vm.Script('(' + code + ')'); } catch { continue; }
+    return code;
+  }
+  throw new Error(name);
+}
+function app(mocks = {}) {
+  const ctx = vm.createContext({ SETTINGS: {}, priceLeadQuote: () => null, ...mocks });
+  const names = ['homeCollectionKey', 'savedHomeGoal', 'homeTarget', 'homePicks', 'goalAmount', 'goalChoices',
+    'chosenSphereGoal', 'recentSetSphere', 'goalCardPrice', 'priceGoalReading', 'openHomeGoal', 'saveMenuOrder', 'clampMoney'];
+  vm.runInContext(names.map(appFunction).join('\n'), ctx);
+  return ctx;
+}
+
+test('specific goals remain selected on empty binders and after reaching the target', () => {
+  let col = { id: 'A' };
+  const ctx = app({ activeCol: () => col, SETTINGS: { homeGoals: {
+    'col:A': { kind: 'pal', target: 'Chillet' }, 'col:B': { kind: 'set', target: 'EBP01' }
+  } } });
+  assert.equal(ctx.savedHomeGoal().target, 'Chillet');
+  col = { id: 'B' };
+  assert.equal(ctx.savedHomeGoal().target, 'EBP01');
+  col = { id: 'C' };
+  assert.equal(ctx.savedHomeGoal().kind, 'auto');
+  for (const kind of ['price','pal','set','sphere','master','deck','wishlist']) {
+    assert.equal(ctx.homeTarget(kind, 0), kind);
+    assert.equal(ctx.homeTarget(kind, 162, null, { remaining: 0, owned: 162 }), kind);
+  }
+  assert.equal(ctx.homeTarget('auto', 0), 'start');
+  assert.equal(ctx.homeTarget('auto', 159, { owned: 159 }), 'sphere');
+});
+
+test('the goal picker lists real Pals once, filters by printing and excludes future Spheres', () => {
+  const a = { id: 'A1', name: 'Chillet', kind: 'Pal' }, b = { ...a, id: 'A2' };
+  const c = { id: 'A3', name: 'Item', kind: 'Item' };
+  const ctx = app({ CARDS: [a,b,c], palKey: x => x.name, isWished: id => id === 'A2',
+    SET_SPHERE_TRACKS: [{ id: 'A', available: true, sphere: {name:'Blue'} },{id:'B',available:false}] });
+  assert.equal(ctx.goalChoices('pal', 'CHIL').length, 1);
+  assert.equal(ctx.goalChoices('pal', 'Item').length, 0);
+  assert.equal(ctx.goalChoices('price', 'a2')[0][0], 'A2');
+  assert.equal(ctx.goalChoices('sphere', '').length, 1);
+  assert.deepEqual(Array.from(ctx.homePicks([a,b,c,a].map(card => ({card})), 3), x => x.id), ['A2','A3','A1']);
+});
+
+test('the Home link opens the chosen checklist even after a staples filter was used', () => {
+  let page;
+  const ctx = app({ missingChoice: {}, missingGoal: 'master', missingStaples: true, showPage: k => { page = k; } });
+  ctx.openHomeGoal('pal', {name:'Chillet'});
+  assert.equal(ctx.missingStaples, false);
+  assert.equal(ctx.missingChoice.pal, 'Chillet');
+  assert.equal(ctx.missingGoal, 'pal');
+  assert.equal(page, 'missing');
+  ctx.openHomeGoal('sphere', {set:'A'});
+  assert.equal(ctx.missingChoice.sphere, 'A');
+  ctx.openHomeGoal('set', {set:'B'});
+  assert.equal(ctx.missingChoice.set, 'B');
+});
+
+test('a completed Sphere is celebrated briefly and a removed printing reopens progress', () => {
+  const col = { setSpheres: {A: {earnedAt: 200}} };
+  let all = true;
+  const ctx = app({ APP_OPENED_AT: 100, activeCol: () => col, SET_SPHERE_TRACKS: [{id:'A',available:true}],
+    setSphereCards: () => [{id:1},{id:2}], ownsForCompletion: c => all || c.id === 1, pctOf: (n,d) => 100*n/d });
+  assert.equal(ctx.recentSetSphere(201).set, 'A');
+  assert.equal(ctx.recentSetSphere(1000000), null);
+  assert.equal(ctx.chosenSphereGoal('A').remaining, 0);
+  all = false;
+  assert.equal(ctx.recentSetSphere(201), null);
+  assert.equal(ctx.chosenSphereGoal('A').remaining, 1);
+  assert.equal(col.setSpheres.A.earnedAt, 200);
+});
+
+test('a reward announcement never replaces a pending Undo for the last card', () => {
+  const active = new Set(['show','hasundo']);
+  const calls = [];
+  const ctx = app({ toastEl: {classList: {contains: k => active.has(k)}}, toast: msg => calls.push(msg) });
+  vm.runInContext(appFunction('rewardToast'), ctx);
+  ctx.rewardToast('earned');
+  assert.deepEqual(calls, []);
+  active.delete('show');
+  ctx.rewardToast('earned later');
+  assert.deepEqual(calls, ['earned later']);
+});
+
+test('an offline market switch discards quotes, estimates and timestamps from the prior currency', () => {
+  const cleared = [];
+  const ctx = app({ STATE: {cols:[]}, PRICEASOF: 123, LIVE_ASOF: 123, SOLD_ASOF: 123,
+    PRICEBOOK: {A:10}, PRICEBOOK_SOLD: {A:8}, PRICEMETA: {A:1}, SOURCE_QUOTES:{region:'uk'}, save() {},
+    localStorage: {removeItem: k => cleared.push(k)} });
+  vm.runInContext(appFunction('clearFetchedPrices'), ctx);
+  ctx.clearFetchedPrices();
+  assert.equal(ctx.PRICEBOOK.A, undefined);
+  assert.equal(ctx.PRICEBOOK_SOLD.A, undefined);
+  assert.equal(ctx.PRICEMETA.A, undefined);
+  assert.equal(ctx.SOURCE_QUOTES, null);
+  assert.equal(ctx.SOLD_ASOF, 0);
+  assert.equal(ctx.LIVE_ASOF, 0);
+  for (const k of ['pricebook','pricebook-sold','live-asof','sold-asof']) assert.ok(cleared.includes('palvault-' + k));
+});
+
+test('price targets validate decimal input and never treat missing data as a bargain', () => {
+  let price = 0;
+  const ctx = app({ CUR: {code:'GBP'}, priceMode: () => 'live', money: n => '£' + n,
+    cardById: id => ({id,name:'Chillet'}), alertPriceOf: () => price });
+  for (const raw of ['', '0', '-1', '2x', 'NaN', '1.010', '1,000.00', '1e6']) assert.equal(ctx.goalAmount(raw,2), 0);
+  assert.equal(ctx.goalAmount(' 4,50 ',2), 4.5);
+  const pref = {direction:'below',amount:4.5,target:'A2',currency:'GBP'};
+  assert.equal(ctx.priceGoalReading(pref).met, false);
+  price = 4.50;
+  assert.equal(ctx.priceGoalReading(pref).met, true);
+  price = 4.51;
+  assert.equal(ctx.priceGoalReading(pref).met, false);
+  assert.equal(ctx.priceGoalReading({...pref,direction:'above'}).met, true);
+  ctx.CUR.code = 'USD';
+  assert.equal(ctx.priceGoalReading(pref).paused, true);
+  ctx.CUR.code = 'GBP'; ctx.SETTINGS.mode = 'collector';
+  assert.equal(ctx.priceGoalReading(pref).reading, undefined);
+});
+
+test('card targets use the selected source for each price mode and fall back to the market book', () => {
+  const pref = {direction:'below',amount:4,target:'A2',currency:'GBP'};
+  for (const mode of ['live','sold']) {
+    const ctx = app({CUR:{code:'GBP'}, priceMode:()=>mode, money:String,
+      cardById:id=>({id,name:'Chillet'}), alertPriceOf:()=>6,
+      priceLeadQuote:(id,side)=>id==='A2' && side===mode ? {market:3} : null});
+    assert.equal(ctx.priceGoalReading(pref).met,true);
+    assert.equal(ctx.priceGoalReading(pref).reading,'3');
+    ctx.priceLeadQuote=()=>null;
+    assert.equal(ctx.priceGoalReading(pref).met,false);
+    assert.equal(ctx.priceGoalReading(pref).reading,'6');
+  }
+});
+
+test('collection value uses priced cards and sealed holdings and labels incomplete totals', () => {
+  const ctx = app({ CUR: {code:'GBP'}, priceMode: () => 'sold', money: String,
+    priceCoverage: () => ({priced:2,total:3}), cardsValue: () => 70, sealedValue: () => 30 });
+  const pref = {direction:'value',amount:200,currency:'GBP'};
+  const r = ctx.priceGoalReading(pref);
+  assert.equal(r.percent, 50);
+  assert.match(r.note, /Last sold.*2 of 3 priced/);
+  assert.equal(ctx.priceGoalReading({...pref,amount:99}).met, true);
+});
+
+test('changing visible shortcuts preserves the positions of hidden tools', () => {
+  const noop = () => {};
+  const ctx = app({ SETTINGS: {menuOrderCustom:true,menuOrder:['decks','match','missing','portfolio','wishlist']},
+    _curPage:'settings', saveSettings:noop, buildNavMenu:noop, buildQuickMenuSettings:noop, updateNavMenu:noop });
+  ctx.saveMenuOrder(['wishlist','missing']);
+  assert.deepEqual(Array.from(ctx.SETTINGS.menuOrder), ['decks','match','wishlist','portfolio','missing']);
+});
+
+test('the overview uses the same set counts as Cards and excludes unlisted sets', () => {
+  const ctx = app({
+    SET_ORDER: ['A','B','future'],
+    SETS: {A:{name:'Booster · One'},B:{name:'Promo'}},
+    setProgress: () => ({tot:{A:162,B:38,future:0},owned:{A:161,B:38,future:0}})
+  });
+  vm.runInContext(['homeSetStats','pctOf'].map(appFunction).join('\n'), ctx);
+  const data = ctx.homeSetStats();
+  assert.equal(data.total, 200);
+  assert.equal(data.owned, 199);
+  assert.equal(data.percent, 99);
+  assert.deepEqual(Array.from(data.sets, s => s.name), ['One','Promo']);
+  ctx.setProgress = () => ({tot:{},owned:{}});
+  assert.equal(ctx.homeSetStats().percent, 0);
+  assert.equal(ctx.homeSetStats().sets.length, 0);
+});
+
+function homeLayout(settings = {}) {
+  const ctx = app({SETTINGS:settings, playerToolsOn:()=>true, saveSettings:()=>{}});
+  vm.runInContext(['homeSections','defaultHomeOrder','homeSectionOrder','saveHomeOrder'].map(appFunction).join('\n'), ctx);
+  return { ctx, order: () => Array.from(ctx.homeSectionOrder(ctx.homeSections())) };
+}
+
+test('Carousel precedes the editable Home sections and is never a layout option', () => {
+  const html = source.slice(source.indexOf('id="page-home"'), source.indexOf('id="page-missing"'));
+  assert.match(html, /id="page-home">\s*<div id="homeSpotlight">.*id="homeFeatured".*<\/div>\s*<div id="homeContent">/);
+  const sections = ['homeGoal', 'homeCollection', 'homeRecent', 'homeRelease', 'homeAway'];
+  const positions = sections.map(id => html.indexOf('id="' + id + '"'));
+  assert.ok(positions.every((pos, i) => pos >= 0 && (!i || pos > positions[i - 1])));
+  assert.deepEqual(homeLayout().order(), sections.slice(0,2));
+  assert.equal(homeLayout().ctx.homeSections().homeFeatured, undefined);
+  assert.match(appFunction('applyHomeOrder'), /place\(\$\("homeContent"\)/);
+  assert.doesNotMatch(appFunction('renderFeatured'), /SETTINGS\.homeFeatured/);
+  const legacy = homeLayout({homeFeatured:false, homeOverview:false, homeRecent:true, homeRelease:true, homeAway:true});
+  assert.deepEqual(legacy.order(), sections);
+  assert.equal(legacy.ctx.SETTINGS.homeOverview,false);
+});
+
+test('old hidden and moved carousel preferences preserve the relative order of the other sections', () => {
+  const settings = {homeFeatured:false, homeOrder:['homeWishlist','homeFeatured','homeCollection','homeGoal','homeFeatured']};
+  const {ctx,order} = homeLayout(settings);
+  assert.deepEqual(order(),['homeWishlist','homeCollection','homeGoal']);
+  ctx.saveHomeOrder(order(),false);
+  assert.equal(settings.homeFeatured,undefined);
+  assert.deepEqual(settings.homeOrder,['homeWishlist','homeCollection','homeGoal']);
+  assert.deepEqual(homeLayout({homeOrder:['homeFeatured']}).order(),[]);
+  assert.deepEqual(homeLayout({homeOrder:[],homeFeatured:false}).order(),[]);
+});
+
+test('saved Home sections can be reordered, removed, restored or reset without changing goals or Pals', () => {
+  const settings = {homeOverview:false, homeRecent:true, homeGoals:{'col:A':{kind:'master'}},ringPals:{'col:A':'Nox'}};
+  const { ctx, order } = homeLayout(settings);
+  const draft = ['homeWishlist','homeCollection','homeAway','homeGoal'];
+  ctx.saveHomeOrder(draft,false);
+  assert.equal(settings.homeFeatured,undefined);
+  assert.equal(settings.homeOverview,false);
+  assert.deepEqual(order(),draft);
+  draft.pop();
+  assert.equal(order().length,4);
+  ctx.saveHomeOrder([],false);
+  assert.deepEqual(order(),[]);
+  ctx.saveHomeOrder(['homeRecent','homeGoal'],false);
+  assert.deepEqual(order(),['homeRecent','homeGoal']);
+  ctx.saveHomeOrder(ctx.defaultHomeOrder(),true);
+  assert.deepEqual(order(),['homeGoal','homeCollection']);
+  assert.equal(settings.homeOverview,true);
+  assert.equal(settings.homeGoals['col:A'].kind,'master');
+  assert.equal(settings.ringPals['col:A'],'Nox');
+});
+
+test('ignore unknown and duplicate Home sections and retain temporarily disabled tools', () => {
+  const {ctx,order} = homeLayout({mode:'collector',homeOrder:['constructor',null,'homeMarket','homeDeck','homeDeck','homeGoal','unknown']});
+  ctx.playerToolsOn=()=>false;
+  assert.deepEqual(order(),['homeMarket','homeDeck','homeGoal']);
+  assert.equal(ctx.homeSections().homeMarket.off,true);
+  assert.equal(ctx.homeSections().homeDeck.off,true);
+  ctx.SETTINGS.homeOrder = ['unknown'];
+  assert.deepEqual(order(),['homeGoal','homeCollection']);
+});
+
+test('the automatic ring prefers owned favourites and handles an empty or completed binder', () => {
+  const ctx = app({
+    activeCol: () => ({id:'A'}),
+    CARDS: ['old','recent','missing'].map(id => ({id,kind:'Pal'})),
+    PAL_ART: {old:'old.webp',recent:'recent.webp',missing:'missing.webp',Chillet:'default.webp'},
+    palKey: c => c.id, ownsForCompletion: c => c.id !== 'missing', isFav: () => false,
+    addedAt: id => ({old:1,recent:5,missing:6})[id], esc: String
+  });
+  vm.runInContext(['savedRingPal','homeBinderPal','homeBinderRing'].map(appFunction).join('\n'), ctx);
+  assert.equal(ctx.homeBinderPal(), 'recent');
+  ctx.isFav = id => id === 'old' || id === 'missing';
+  assert.equal(ctx.homeBinderPal(), 'old');
+  ctx.ownsForCompletion = () => false;
+  assert.equal(ctx.homeBinderPal(), 'Chillet');
+  assert.doesNotMatch(ctx.homeBinderRing(0,'default.webp'), /stroke="var\(--accent\)"/);
+  assert.match(ctx.homeBinderRing(50,'recent.webp'), /stroke="var\(--accent\)"/);
+  assert.match(ctx.homeBinderRing(100,'old.webp'), /stroke="var\(--gold\)"/);
+});
+
+test('a ring Pal can be unowned, stays with its collection and is independent of its goal', () => {
+  let id = 'A';
+  const ctx = app({activeCol: () => ({id}), CARDS: [],
+    PAL_ART: {Chillet:'chillet.webp', Foxparks:'foxparks.webp', Lamball:'lamball.webp'},
+    SETTINGS: {homeGoals: {'col:A':{kind:'pal',target:'Chillet'}},
+      ringPals: {'col:A':'Foxparks','col:B':'Lamball','col:C':'unknown','col:D':'constructor'}}});
+  vm.runInContext(['savedRingPal','homeBinderPal'].map(appFunction).join('\n'), ctx);
+  assert.equal(ctx.homeBinderPal(), 'Foxparks');
+  assert.equal(ctx.savedHomeGoal().target, 'Chillet');
+  ctx.SETTINGS.homeGoals['col:A'] = {kind:'master'};
+  assert.equal(ctx.homeBinderPal(), 'Foxparks');
+  id = 'B';
+  assert.equal(ctx.homeBinderPal(), 'Lamball');
+  delete ctx.SETTINGS.ringPals['col:B'];
+  for (id of ['B','C','D']) {
+    assert.equal(ctx.savedRingPal(), '');
+    assert.equal(ctx.homeBinderPal(), 'Chillet');
+  }
+});

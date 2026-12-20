@@ -78,6 +78,23 @@ function loadApp(opts) {
   return sandbox;
 }
 
+test('the catalogue sorts prices per card separately from owned totals, including promo cards', () => {
+  const g = loadGrid();
+  g.CARDS[3].set = 'PR2026';
+  g.mktOf = id => ({'EBP01-001': 1, 'EBP01-025': 10, 'EBP01-095': 2, 'EBP01-099': 25}[id]);
+  g.cardValueMode = id => ({'EBP01-001': 50, 'EBP01-025': 10, 'EBP01-095': 2, 'EBP01-099': 0}[id]);
+  g.filters.sort = 'value';
+  assert.deepEqual(Array.from(g.ids()), ['EBP01-099', 'EBP01-025', 'EBP01-095', 'EBP01-001']);
+  g.filters.sort = 'total';
+  assert.deepEqual(Array.from(g.ids()), ['EBP01-001', 'EBP01-025', 'EBP01-095', 'EBP01-099']);
+});
+
+test('wishlist counts do not advertise estimates in Collector mode or with missing prices', () => {
+  const g = loadGrid();
+  assert.equal(g.wishCountText(1, 3, '$0.00', true), '1 of 3 on your wishlist');
+  assert.equal(g.wishCountText(3, 3, '$0.00', true), '3 on your wishlist');
+});
+
 function flush() {
   return Promise.resolve().then(function() { return Promise.resolve(); }).then(function() { return Promise.resolve(); });
 }

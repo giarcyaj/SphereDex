@@ -122,7 +122,7 @@ test('every new top level var is a literal declared before STATE', () => {
       ALERTS_MOVED: sb.ALERTS_MOVED, STASH_PRE: sb.STASH_PRE, ACCT_BASE_KEY: sb.ACCT_BASE_KEY },
     { ALERT_AT_MAX: 4102444800000, ALERT_OFF_KEEP: 200, PUSH_GEN: 0, OTHER_TAB: false, SIGNING_OUT: false, ALERTS_MOVED: false,
       STASH_PRE: 'palvault-stash:', ACCT_BASE_KEY: 'palvault-acct-base' });
-  assert.deepEqual(Array.from(sb.PERSON_KEYS), ['displayName', 'defaultAddCol', 'sphere', 'sphereSeen']);
+  assert.deepEqual(Array.from(sb.PERSON_KEYS), ['displayName', 'defaultAddCol', 'sphere', 'sphereSeen', 'homeGoals', 'ringPals']);
   assert.deepEqual(Array.from(sb.PERSON_NOTIF), ['weeklyDigest', 'milestones', 'availability']);
   assert.doesNotMatch(m[1], /\(/, 'no call of any kind in the initialisers');
   ['ALERT_AT_MAX', 'PUSH_GEN', 'OTHER_TAB', 'SIGNING_OUT', 'ALERTS_MOVED', 'STASH_PRE', 'ACCT_BASE_KEY', 'PERSON_KEYS', 'PERSON_NOTIF']
@@ -569,8 +569,8 @@ function device(server, storage, opts) {
       toast: (m) => dev.toasts.push(m), reportError: (e, w) => dev.errors.push(w + ': ' + (e && e.stack || e)),
       acctMsg: (m) => dev.msgs.push(m), netErr: () => 'net error', busyBtn: () => () => {}, setSyncStatus: () => {},
       snapshot: () => {}, askPersist: () => {}, renderAccount: () => {}, paintLogin: () => {}, buildColSel: () => {}, applySettings: () => {},
-      render: () => {}, renderQuick: () => {}, applySphere: () => {}, renderSphereThemes: () => {}, resetScanSession: () => {},
-      refreshScanSessionUI: () => {}, closeScanReview: () => {}, dismissOverlay: () => {}, reconcileEdition: () => {},
+      render: () => {}, renderQuick: () => {}, applySphere: () => {}, renderSphereThemes: () => {}, clearAddDraft: () => {},
+      SCAN_REVIEW: { reset() {}, refresh() {}, close() {} }, dismissOverlay: () => {}, reconcileEdition: () => {},
       fetchServerPrices: () => {}, weeklyCollectionStats: () => ({}), collectionMilestoneCount: () => 0,
       scrim: { classList: { contains: () => false } },
     };
@@ -1157,6 +1157,24 @@ flow("an account's unsynced settings change goes with its set aside copy", async
   assert.equal(p.ctx.SETTINGS.ebayRegion, 'de', 'the phone is back on the market A chose offline');
   assert.equal(server.accounts['a@x.com'].blob._acct.ebayRegion, 'de', 'and it reached the account');
   assert.equal(p.lastPrefs().region, 'de', 'and stock alerts follow it');
+  noErrors(p);
+});
+
+flow('the Home goal and ring Pal stay with the local owner when two accounts share a device', async () => {
+  const server = new FakeServer(); server.account('a@x.com'); server.account('b@x.com');
+  const p = device(server);
+  await p.signIn('a@x.com'); await p.add('EBP01-001');
+  p.ctx.SETTINGS.homeGoals = { 'col:c1': { kind: 'pal', target: 'Chillet' } };
+  p.ctx.SETTINGS.ringPals = { 'col:c1': 'Foxparks' };
+  p.ctx.saveSettings(); await run(3000);
+  assert.equal(server.accounts['a@x.com'].blob._acct.homeGoals, undefined);
+  assert.equal(server.accounts['a@x.com'].blob._acct.ringPals, undefined);
+  await p.signOut(); await p.signIn('b@x.com'); await run(3000);
+  assert.equal(p.ctx.SETTINGS.homeGoals, undefined);
+  assert.equal(p.ctx.SETTINGS.ringPals, undefined);
+  await p.signOut(); await p.signIn('a@x.com'); await run(3000);
+  assert.equal(p.ctx.SETTINGS.homeGoals['col:c1'].target, 'Chillet');
+  assert.equal(p.ctx.SETTINGS.ringPals['col:c1'], 'Foxparks');
   noErrors(p);
 });
 

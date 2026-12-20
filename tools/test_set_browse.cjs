@@ -96,7 +96,7 @@ test('Eternal Ascent opens its trial decks the way Dawn opens its booster and tr
   const calls = { page: '', grid: null, rendered: 0, synced: 0 };
   const ctx = {
     DOP_LOGO: '',
-    filters: {},
+    filters: {q:'old search'},
     CARDS: [{ id: 'ETD03-001', set: 'ETD03' }, { id: 'ETD04-001', set: 'ETD04' }],
     esc: function (s) { return String(s); },
     clearSinceVisit: function () {},
@@ -115,10 +115,12 @@ test('Eternal Ascent opens its trial decks the way Dawn opens its booster and tr
     appFunction('setFilterCodes'),
     appFunction('productHasCards'),
     appFunction('soonMsg'),
+    appFunction('resetCardQuery'),
     appFunction('openSetGroup')
   ].join('\n'), ctx);
 
   ctx.openSetGroup(ctx.BROWSE_EXPANSIONS.filter(function (x) { return x.name === 'Eternal Ascent'; })[0].sets, 'all');
+  assert.equal(ctx.filters.q, '');
   assert.equal(calls.page, 'collection');
   assert.equal(calls.grid, true);
   assert.equal(calls.rendered, 1);

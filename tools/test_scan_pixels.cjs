@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { spawn } = require('node:child_process');
 const vm = require('node:vm');
 const { test } = require('node:test');
@@ -602,7 +603,7 @@ test('browser: file image taints, blob read returns the pixel, CORS failure is n
     + '  } catch(e) { document.getElementById("out").textContent=JSON.stringify({pageError:String(e && e.stack || e)}); }\n'
     + '})();\n</script>';
   fs.writeFileSync(path.join(dir, 'file.html'), fileHtml);
-  const fileReport = await readBrowserReport(chrome, 'file://' + path.join(dir, 'file.html'));
+  const fileReport = await readBrowserReport(chrome, pathToFileURL(path.join(dir, 'file.html')).href);
   assert.equal(fileReport.baseline.loaded, true);
   assert.equal(fileReport.baseline.ok, false);
   assert.equal(fileReport.baseline.name, 'SecurityError');
