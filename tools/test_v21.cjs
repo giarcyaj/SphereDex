@@ -296,7 +296,8 @@ test('deck tools and paid amounts follow Play and Track value unless Settings ov
   box.SETTINGS.onboardIntents = [];
   assert.equal(box.playerToolsOn(), true);
   assert.equal(box.trackPaidOn(), true);
-  const decks = source.indexOf('>Decks</div>');
+  const decks = source.indexOf('id="settingsDecks"');
+  assert.match(source, /id="settingsDecks"><summary[^>]*>Decks &amp; match<\/summary>/);
   const prices = source.indexOf('Prices &amp; markets');
   const display = source.indexOf('Display &amp; theme');
   assert.ok(decks > 0 && decks < prices, 'Deck tools have their own section, above Prices & markets');
@@ -461,22 +462,21 @@ test('home bars only measure a goal that has a total', () => {
   assert.match(box.homeTrack(0, true), /width:0%/);
   assert.match(box.homeTrack(140, true), /width:100%/);
   assert.match(box.homeTrack(-5, true), /width:0%/);
-  // Three tiles traded their bar for the object they are about: the collection weave, the Set Sphere
-  // ring and the holes still to fill. The bar stays where a bar is still the honest shape.
-  assert.match(source, /homeCards\(deck\.items\.length\?deck\.items:deckOwnCards\(deck\.deck\), 3\)/, 'the deck tile draws its deck');
-  assert.match(source, /\+homeWeave\(\)\+/, 'the collection tile draws its catalogue');
+  assert.match(source, /homeCards\(deck\.items\.length\?deck\.items:deckOwnCards\(deck\.deck\)\)/, 'the deck row draws its deck');
+  assert.match(appFunction('renderHomeBinder'), /homeBinderRing\(data\.percent,PAL_ART\[name\]\)/);
+  assert.match(appFunction('homeSetRows'), /homeTrack\(pctOf\(set\.owned,set\.total\),true\)/);
   assert.match(source, /homeSphereOrb\(sphere\.percent, sphere\.track\)/, 'the Sphere tile draws its sphere');
-  assert.match(source, /homeCards\(closest\.items, closest\.remaining\)/, 'the closest set draws the cards it is missing');
+  assert.match(source, /homeCards\(closest\.items\)/, 'the closest set draws the cards it is missing');
   assert.match(source, /\(face\?"":homeValueChart\(\)\)/, 'and the market draws its own line, on the face that owns it');
   assert.doesNotMatch(source, /homeTrack\(pct, total>0\)/);
   assert.doesNotMatch(source, /homeTrack\(sphere\.percent/);
   assert.doesNotMatch(source, /homeTrack\(closest\.percent/);
-  assert.match(source, /homeCards\(\[\], 3\)/, 'a collection with no deck still has something to look at');
+  assert.match(source, /overviewRow\("layers","Build your first deck","",""\)/, 'an empty deck has one action and no placeholder cards');
   assert.match(source, /homeCards\(wish\.items\.length\?wish\.items:/, 'the wishlist draws the cards on it');
-  // homeTrack is not retired, it is just down to the one place a bar is still the honest shape.
-  assert.match(source, /homeTrack\(100, true\)/, 'a finished collection still fills a bar');
+  assert.match(box.homeTrack(100, true), /width:100%/, 'a finished set still fills a bar');
   assert.doesNotMatch(source, /homeSlots/, 'the dashed holes gave way to the cards themselves');
-  const market = source.slice(source.indexOf('$("homeMarket").innerHTML'), source.indexOf('$("homeCollection").onclick'));
+  const market = source.slice(source.indexOf('var marketEnd='), source.indexOf('$("homeSphere").onclick'));
+  assert.match(market, /homeValueChart\(\)/);
   assert.equal(market.includes('hctrack'), false);
   assert.equal(market.includes('pricedPct'), false);
   // The market tile is the only one with more than one button: two face dots, two arrows and the
@@ -740,8 +740,8 @@ function cssBlock(selector) {
   return match[0];
 }
 
-const chromeBin = '/usr/local/bin/google-chrome';
-const puppeteerPkg = '/tmp/pw/package.json';
+const chromeBin = process.env.SPHEREDEX_TEST_CHROME || '/usr/local/bin/google-chrome';
+const puppeteerPkg = process.env.SPHEREDEX_TEST_PUPPETEER_PKG || '/tmp/pw/package.json';
 const canMeasureSignIn = fs.existsSync(chromeBin) && fs.existsSync(puppeteerPkg);
 
 test('sign-in inputs stay a single line at 1280, 390 and 320px', { skip: !canMeasureSignIn }, async () => {
@@ -1365,42 +1365,44 @@ test('the Home tiles draw their own object, and draw nothing when there is nothi
   box.Math = Math;
   box.esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   box.imgSrc = (c) => (c.pic === false ? '' : 'img/' + c.id + '.jpg');
-  vm.runInContext(['homeWeave', 'homeCards', 'homeValueChart'].map(appFunction).join('\n') + '\nvar WEAVE_CLASS={ Red:"r", Blue:"b", Green:"g", Purple:"p", Colorless:"n" };', box);
+  vm.runInContext(['homeWeave', 'homeSetRows', 'homeCards', 'homeValueChart', 'homeTrack', 'pctOf'].map(appFunction).join('\n') + '\nvar WEAVE_CLASS={ Red:"r", Blue:"b", Green:"g", Purple:"p", Colorless:"n" };', box);
+  box.cardsForSetView = id => box.CARDS.filter(c => c.set === id);
+  box.foldedCards = cards => cards;
+  const sets = ['S1','S2'].map(id => ({ id, name:id, total:2, owned:1 }));
+  const plain = box.homeSetRows(sets, false);
+  assert.equal((plain.match(/width:50%/g) || []).length, 2);
+  assert.doesNotMatch(plain, /sdx-weave|<i /, 'the default shows simple progress without any colour grid');
 
   // The weave: one cell per card, one block per set, lit for what is owned, and a colour the app does
   // not know falls back to colourless rather than drawing nothing.
-  const weave = box.homeWeave();
+  const weave = box.homeSetRows(sets, true);
   assert.equal((weave.match(/<i /g) || []).length, 4, 'one cell per card');
   assert.equal((weave.match(/sdx-wset/g) || []).length, 2, 'one block per set');
   assert.equal((weave.match(/ on"/g) || []).length, 2, 'lit for the two owned');
   assert.match(weave, /class="n"/, 'an unknown colour is colourless, not missing');
   box.CARDS = [];
-  assert.equal(box.homeWeave(), '', 'and an empty catalogue draws nothing at all');
+  assert.equal(box.homeWeave([]), '', 'and an empty catalogue draws nothing at all');
 
-  // The cards: the tile shows the ones it is actually about, five at most, because past that they
-  // stop being cards and become a texture.
+  // The compact rows preview three real cards at most.
   const cards = (n) => Array.from({ length: n }, (_, i) => ({ card: { id: 'C' + i } }));
-  const fan = box.homeCards(cards(3), 0);
+  const fan = box.homeCards(cards(3));
   assert.equal((fan.match(/class="sdx-card"/g) || []).length, 3, 'one card each');
   assert.equal((fan.match(/<img /g) || []).length, 3, 'drawn with their own picture');
   assert.match(fan, /src="img\/C0\.jpg"/, 'and it is that card\u2019s picture');
-  assert.equal((box.homeCards(cards(5), 0).match(/class="sdx-card"/g) || []).length, 5);
-  assert.equal((box.homeCards(cards(89), 0).match(/class="sdx-card"/g) || []).length, 5, 'capped, never a wall');
+  assert.equal((box.homeCards(cards(5)).match(/class="sdx-card"/g) || []).length, 3);
+  assert.equal((box.homeCards(cards(89)).match(/class="sdx-card"/g) || []).length, 3, 'capped, never a wall');
 
   // A bare card is the fallback, not the normal case: a card whose picture is missing keeps the shape.
-  const noPic = box.homeCards([{ card: { id: 'X', pic: false } }], 0);
+  const noPic = box.homeCards([{ card: { id: 'X', pic: false } }]);
   assert.match(noPic, /class="sdx-card bare"/, 'a card with no picture still holds its place');
   assert.doesNotMatch(noPic, /<img /);
 
   // Plain cards work as well as {card} rows, because the wishlist passes them straight through.
-  assert.equal((box.homeCards([{ id: 'W1' }, { id: 'W2' }], 0).match(/class="sdx-card"/g) || []).length, 2);
+  assert.equal((box.homeCards([{ id: 'W1' }, { id: 'W2' }]).match(/class="sdx-card"/g) || []).length, 2);
 
-  // Nothing to show: the blank count is what gives the deck tile something before a deck exists.
-  assert.equal(box.homeCards([], 0), '', 'no cards and no blanks asked for draws nothing');
-  assert.equal((box.homeCards([], 3).match(/class="sdx-card bare"/g) || []).length, 3, 'the empty deck tile');
-  assert.equal((box.homeCards([], 89).match(/class="sdx-card bare"/g) || []).length, 5, 'blanks are capped too');
-  assert.equal(box.homeCards(null, 0), '', 'and a tile with no list at all is not an error');
-  assert.equal(box.homeCards([null, undefined], 0), '', 'nor is a list of nothing');
+  assert.equal(box.homeCards([]), '', 'no placeholders on an empty row');
+  assert.equal(box.homeCards(null), '', 'a row with no list is not an error');
+  assert.equal(box.homeCards([null, undefined]), '', 'nor is a list of nothing');
 
   // The value line: one reading is not a line.
   box.activeCol = () => ({ hist: { '2026-10-18': { v: 10, vLive: 10 } } });

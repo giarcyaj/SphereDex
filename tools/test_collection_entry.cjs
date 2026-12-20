@@ -34,6 +34,33 @@ const sb = {
   RARE_NAME: { C: 'Common', U: 'Uncommon', R: 'Rare', SR: 'Super Rare' },
   icon: (n) => '<i data-ic="' + n + '"></i>',
 };
+test('set and goal shortcuts clear unrelated filters without changing the artwork preference', () => {
+  const field = { value: 'previous' }, chips = {querySelector: () => null, querySelectorAll: () => []};
+  const g = {
+    filters: {q:'previous', staples:{active:true}}, SETTINGS:{noFade:true},
+    $: id => id === 'search' ? field : chips, document:{querySelectorAll:() => []},
+    clearSinceVisit(){}, syncSetChips(){}, showPage(){}, showCollGrid(){}, render(){},
+    filterSetOf: () => ({key:'set', products:['EBP01','ETD01']})
+  };
+  vm.createContext(g);
+  vm.runInContext(['resetCardQuery','openSet','openMissingCollection','openAllCards'].map(appFunction).join('\n'),g);
+  g.openSet('EBP01','missing');
+  assert.equal(g.filters.q, '');
+  assert.equal(field.value, '');
+  assert.equal(g.filters.sets.EBP01, true);
+  assert.equal(g.filters.view, 'missing');
+  assert.equal(g.SETTINGS.noFade, true);
+  assert.equal(Object.keys(g.filters.staples).length, 0);
+  g.openMissingCollection('Lyleen');
+  assert.equal(g.filters.q, 'Lyleen');
+  assert.equal(field.value, 'Lyleen');
+  assert.equal(g.SETTINGS.noFade, true);
+  g.openAllCards();
+  assert.equal(g.filters.q, '');
+  assert.equal(field.value, '');
+  assert.equal(g.filters.view, 'all');
+  assert.equal(g.SETTINGS.noFade, true);
+});
 vm.createContext(sb);
 vm.runInContext(names.map(appFunction).join('\n'), sb);
 names.forEach((n) => es5(appFunction(n), n));
