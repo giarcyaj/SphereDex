@@ -1365,7 +1365,9 @@ test('the Home tiles draw their own object, and draw nothing when there is nothi
   box.Math = Math;
   box.esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   box.imgSrc = (c) => (c.pic === false ? '' : 'img/' + c.id + '.jpg');
-  vm.runInContext(['homeWeave', 'homeSetRows', 'homeCards', 'homeValueChart', 'homeTrack', 'pctOf'].map(appFunction).join('\n') + '\nvar WEAVE_CLASS={ Red:"r", Blue:"b", Green:"g", Purple:"p", Colorless:"n" };', box);
+  box.todayKey = () => '2026-10-20';
+  box.priceCoverage = () => ({ priced: 1, total: 1 });
+  vm.runInContext(['comparableReading', 'homeWeave', 'homeSetRows', 'homeCards', 'homeValueChart', 'homeTrack', 'pctOf'].map(appFunction).join('\n') + '\nvar WEAVE_CLASS={ Red:"r", Blue:"b", Green:"g", Purple:"p", Colorless:"n" };', box);
   box.cardsForSetView = id => box.CARDS.filter(c => c.set === id);
   box.foldedCards = cards => cards;
   const sets = ['S1','S2'].map(id => ({ id, name:id, total:2, owned:1 }));

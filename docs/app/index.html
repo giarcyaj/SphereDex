@@ -356,7 +356,7 @@
   .cbody { padding:9px 10px 11px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:5px; flex:1; transition:filter .25s, opacity .25s; }
   .card .datetag { font-size:.68rem; color:var(--ink-soft); font-weight:400; white-space:nowrap; }
   /* One line is always reserved, empty until a card is added, so "added just now" does not push the stepper. */
-  .card .dateline { height:1.05em; line-height:1.05em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.68rem; color:var(--ink-soft); }
+  .card .dateline { height:1.3em; line-height:1.3em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.68rem; color:var(--ink-soft); }
   .kv.dates { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   .kv.dates dt { color:var(--ink-soft); font-size:.72rem; }
   .kv.dates dd { font-size:.8rem; }
@@ -5701,7 +5701,14 @@ label.acctsetrow { align-items:center; }
         vLive=clampMoney(cardsValueMode("live")+sealedValueMode("live")),
         vSold=clampMoney(cardsValueMode("sold")+sealedValueMode("sold")), ct=collCounts();
     var cards=rawCount(ct&&ct.cards), graded=rawCount(ct&&ct.graded), sealed=rawCount(ct&&ct.sealed);
-    if(v>0 || vLive>0 || vSold>0 || cards || graded || sealed){ var pt=c.hist[d]||{}; pt.v=v; pt.vLive=vLive; if(vSold>0) pt.vSold=vSold; pt.cards=cards; pt.graded=graded; pt.sealed=sealed; c.hist[d]=pt; recordDayPrices(); } }
+    if(v>0 || vLive>0 || vSold>0 || cards || graded || sealed){ var pt=c.hist[d]||{}; pt.v=v; pt.vLive=vLive; if(vSold>0) pt.vSold=vSold; pt.cards=cards; pt.graded=graded; pt.sealed=sealed;
+      // Record coverage so a later day does not treat a partial subtotal as a full total.
+      if(typeof priceCoverage==="function"){
+        var liveCov=priceCoverage("live"), soldCov=priceCoverage("sold");
+        pt.pricedLive=liveCov.priced; pt.totalLive=liveCov.total;
+        pt.pricedSold=soldCov.priced; pt.totalSold=soldCov.total;
+      }
+      c.hist[d]=pt; recordDayPrices(); } }
   // Stamp today's (or a given day's) last-sold value as a blue graph mark; called on a last-sold refresh.
   function stampSoldMark(dayKey){ var c=activeCol(); if(!c.hist) c.hist={}; var d=dayKey||todayKey();
     var vSold=Math.round((cardsValueMode("sold")+sealedValueMode("sold"))*100)/100;
@@ -10697,8 +10704,11 @@ label.acctsetrow { align-items:center; }
     }).length;
     return (sold?"Last sold":"Live listings")+(asOf?" · updated "+relTime(asOf):"")+(estimated?" · "+estimated+" estimated":"");
   }
-  function comparableReading(s, today, coverage){
+  function comparableReading(s, today, coverage, mode){
     if(s.d===today) return coverage.priced===coverage.total;
+    var sold=mode==="sold", priced=sold?s.pricedSold:s.pricedLive, total=sold?s.totalSold:s.totalLive;
+    // New snapshots store coverage. Older days have none, so they keep the previous rule.
+    if(priced!=null && total!=null) return !(+total) || +priced===+total;
     return s.v>0 || !(s.cards || s.graded || s.sealed);
   }
   // Cost basis counts only copies, slabs and sealed items with a recorded paid amount. A blank is unset, not zero.
@@ -11498,7 +11508,7 @@ label.acctsetrow { align-items:center; }
 
   // ---- Portfolio value-over-time chart ----
   function portfolioSeries(){ var h=activeCol().hist||{}; return Object.keys(h).sort().map(function(d){ var e=h[d];
-    if(e && typeof e==="object") return {d:d, v:+e.v||0, vLive:(e.vLive!=null?+e.vLive:(+e.v||0)), vSold:(e.vSold!=null?+e.vSold:null), cards:e.cards, graded:e.graded, sealed:e.sealed};
+    if(e && typeof e==="object") return {d:d, v:+e.v||0, vLive:(e.vLive!=null?+e.vLive:(+e.v||0)), vSold:(e.vSold!=null?+e.vSold:null), cards:e.cards, graded:e.graded, sealed:e.sealed, pricedLive:e.pricedLive, totalLive:e.totalLive, pricedSold:e.pricedSold, totalSold:e.totalSold};
     return {d:d, v:+e||0, vLive:+e||0, vSold:null}; }); }
   function fmtDate(iso){ var p=iso.split("-");
     try{ return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(fmtLocale(),{day:"numeric",month:"numeric"}); }
@@ -11688,10 +11698,10 @@ label.acctsetrow { align-items:center; }
     if(mode==="sold"){
       return raw.filter(function(d){ return d.vSold!=null || d.d===today; }).map(function(d){
         var v=(d.d===today)?(d.vSoldCur!=null?+d.vSoldCur:(d.vSold!=null?+d.vSold:0)):(+d.vSold||0);
-        return {d:d.d, v:v, cards:d.cards, graded:d.graded, sealed:d.sealed};
+        return {d:d.d, v:v, cards:d.cards, graded:d.graded, sealed:d.sealed, pricedLive:d.pricedLive, totalLive:d.totalLive, pricedSold:d.pricedSold, totalSold:d.totalSold};
       });
     }
-    return raw.map(function(d){ return {d:d.d, v:(d.vLive!=null?+d.vLive:(+d.v||0)), cards:d.cards, graded:d.graded, sealed:d.sealed}; });
+    return raw.map(function(d){ return {d:d.d, v:(d.vLive!=null?+d.vLive:(+d.v||0)), cards:d.cards, graded:d.graded, sealed:d.sealed, pricedLive:d.pricedLive, totalLive:d.totalLive, pricedSold:d.pricedSold, totalSold:d.totalSold}; });
   }
   function renderPortfolioDetail(){
     var host=$("pdHost"); if(!host) return;
@@ -11700,7 +11710,7 @@ label.acctsetrow { align-items:center; }
     var coverage=priceCoverage(mode), incomplete=coverage.priced<coverage.total, partial=incomplete && coverage.priced>0;
     // Keep every day accessible for inspection and deletion, but don't plot an
     // unpriced day or compare a partial subtotal with a previous full value.
-    function comparable(s){ return comparableReading(s,today,coverage); }
+    function comparable(s){ return comparableReading(s,today,coverage,mode); }
     var pts=days.filter(comparable), cur=days[days.length-1].v;
     var first=pts.length?pts[0].v:0, delta=cur-first, pct=first>0?(delta/first*100):0;
     var dir=delta>0.005?"up":(delta<-0.005?"down":"flat"), sign=delta>0.005?"+":(delta<-0.005?"−":"");
@@ -12109,7 +12119,7 @@ label.acctsetrow { align-items:center; }
     var sel=pts[idx]; _dayD=sel.d;
     var prev=idx>0?pts[idx-1]:null, next=idx<pts.length-1?pts[idx+1]:null;
     var coverage=priceCoverage(mode), partial=sel.d===today && coverage.priced>0 && coverage.priced<coverage.total;
-    function comparable(s){ return comparableReading(s,today,coverage); }
+    function comparable(s){ return comparableReading(s,today,coverage,mode); }
     var compare=prev && comparable(sel) && comparable(prev);
     var delta=prev? sel.v-prev.v : 0, pct=(prev && prev.v>0)? delta/prev.v*100 : 0;
     var dir=delta>0.005?"up":(delta<-0.005?"down":"flat");
@@ -16689,7 +16699,7 @@ label.acctsetrow { align-items:center; }
   }
   // Every data point leads somewhere: a tile opens this Pal's missing cards (the existing Pal goal), and
   // a pip opens that printing's card sheet.
-  function openPalGoal(name){ missingGoal = "pal"; missingChoice.pal = name; showPage("missing"); }
+  function openPalGoal(name){ missingGoal = "pal"; missingChoice.pal = name; missingStaples=false; resetCardQuery(); showPage("missing"); }
   function openUpcomingPal(name, match){
     var sc=$("upScrim");
     if(!sc || !match){ toast(match ? upcomingPhrase(match.set) : (name+" has no cards yet \u00b7 future set")); return; }
@@ -17924,7 +17934,7 @@ label.acctsetrow { align-items:center; }
       list.hidden=!choices.length;
       $("ringPalEmpty").hidden=!!choices.length;
       list.innerHTML=choices.map(function(name){
-        var content=name?'<img alt="" src="img/'+esc(PAL_ART[name])+'" loading="lazy" decoding="async"><span>'+esc(name)+'</span>':
+        var content=name?'<img alt="" src="img/'+esc(PAL_ART[name])+'" decoding="async"><span>'+esc(name)+'</span>':
           icon("refresh")+'<span>Automatic<small>Use a favourite or a recently added Pal.</small></span>';
         return '<button type="button" data-ring-pal="'+esc(name)+'" aria-pressed="'+(current===name)+'"'+(name?'':' class="ring-auto"')+'>'+
           content+(current===name?'<span class="ring-check">'+icon("check")+'</span>':'')+'</button>';
@@ -18011,6 +18021,8 @@ label.acctsetrow { align-items:center; }
       if(v==null && !sold) v=d.v;
       // A missing sold reading or an unpriced holding is not a fall to zero.
       if(v==null || !isFinite(+v) || (!(+v>0) && (d.cards || d.graded || d.sealed))) continue;
+      // A recorded partial day is a subtotal, not a full reading for the line.
+      if(!comparableReading({d:keys[i], v:v, cards:d.cards, graded:d.graded, sealed:d.sealed, pricedLive:d.pricedLive, totalLive:d.totalLive, pricedSold:d.pricedSold, totalSold:d.totalSold}, todayKey(), priceCoverage(sold?"sold":"live"), sold?"sold":"live")) continue;
       v=+v;
       pts.push(v);
     }
@@ -18429,6 +18441,7 @@ label.acctsetrow { align-items:center; }
     if(kind==="pal") missingChoice.pal=goal.name;
     if(kind==="sphere") missingChoice.sphere=goal.set;
     missingStaples=false;
+    resetCardQuery();
     missingGoal=kind; showPage("missing");
   }
   function renderHomeFocus(owned, sphere, closest, deck, wish, order){

@@ -97,3 +97,47 @@ test('an empty binder really is worth zero and a new unpriced binder has no char
   assert.match(html, /\$0\.00/);
   assert.doesNotMatch(html, /Unavailable/);
 });
+
+test('a recorded partial day is not plotted as a full total after the day rolls over', () => {
+  const { ctx, col, render } = fixture();
+  col.hist = {
+    '2026-10-01': { vLive: 25, vSold: 18, cards: 2, pricedLive: 2, totalLive: 2, pricedSold: 2, totalSold: 2 },
+    '2026-10-02': { vLive: 13, vSold: 13, cards: 2, pricedLive: 1, totalLive: 2, pricedSold: 2, totalSold: 2 },
+  };
+  Object.assign(ctx.own.A, { live: 3, sold: 6 });
+  const html = render();
+  assert.deepEqual(ctx.plotted, [25, 6]);
+  assert.equal(ctx.plotted.includes(13), false);
+  assert.match(html, /data-open-day="2026-10-02"/);
+  ctx.pdMode = 'sold';
+  render();
+  assert.deepEqual(ctx.plotted, [18, 13, 12]);
+});
+
+test('legacy snapshots without coverage still plot a positive past total', () => {
+  const { ctx, col, render } = fixture();
+  Object.assign(ctx.own.A, { live: 4 });
+  render();
+  assert.deepEqual(ctx.plotted, [25, 8]);
+  assert.equal(ctx.comparableReading({ d: '2026-10-01', v: 25, cards: 2 }, '2026-10-03', { priced: 2, total: 2 }, 'live'), true);
+  assert.equal(ctx.comparableReading({ d: '2026-10-02', v: 13, cards: 2, pricedLive: 1, totalLive: 2 }, '2026-10-03', { priced: 2, total: 2 }, 'live'), false);
+});
+
+test('snapshot records live and sold coverage for the day', () => {
+  const ctx = vm.createContext({
+    activeCol: () => ctx.col, todayKey: () => '2026-10-04',
+    cardsValue: () => 10, sealedValue: () => 0,
+    cardsValueMode: mode => mode === 'sold' ? 8 : 10,
+    sealedValueMode: () => 0,
+    collCounts: () => ({ cards: 2, graded: 0, sealed: 0 }),
+    priceCoverage: mode => mode === 'sold' ? { priced: 2, total: 2 } : { priced: 1, total: 2 },
+    recordDayPrices() {}, col: { hist: {} },
+  });
+  vm.runInContext(appFunction('rawCount') + '\n' + appFunction('clampMoney') + '\n' + appFunction('snapshot'), ctx);
+  ctx.snapshot();
+  const point = ctx.col.hist['2026-10-04'];
+  assert.equal(point.pricedLive, 1);
+  assert.equal(point.totalLive, 2);
+  assert.equal(point.pricedSold, 2);
+  assert.equal(point.totalSold, 2);
+});

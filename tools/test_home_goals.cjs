@@ -19,7 +19,7 @@ function appFunction(name) {
 function app(mocks = {}) {
   const ctx = vm.createContext({ SETTINGS: {}, priceLeadQuote: () => null, ...mocks });
   const names = ['homeCollectionKey', 'savedHomeGoal', 'homeTarget', 'homePicks', 'goalAmount', 'goalChoices',
-    'chosenSphereGoal', 'recentSetSphere', 'goalCardPrice', 'priceGoalReading', 'openHomeGoal', 'saveMenuOrder', 'clampMoney'];
+    'chosenSphereGoal', 'recentSetSphere', 'goalCardPrice', 'priceGoalReading', 'resetCardQuery', 'openHomeGoal', 'saveMenuOrder', 'clampMoney'];
   vm.runInContext(names.map(appFunction).join('\n'), ctx);
   return ctx;
 }
@@ -56,16 +56,25 @@ test('the goal picker lists real Pals once, filters by printing and excludes fut
 
 test('the Home link opens the chosen checklist even after a staples filter was used', () => {
   let page;
-  const ctx = app({ missingChoice: {}, missingGoal: 'master', missingStaples: true, showPage: k => { page = k; } });
+  const field = { value: 'Suzaku' };
+  const ctx = app({ missingChoice: {}, missingGoal: 'master', missingStaples: true, filters: { q: 'Suzaku' },
+    $: id => id === 'search' ? field : null, showPage: k => { page = k; } });
   ctx.openHomeGoal('pal', {name:'Chillet'});
   assert.equal(ctx.missingStaples, false);
   assert.equal(ctx.missingChoice.pal, 'Chillet');
   assert.equal(ctx.missingGoal, 'pal');
+  assert.equal(ctx.filters.q, '');
+  assert.equal(field.value, '');
   assert.equal(page, 'missing');
+  ctx.filters.q = 'Suzaku'; field.value = 'Suzaku';
   ctx.openHomeGoal('sphere', {set:'A'});
   assert.equal(ctx.missingChoice.sphere, 'A');
+  assert.equal(ctx.filters.q, '');
+  ctx.filters.q = 'Suzaku'; field.value = 'Suzaku';
   ctx.openHomeGoal('set', {set:'B'});
   assert.equal(ctx.missingChoice.set, 'B');
+  assert.equal(ctx.filters.q, '');
+  assert.equal(field.value, '');
 });
 
 test('a completed Sphere is celebrated briefly and a removed printing reopens progress', () => {
@@ -258,6 +267,11 @@ test('the automatic ring prefers owned favourites and handles an empty or comple
   assert.doesNotMatch(ctx.homeBinderRing(0,'default.webp'), /stroke="var\(--accent\)"/);
   assert.match(ctx.homeBinderRing(50,'recent.webp'), /stroke="var\(--accent\)"/);
   assert.match(ctx.homeBinderRing(100,'old.webp'), /stroke="var\(--gold\)"/);
+});
+
+test('the progress ring Pal picker loads bundled thumbs without lazy loading', () => {
+  assert.match(appFunction('openRingPalPicker'), /<img alt="" src="img\/'\+esc\(PAL_ART\[name\]\)\+'" decoding="async">/);
+  assert.doesNotMatch(appFunction('openRingPalPicker'), /loading="lazy"/);
 });
 
 test('a ring Pal can be unowned, stays with its collection and is independent of its goal', () => {

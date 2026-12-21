@@ -105,7 +105,7 @@ test('the count box and the list side slot do not change width with the count', 
   assert.match(source, /\.qty button \{[^}]*flex:1 1 28px;[^}]*min-width:0;/);
   assert.match(source, /\.qty span \{[^}]*width:2ch; min-width:2ch; flex:0 0 2ch;/);
   assert.doesNotMatch(source, /\.qty \.plus::before/);
-  assert.match(source, /\.card \.dateline \{[^}]*height:1\.05em;/);
+  assert.match(source, /\.card \.dateline \{[^}]*height:1\.3em;[^}]*line-height:1\.3em;/);
   assert.match(source, /<div class="dateline">'\+\(dateTag\|\|''\)\+'<\/div>/);
   assert.match(source, /\.card \.datetag \{[^}]*white-space:nowrap;/);
   assert.match(source, /\.grid\.list \.card \.ownbtn, \.grid\.list \.card \.wishbtn \{ flex:none; width:38px;/);
