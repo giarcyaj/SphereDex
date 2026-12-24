@@ -3433,8 +3433,9 @@ label.acctsetrow { align-items:center; }
   .home-template-row[aria-pressed=true],.home-template-row:hover { color:var(--accent-ink); }
   .home-template-row:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px; }
   #homeTemplates .home-template-row:last-child { border-bottom:0; }
-  #homeProfilesCount { color:var(--ink-soft); font-size:.9rem; }
-  #homeProfileActions .ok { justify-self:stretch; }
+  #homeLayout #homeProfileActions { grid-template-columns:1fr 1fr; gap:10px; padding-top:10px; }
+  #homeProfilesCount { grid-column:1/-1; color:var(--ink-soft); font-size:.87rem; text-align:center; }
+  #homeProfileActions button { min-width:0; overflow-wrap:anywhere; }
   .home-profile-art { display:grid; height:48px; }
   .home-profile-art span { display:grid; grid-area:1/1; }
   .home-profile-art span + span { place-self:end; }
@@ -4505,7 +4506,7 @@ label.acctsetrow { align-items:center; }
         <button type="button" id="homeAddChoice" data-icon="plus">Add a section</button>
         <button type="button" id="homeLayoutReset" hidden></button>
       </div>
-      <div id="homeTemplates" hidden></div>
+      <div id="homeTemplates" role="group" aria-label="Home templates" hidden></div>
       <div id="homeAdd" hidden></div>
     </div>
     <div class="askbtns" id="homeLayoutActions">
@@ -4514,7 +4515,8 @@ label.acctsetrow { align-items:center; }
     </div>
     <div class="askbtns" id="homeProfileActions" hidden>
       <span id="homeProfilesCount" role="status"></span>
-      <button type="button" class="ok" id="homeProfilesApply">Use profiles</button>
+      <button type="button" id="homeProfilesApply">Edit layout</button>
+      <button type="button" class="ok" id="homeTemplatesSave">Save selection</button>
     </div>
     <div id="homeLayoutStatus" role="status"></div>
   </div>
@@ -18467,8 +18469,9 @@ label.acctsetrow { align-items:center; }
     if(profiles.length===1) return defaultHomeOrder(profiles);
     // Extend the open layout with new profiles without losing edits to the original group.
     var parts=profiles;
-    if(base && base.length>1 && base.length<profiles.length && base.every(function(k,i){ return profiles[i]===k; })){
-      parts=[base].concat(profiles.slice(base.length));
+    if(base && base.length>1 && base.length<profiles.length && base.every(function(k){ return profiles.indexOf(k)>=0; })){
+      // Toggling a template off and back on changes tap order, not the group's saved layout.
+      parts=[base].concat(profiles.filter(function(k){return base.indexOf(k)<0;}));
     }
     return combineHomeOrders(parts.map(function(part){ return homeSectionOrder(sections,part,drafts); }));
   }
@@ -18529,7 +18532,7 @@ label.acctsetrow { align-items:center; }
     if(!sc.hidden) return;
     var opener=e.currentTarget, sections=homeSections(), templates=homeTemplates(), saved=false;
     var profiles=currentHomeProfiles(), role=homeProfileKey(profiles), pending=[], previewOrder=[];
-    var applyProfiles=$("homeProfilesApply"), count=$("homeProfilesCount");
+    var applyProfiles=$("homeProfilesApply"), saveTemplates=$("homeTemplatesSave"), count=$("homeProfilesCount");
     var drafts={}, picker=$("homeTemplates"), choose=$("homeTemplateChoice"), more=$("homeAddChoice");
     var close=$("homeLayoutClose"), back=$("homeLayoutBack"), save=$("homeLayoutSave"), reset=$("homeLayoutReset"), status=$("homeLayoutStatus");
     drafts[role]=homeSectionOrder(sections,profiles);
@@ -18551,8 +18554,9 @@ label.acctsetrow { align-items:center; }
       var art=multi?'<span class="home-profile-art">'+profiles.slice(0,2).map(function(k){
         return '<span>'+homeTemplateIcon(templates[k])+'</span>';
       }).join("")+'</span>':homeTemplateIcon(templates[profiles[0]]);
-      choose.innerHTML=art+'<span><small>'+(multi?"Profiles":"Profile")+'</small>'+esc(homeProfileName(profiles))+
-        '</span><span class="template-change">Change'+icon("chevd")+'</span>';
+      choose.setAttribute("aria-label","Switch templates, currently "+homeProfileName(profiles));
+      choose.innerHTML=art+'<span><small>Home templates</small>'+esc(homeProfileName(profiles))+
+        '</span><span class="template-change">Switch'+icon("chevd")+'</span>';
       $("homeOrderEmpty").hidden=!!draft.length;
       host.innerHTML=draft.map(function(key,i){
         var label=esc(sections[key].label), hint=offHint(key);
@@ -18589,18 +18593,17 @@ label.acctsetrow { align-items:center; }
     function previewProfiles(){
       previewOrder=pending.length?homeSectionOrder(sections,pending,drafts,profiles):[];
       var n=previewOrder.length;
-      count.textContent=!pending.length?"Pick a profile":!n?"Carousel only":n+(n===1?" section":" sections");
-      applyProfiles.disabled=!pending.length;
-      applyProfiles.textContent=pending.length>1?"Use "+pending.length+" profiles":"Use profile";
+      count.textContent=pending.length?pending.length+" selected · "+(n?n+(n===1?" section":" sections"):"Carousel only"):"Choose at least one template";
+      applyProfiles.disabled=saveTemplates.disabled=!pending.length;
     }
     choose.onclick=function(){
       pending=profiles.slice();
-      picker.innerHTML='<p>Choose one or more profiles. Shared sections appear once. Each combination remembers your layout.</p>'+
+      picker.innerHTML='<p>Choose one or more templates. Shared sections appear once.</p>'+
         Object.keys(templates).map(function(k){
           return '<button type="button" class="home-template-row" data-template="'+k+'" aria-pressed="'+(pending.indexOf(k)>=0)+'">'+
             homeTemplateContent(templates[k],homeSectionOrder(sections,k,drafts),sections)+icon("check")+'</button>';
         }).join("");
-      view("homeTemplates","Choose profiles"); previewProfiles(); back.focus({preventScroll:true});
+      view("homeTemplates","Switch templates"); previewProfiles(); back.focus({preventScroll:true});
     };
     picker.onclick=function(ev){
       var b=ev.target.closest("[data-template]"); if(!b) return;
@@ -18609,13 +18612,16 @@ label.acctsetrow { align-items:center; }
       b.setAttribute("aria-pressed",String(i<0));
       previewProfiles();
     };
-    applyProfiles.onclick=function(){
+    function useTemplates(saveNow){
       if(!pending.length) return;
       profiles=pending.slice(); role=homeProfileKey(profiles);
       drafts[role]=previewOrder.slice();
+      if(saveNow){ saveLayout(); return; }
       editor(); choose.focus({preventScroll:true});
       status.textContent=homeProfileName(profiles)+" selected. Save layout to apply.";
-    };
+    }
+    applyProfiles.onclick=function(){ useTemplates(false); };
+    saveTemplates.onclick=function(){ useTemplates(true); };
     host.onclick=function(ev){
       var b=ev.target.closest("button"); if(!b || b.disabled) return;
       var draft=drafts[role], key=b.closest("[data-key]").getAttribute("data-key"), i=draft.indexOf(key);
@@ -18650,10 +18656,11 @@ label.acctsetrow { align-items:center; }
       drafts[role]=defaultHomeOrder(profiles); editor(); choose.focus({preventScroll:true});
       status.textContent="Default order restored. Save layout to apply.";
     };
-    save.onclick=function(){
+    function saveLayout(){
       saveHomeOrder(drafts[role],false,profiles,drafts); saved=true;
       renderHome(); dismissOverlay(); toast("Home layout saved");
-    };
+    }
+    save.onclick=saveLayout;
     close.onclick=$("homeLayoutCancel").onclick=dismissOverlay;
     sc.onclick=function(ev){ if(ev.target===sc) dismissOverlay(); };
     sc.onkeydown=function(ev){

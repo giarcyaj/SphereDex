@@ -342,6 +342,8 @@ test('combined layouts remember edits separately from solo profiles and keep cus
   assert.deepEqual(order(),draft);
   assert.deepEqual(Array.from(ctx.homeSectionOrder(sections,triple,{},pair)),
     draft.concat('homeInventory','homeMarket'));
+  assert.deepEqual(Array.from(ctx.homeSectionOrder(sections,['trader','seller','collector'],{},pair)),
+    draft.concat('homeInventory','homeMarket'), 'reselecting a template preserves the original combination');
   ctx.saveHomeOrder([],false,triple);
   ctx.saveHomeOrder(['homeDeck'],false,'player');
   const next = homeLayout(JSON.parse(JSON.stringify(prefs)));
@@ -355,6 +357,45 @@ test('combined layouts remember edits separately from solo profiles and keep cus
   assert.equal(prefs.playerTools,false);
   assert.equal(prefs.homeGoals.a.kind,'set');
   assert.equal(prefs.ringPals.a,'Foxparks');
+});
+
+test('Switch templates saves multiple choices directly or lets the user review the draft first', () => {
+  const settings={homeTemplate:'collector'};
+  const {ctx,order}=homeLayout(settings);
+  const nodes={};
+  const $=id=>nodes[id]||=({id, hidden:true, focus(){}, scrollIntoView(){}, setAttribute(){}});
+  let dismiss, saves=0;
+  Object.assign(ctx,{$,esc:String,icon:String,wireMenuDrag(){},renderHome(){},toast(){},saveSettings(){saves++;},
+    openOverlay(fn){dismiss=fn;},dismissOverlay(){dismiss();},requestAnimationFrame(){}});
+  vm.runInContext(['homeTemplateIcon','homeTemplateContent','openHomeLayout'].map(appFunction).join('\n'),ctx);
+  function open(){
+    ctx.openHomeLayout({currentTarget:$('homeEdit')});
+    $('homeTemplateChoice').onclick();
+    assert.equal($('homeLayoutTitle').textContent,'Switch templates');
+  }
+  function toggle(template){
+    const b={getAttribute:()=>template,setAttribute(){}};
+    $('homeTemplates').onclick({target:{closest:()=>b}});
+  }
+  open();
+  toggle('collector');
+  assert.equal($('homeTemplatesSave').disabled,true);
+  assert.equal($('homeProfilesApply').disabled,true);
+  toggle('collector');toggle('trader');toggle('seller');
+  assert.equal($('homeProfilesCount').textContent,'3 selected · 7 sections');
+  assert.equal(saves,0);
+  $('homeTemplatesSave').onclick();
+  assert.equal(saves,1);
+  assert.equal($('homeLayoutScrim').hidden,true);
+  assert.deepEqual(Array.from(settings.homeProfiles),['collector','trader','seller']);
+  assert.deepEqual(order(),['homeGoal','homeCollection','homeTrade','homeSpares','homeWishlist','homeInventory','homeMarket']);
+  open();
+  toggle('seller');
+  $('homeProfilesApply').onclick();
+  assert.equal($('homeEditor').hidden,false);
+  $('homeLayoutCancel').onclick();
+  assert.equal(saves,1);
+  assert.equal(order().length,7);
 });
 
 test('profile changes discard invalid keys and do not mutate saved layouts while previewing', () => {
