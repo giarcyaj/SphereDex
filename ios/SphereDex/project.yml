@@ -26,6 +26,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.spheredex
         PRODUCT_NAME: SphereDex
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "SpherePal SphereMega SphereGiga SphereHyper SphereUltra SphereLegendary SphereAurora SphereSunset SphereTwilight SphereRose"
         INFOPLIST_FILE: SphereDex/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         # APNs entitlement. This MUST be declared HERE, not only in the committed .xcodeproj:
