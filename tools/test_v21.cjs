@@ -463,26 +463,25 @@ test('home bars only measure a goal that has a total', () => {
   assert.match(box.homeTrack(140, true), /width:100%/);
   assert.match(box.homeTrack(-5, true), /width:0%/);
   assert.match(source, /homeCards\(deck\.items\.length\?deck\.items:deckOwnCards\(deck\.deck\)\)/, 'the deck row draws its deck');
-  assert.match(appFunction('renderHomeBinder'), /homeBinderRing\(data\.percent,PAL_ART\[name\]\)/);
+  assert.match(appFunction('renderHomeBinder'), /homeTrack\(data\.percent,data\.total>0\)/);
   assert.match(appFunction('homeSetRows'), /homeTrack\(pctOf\(set\.owned,set\.total\),true\)/);
-  assert.match(source, /homeSphereOrb\(sphere\.percent, sphere\.track\)/, 'the Sphere tile draws its sphere');
+  assert.match(source, /pct:sphere.percent,art:homeSphereArt\(sphere.track\)/, 'the Sphere has a linear progress reading and real artwork');
   assert.match(source, /homeCards\(closest\.items\)/, 'the closest set draws the cards it is missing');
   assert.match(source, /\(face\?"":homeValueChart\(\)\)/, 'and the market draws its own line, on the face that owns it');
   assert.doesNotMatch(source, /homeTrack\(pct, total>0\)/);
-  assert.doesNotMatch(source, /homeTrack\(sphere\.percent/);
-  assert.doesNotMatch(source, /homeTrack\(closest\.percent/);
-  assert.match(source, /overviewRow\("layers","Build your first deck","",""\)/, 'an empty deck has one action and no placeholder cards');
+  assert.match(appFunction('homeFeature'), /homeTrack\(opts.pct,typeof opts.pct==="number"/);
+  assert.match(appFunction('renderHome'), /pct:hasDeck && deck.total\?deck.percent:null,art:hasDeck\?homeCards/, 'an empty deck has no progress or placeholder cards');
   assert.match(source, /homeCards\(wish\.items\.length\?wish\.items:/, 'the wishlist draws the cards on it');
   assert.match(box.homeTrack(100, true), /width:100%/, 'a finished set still fills a bar');
   assert.doesNotMatch(source, /homeSlots/, 'the dashed holes gave way to the cards themselves');
-  const market = source.slice(source.indexOf('var marketEnd='), source.indexOf('$("homeSphere").onclick'));
+  const market = appFunction('renderHomeMarket');
   assert.match(market, /homeValueChart\(\)/);
   assert.equal(market.includes('hctrack'), false);
   assert.equal(market.includes('pricedPct'), false);
   // The market tile is the only one with more than one button: two face dots, two arrows and the
   // action. Picking by tag hands the first DOT the open Market handler, so the dot that should
   // switch the reading navigates away instead. Every other tile may pick by tag; this one may not.
-  const wiring = source.slice(source.indexOf('var el=$("homeMarket")'), source.indexOf('renderFeatured();'));
+  const wiring = market;
   assert.doesNotMatch(wiring, /querySelector\("button"\)/, 'the market tile picks its action by class');
   assert.match(wiring, /querySelector\("\.homeaction"\)/);
   assert.match(wiring, /querySelectorAll\("\.hcface"\)/, 'and the dots keep their own handler');
@@ -1385,22 +1384,23 @@ test('the Home tiles draw their own object, and draw nothing when there is nothi
   box.CARDS = [];
   assert.equal(box.homeWeave([]), '', 'and an empty catalogue draws nothing at all');
 
-  // The compact rows preview three real cards at most.
+  // Preview at most two cards in the compact rows, each with its own artwork.
   const cards = (n) => Array.from({ length: n }, (_, i) => ({ card: { id: 'C' + i } }));
   const fan = box.homeCards(cards(3));
-  assert.equal((fan.match(/class="sdx-card"/g) || []).length, 3, 'one card each');
-  assert.equal((fan.match(/<img /g) || []).length, 3, 'drawn with their own picture');
+  assert.match(fan, /class="home-cards"/);
+  assert.equal((fan.match(/<img /g) || []).length, 2);
+  assert.match(fan, /src="img\/C1\.jpg"/);
   assert.match(fan, /src="img\/C0\.jpg"/, 'and it is that card\u2019s picture');
-  assert.equal((box.homeCards(cards(5)).match(/class="sdx-card"/g) || []).length, 3);
-  assert.equal((box.homeCards(cards(89)).match(/class="sdx-card"/g) || []).length, 3, 'capped, never a wall');
+  assert.equal((box.homeCards(cards(5)).match(/<img /g) || []).length, 2);
+  assert.equal((box.homeCards(cards(89)).match(/<img /g) || []).length, 2, 'capped, never a wall');
 
-  // A bare card is the fallback, not the normal case: a card whose picture is missing keeps the shape.
+  // Skip unavailable art so the row can use its own icon.
   const noPic = box.homeCards([{ card: { id: 'X', pic: false } }]);
-  assert.match(noPic, /class="sdx-card bare"/, 'a card with no picture still holds its place');
+  assert.equal(noPic, '');
   assert.doesNotMatch(noPic, /<img /);
 
   // Plain cards work as well as {card} rows, because the wishlist passes them straight through.
-  assert.equal((box.homeCards([{ id: 'W1' }, { id: 'W2' }]).match(/class="sdx-card"/g) || []).length, 2);
+  assert.equal((box.homeCards([{ id: 'W1' }, { id: 'W2' }]).match(/<img /g) || []).length, 2);
 
   assert.equal(box.homeCards([]), '', 'no placeholders on an empty row');
   assert.equal(box.homeCards(null), '', 'a row with no list is not an error');
