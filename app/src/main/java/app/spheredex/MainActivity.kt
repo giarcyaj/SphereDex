@@ -147,6 +147,29 @@ class MainActivity : ComponentActivity() {
             deliverChosen(if (ok && shot != null) arrayOf(shot) else null)
         }
 
+    // The live scanner declares CAMERA, so Android also requires the grant for TakePicture.
+    // RequestPermission returns an existing grant without prompting again.
+    private val photoPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            // A recreated activity has no file input waiting for the old permission result.
+            if (fileCallback == null) return@registerForActivityResult
+            val shot = if (granted) newCaptureUri() else null
+            if (shot != null) {
+                pendingCapture = shot
+                try {
+                    takePhotoLauncher.launch(shot)
+                    return@registerForActivityResult
+                } catch (_: Exception) { pendingCapture = null }
+            }
+            // Permission denied, no usable camera app or no writable capture target.
+            openPicker(arrayOf("image/*"))
+        }
+
+    private fun openPicker(types: Array<String>) {
+        try { openDocLauncher.launch(types) }
+        catch (_: Exception) { deliverChosen(null) }
+    }
+
     /** A content:// uri the camera app may write to, or null when that is not possible. */
     private fun newCaptureUri(): Uri? = try {
         val dir = java.io.File(cacheDir, "capture").apply { mkdirs() }
@@ -256,23 +279,16 @@ class MainActivity : ComponentActivity() {
                     resultMsg.sendToTarget()
                     return true
                 }
-                // <input type="file"> (collection import): open the system document picker. Accept types are
-                // widened because providers label .json/.csv files inconsistently (text/plain, octet-stream).
                 override fun onShowFileChooser(v: WebView?, callback: ValueCallback<Array<Uri>>?, params: WebChromeClient.FileChooserParams?): Boolean {
-                    deliverChosen(null)   // resolve a stale request before taking the new one
+                    // Keep the active callback paired with its permission, camera or picker result.
+                    if (callback == null || fileCallback != null) return false
                     fileCallback = callback
-                    // An input that asks for the camera gets the camera. If that cannot be set up, or no
-                    // camera app answers, fall through to the picker rather than leaving the button dead.
                     if (params?.isCaptureEnabled == true) {
-                        val shot = newCaptureUri()
-                        if (shot != null) {
-                            pendingCapture = shot
-                            try { takePhotoLauncher.launch(shot); return true }
-                            catch (_: Exception) { pendingCapture = null }
-                        }
+                        try { photoPermissionLauncher.launch(Manifest.permission.CAMERA) }
+                        catch (_: Exception) { openPicker(arrayOf("image/*")) }
+                    } else {
+                        openPicker(chooserMimes(params?.acceptTypes))
                     }
-                    try { openDocLauncher.launch(chooserMimes(params?.acceptTypes)) }
-                    catch (_: Exception) { deliverChosen(null) }
                     return true
                 }
             }
@@ -345,6 +361,11 @@ class MainActivity : ComponentActivity() {
         // every cold start, and with the throttle still at 0 it posted the same registration a second time.
         Push.refreshOnResume(this)
         handleDeepLink(intent)   // launched by tapping a notification (cold start)
+    }
+
+    override fun onDestroy() {
+        deliverChosen(null)
+        super.onDestroy()
     }
 
     override fun onResume() {

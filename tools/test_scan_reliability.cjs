@@ -14,6 +14,7 @@ const catalogue = JSON.parse(read('app', 'src', 'main', 'assets', 'paldeck_cards
 const KT_STORE = read('app', 'src', 'main', 'java', 'app', 'spheredex', 'Store.kt');
 const KT_MATCH = read('app', 'src', 'main', 'java', 'app', 'spheredex', 'CardImageMatcher.kt');
 const KT_SCAN = read('app', 'src', 'main', 'java', 'app', 'spheredex', 'ScannerActivity.kt');
+const KT_MAIN = read('app', 'src', 'main', 'java', 'app', 'spheredex', 'MainActivity.kt');
 const SW_RES = read('ios', 'SphereDex', 'SphereDex', 'CardResolver.swift');
 const SOURCE = read('src', 'paldeck.html');
 
@@ -121,4 +122,14 @@ test('an unsure scan lists every card that shares the printed name', () => {
   assert.match(SOURCE, /function scanVariantIds\(card, lowConf\)/);
   assert.match(SOURCE, /if\(lowConf\)/);
   assert.match(SOURCE, /scanBuildVariants\(card, !!lowConf\)/);
+});
+
+test('Android asks for camera access only on capture and falls back to photos on denial', () => {
+  const chooser = KT_MAIN.slice(KT_MAIN.indexOf('override fun onShowFileChooser'), KT_MAIN.indexOf('addJavascriptInterface('));
+  assert.match(chooser, /isCaptureEnabled == true[\s\S]*photoPermissionLauncher\.launch\(Manifest\.permission\.CAMERA\)/);
+  assert.match(chooser, /else \{\s*openPicker\(chooserMimes\(params\?\.acceptTypes\)\)/);
+  assert.doesNotMatch(chooser, /takePhotoLauncher\.launch/);
+  const permission = KT_MAIN.slice(KT_MAIN.indexOf('private val photoPermissionLauncher'), KT_MAIN.indexOf('private fun openPicker'));
+  assert.match(permission, /RequestPermission\(\)[\s\S]*if \(fileCallback == null\) return/);
+  assert.match(permission, /if \(granted\) newCaptureUri\(\) else null[\s\S]*takePhotoLauncher\.launch\(shot\)[\s\S]*openPicker\(arrayOf\("image\/\*"\)\)/);
 });

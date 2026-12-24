@@ -135,6 +135,7 @@ function app(opts) {
     scanReviewScrim: Object.assign(el('scanReviewScrim'), {}),
     scanSess: el('scanSess'),
     scanReviewBtn: el('scanReviewBtn'),
+    qMultiReview: el('qMultiReview'),
   };
   ids.scanReviewList = list;
   const document_ = { getElementById: (id) => ids[id] || null, createElement: (t) => makeNode(t) };
@@ -353,9 +354,15 @@ test('refresh hides the session pill and review button when the session is empty
   a.api.refresh();
   assert.equal(a.ids.scanSess.hidden, true);
   assert.equal(a.ids.scanReviewBtn.hidden, true);
+  assert.equal(a.ids.qMultiReview.hidden, true);
   a.api.record({ id: 'EBP01-001', colId: 'test', dest: 'collection', type: 'raw', qty: 1, edition: '1', value: 2.5 });
   a.api.refresh();
   assert.equal(a.ids.scanSess.hidden, false);
   assert.match(a.ids.scanSess.textContent, /1 added this session/);
   assert.equal(a.ids.scanReviewBtn.hidden, false);
+  assert.equal(a.ids.qMultiReview.hidden, false);
+  assert.match(a.ids.qMultiReview.textContent, /Review scanned cards \(1\)/);
+  a.api.stage([{ id: 'EBP01-007' }]);
+  assert.match(a.ids.qMultiReview.textContent, /Review cards from the photo/);
+  assert.equal(a.api.session.count, 1, 'a pending photo does not replace confirmed scans');
 });

@@ -57,6 +57,59 @@ function engine() {
   return sandbox.window.MULTI_SCAN;
 }
 
+function photoPicker(bridge) {
+  const src = fs.readFileSync(FILES.src, 'utf8');
+  const start = src.indexOf('  var resumePhotoScan=');
+  const end = src.indexOf('  function paintSeg(', start);
+  assert.ok(start > 0 && end > start);
+  assert.doesNotMatch(src.match(/<button[^>]*id="qScanBtn"[^>]*>/)[0], /\bhidden\b/);
+  const nodes = {};
+  function $(id) {
+    return nodes[id] ||= {
+      hidden:id === 'multiScanScrim', value:'auto', classList:{ remove() {} },
+      addEventListener() {}, focus() {}, setAttribute(key, value) { this[key] = value; },
+      removeAttribute(key) { delete this[key]; }
+    };
+  }
+  let close;
+  const sandbox = {
+    $, window:{AndroidScan:bridge},
+    openOverlay(fn) { close = fn; },
+    dismissOverlay() { close(); }
+  };
+  vm.runInNewContext(src.slice(start, end), sandbox);
+  return $;
+}
+
+test('One card is available on web, with binder options confined to Several cards', () => {
+  const $ = photoPicker();
+  $('qScanBtn').onclick();
+  assert.equal($('multiScanScrim').hidden, false);
+  assert.equal($('photoSingle')['aria-pressed'], 'true');
+  assert.equal($('photoLayoutField').hidden, true);
+  $('photoSeveral').onclick();
+  assert.equal($('photoLayoutField').hidden, false);
+  $('photoSingle').onclick();
+  $('multiScanClose').onclick();
+  assert.equal($('multiScanScrim').hidden, true);
+  $('qMultiBtn').onclick();
+  assert.equal($('photoSeveral')['aria-pressed'], 'true');
+  assert.equal($('photoLayoutField').hidden, false);
+});
+
+test('the app keeps direct live scanning and falls back to a single photo on bridge failure', () => {
+  let calls = 0;
+  const $ = photoPicker({scan() {
+    if (++calls > 1) throw new Error('No camera');
+  }});
+  $('qScanBtn').onclick();
+  assert.equal(calls, 1);
+  assert.equal($('multiScanScrim').hidden, true);
+  $('qScanBtn').onclick();
+  assert.equal($('multiScanScrim').hidden, false);
+  assert.equal($('photoSingle')['aria-pressed'], 'true');
+});
+
 function fill(rgba, w, h, r, g, b) {
   for (let i = 0; i < w * h; i++) {
     rgba[i * 4] = r; rgba[i * 4 + 1] = g; rgba[i * 4 + 2] = b; rgba[i * 4 + 3] = 255;
@@ -175,6 +228,53 @@ test('a crop matches its own art, and a different pattern stays unmatched', () =
   const miss = MS.matchDescriptor(blank, 80, 112, matrix, ['EBP01-001', 'EBP01-006'], ['EBP01-001', 'EBP01-006']);
   assert.equal(miss.matched, false);
   assert.equal(miss.id, '');
+});
+
+test('one card accepts a tight crop in all four orientations and rejects ambiguous photos', () => {
+  const MS = engine();
+  const w = 140, h = 196;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  const rival = new Uint8ClampedArray(rgba.length);
+  paintCard(rgba, w, 0, 0, w, h, 3);
+  paintCard(rival, w, 0, 0, w, h, 8);
+  const ids = ['EBP01-006', 'EBP01-007'];
+  const matrix = new Float32Array(2 * MS.DESC);
+  matrix.set(MS.describe(rgba, w, h, false));
+  matrix.set(MS.describe(rival, w, h, false), MS.DESC);
+  const index = { ids, bases:ids, matrix };
+  function clockwise(image) {
+    const out = new Uint8ClampedArray(image.rgba.length);
+    for (let y = 0; y < image.h; y++) {
+      for (let x = 0; x < image.w; x++) {
+        const i = (y * image.w + x) * 4;
+        out.set(image.rgba.subarray(i, i + 4), (x * image.h + image.h - y - 1) * 4);
+      }
+    }
+    return {rgba:out, w:image.h, h:image.w};
+  }
+  let image = {rgba, w, h};
+  for (let turn = 0; turn < 4; turn++) {
+    const result = MS.matchSingle(image, [], index);
+    assert.equal(result?.id, ids[0], 'rotation ' + turn * 90);
+    image = clockwise(image);
+  }
+  assert.equal(MS.matchSingle(image, [{}, {}], index), null, 'never pick one of multiple cards');
+  const blank = {rgba:new Uint8ClampedArray(rgba.length), w, h};
+  assert.equal(MS.matchSingle(blank, [], index), null);
+  matrix.set(matrix.subarray(0, MS.DESC), MS.DESC);
+  assert.equal(MS.matchSingle(image, [], index), null, 'two different numbers with equally good scores');
+});
+
+test('one card uses the detected outline in a larger photo', () => {
+  const MS = engine();
+  const w = 640, h = 480, rgba = new Uint8ClampedArray(w * h * 4);
+  fill(rgba, w, h, 96, 72, 48);
+  paintCard(rgba, w, 60, 80, 200, 280, 4);
+  const quads = MS.detect(rgba, w, h);
+  assert.equal(quads.length, 1);
+  const art = MS.warp(rgba, w, h, quads[0].pts, 140, 196);
+  const index = {ids:['a'], bases:['a'], matrix:MS.describe(art, 140, 196, false)};
+  assert.equal(MS.matchSingle({rgba, w, h}, quads, index)?.id, 'a');
 });
 
 test('warp of an upright quad reproduces the source card', () => {

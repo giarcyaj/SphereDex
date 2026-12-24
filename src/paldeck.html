@@ -1335,13 +1335,23 @@
   }
   .adddest select, .detcode select { background:var(--add-arrow); padding-right:22px; }
   #panelColl select { background:var(--add-arrow), var(--surface-2); padding-right:22px; }
-  .qmethods { display:grid; gap:12px; margin:14px 0 0; }
-  .qoptbtn { display:flex; align-items:center; justify-content:center; padding:10px; min-height:46px; border-radius:12px; border:1px solid var(--line-strong); font:700 .94rem var(--font-display); background:var(--surface); color:var(--ink); }
-  .qoptbtn:hover { border-color:var(--accent); }
-  .qoptbtn .ic { width:20px; height:20px; margin:0 9px 0 0; }
-  .qoptbtn.qprimary { color:var(--on-accent); background:var(--accent); border-color:transparent; }
-  [data-theme="light"] .qoptbtn.qprimary { color:#fff; background:var(--accent-ink); }
-  .qfind { display:block; margin:26px 0 12px; color:var(--accent-ink); font:700 .79rem/1.25 var(--font-display); text-transform:uppercase; letter-spacing:.11em; }
+  .qmethods { display:grid; margin:16px 0 0; background:var(--surface); border:1px solid var(--line-strong); border-radius:16px; }
+  .qoptbtn, #qTextBtn, #multiScanClose, .photomodes button { border:0; background:transparent; }
+  .qoptbtn { display:grid; grid-template-columns:42px minmax(0,1fr) 12px; align-items:center; gap:12px; text-align:left; padding:15px 16px; color:var(--ink); font:700 1rem/1.25 var(--font-display); transition:background .16s; }
+  .qoptbtn:first-child { border-radius:15px 15px 0 0; }
+  .qoptbtn:last-child { border-radius:0 0 15px 15px; border-top:1px solid var(--line); }
+  .qoptbtn:hover, .qoptbtn:focus-visible { background:var(--surface-2); }
+  .qoptbtn::after { content:""; width:8px; height:8px; transform:rotate(-45deg); border:solid var(--ink-faint); border-width:0 2px 2px 0; }
+  .qoptbtn .ic { width:42px; height:42px; padding:10px; border-radius:12px; background:color-mix(in srgb,var(--accent) 12%,var(--surface)); color:var(--accent-ink); }
+  .qoptbtn small { display:block; margin-top:4px; font:400 .82rem/1.35 var(--font-body); color:var(--ink-soft); }
+  @media(max-width:359px){
+    .qoptbtn { padding:13px 10px; gap:9px; grid-template-columns:36px minmax(0,1fr) 10px; font-size:.94rem; }
+    .qoptbtn .ic { width:36px; height:36px; padding:8px; }
+  }
+  .qfindrow { display:flex; align-items:center; justify-content:space-between; margin:12px 0 4px; }
+  .qfind { color:var(--ink); font:700 1rem/1.25 var(--font-display); }
+  #qTextBtn { display:inline-flex; align-items:center; padding:0 2px; min-height:44px; color:var(--accent-ink); font:700 .87rem var(--font-display); }
+  #qTextBtn .ic { width:17px; height:17px; margin-right:6px; }
   .qsearch { display:grid; align-items:center; grid-template-columns:auto minmax(0,1fr); padding:0 12px; background:var(--surface-2); border:1px solid var(--line-strong); color:var(--ink-soft); border-radius:12px; }
   .qsearch:focus-within { border-color:var(--accent); }
   .qsearch .ic { width:20px; height:20px; margin:0 10px 0 0; }
@@ -2687,7 +2697,7 @@ label.acctsetrow { align-items:center; }
   #priceAlertList .parow{ background:var(--surface); }
   .paempty{ font-size:.85rem; color:var(--ink-faint); padding:2px 4px; }
 
-  /* Rich scan confirmation (native camera → choose destination) */
+  /* Single card confirmation for live scans and photos */
   .scanscrim{ position:fixed; inset:0; z-index:215; display:flex; align-items:center; justify-content:center; padding:20px;
     background:color-mix(in srgb,#0a0f14 60%,transparent); backdrop-filter:blur(4px); }
   .scanscrim[hidden]{ display:none; }
@@ -2704,9 +2714,9 @@ label.acctsetrow { align-items:center; }
   .scanprice .sealprices{ justify-content:center; font-size:1.1rem; gap:8px 28px; color:var(--ink); font-weight:600; }
   .scanprice .sealprices .spdot{ width:11px; height:11px; }
   /* ==== SCAN REVIEW BEGIN (styles; guarded by tools/test_scan_review.cjs) ==== */
-  .scansess{ text-align:center; font-size:.8rem; font-weight:700; color:var(--accent-ink); background:color-mix(in srgb,var(--accent) 12%,var(--surface-2)); border:1px solid var(--line-strong); border-radius:999px; padding:5px 14px; margin:0 auto 12px; width:fit-content; }
-  .scanreviewtop{ display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; margin-bottom:10px; }
-  .scanreviewtop h3{ margin:0; font-family:var(--font-display); font-size:1.15rem; }
+  #qMultiReview { width:100%; margin:10px 0 0; color:var(--accent-ink); }
+  #scanReviewBtn { display:flex; align-items:center; justify-content:space-between; min-height:44px; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); color:var(--accent-ink); padding:0 0 8px; margin:0 0 12px; background:none; font:700 .86rem/1.4 var(--font-display); }
+  #scanSess { color:var(--ink-soft); margin-right:8px; font:500 .82rem/1.4 var(--font-body); }
   #scanReviewScrim { padding:calc(12px + var(--sat,0px)) 12px calc(12px + var(--sab,0px)); }
   #scanReviewScrim .scanbox { background:var(--bg); max-width:510px; max-height:100%; padding:10px 16px 16px; }
   #scanReviewTitle { font:700 1.5rem var(--font-display); margin:0 0 12px; }
@@ -2733,8 +2743,41 @@ label.acctsetrow { align-items:center; }
   .scanreviewrow.unmatched b { color:var(--gold); }
   .scanreviewrow .qact span { position:absolute; height:2px; width:15px; margin:0; background:var(--accent-ink); }
   [data-theme="light"] #scanReviewDone { background:var(--accent-ink); color:white; }
-  .closex{ border:0; background:transparent; color:var(--ink-faint); font-size:1.35rem; line-height:1; cursor:pointer; padding:0 2px; }
   /* ==== SCAN REVIEW END (styles) ==== */
+  #multiScanScrim { padding:14px; }
+  #multiScanScrim .scanbox { padding:0 20px 18px; max-height:100%; }
+  .photohead { display:flex; align-items:center; justify-content:space-between; padding:10px 0 8px; }
+  .photohead h3 { margin:0; font:700 1.25rem/1.25 var(--font-display); letter-spacing:-.02em; }
+  #multiScanClose { width:44px; height:44px; margin-right:-10px; border-radius:50%; font:400 1.65rem/1 var(--font-body); color:var(--ink-soft); }
+  #multiScanClose:hover { background:var(--surface-2); color:var(--ink); }
+  .photomodes { display:grid; grid-template-columns:1fr 1fr; background:var(--surface-2); border-radius:14px; padding:4px; }
+  .photomodes button { display:flex; align-items:center; justify-content:center; min-height:44px; padding:5px; border-radius:11px; color:var(--ink-soft); font:700 .89rem/1.2 var(--font-display); transition:background .18s,color .18s; }
+  .photomodes .ic { margin-right:7px; width:18px; height:18px; }
+  .photomodes [aria-pressed="true"] { color:var(--accent-ink); background:var(--surface); box-shadow:0 1px 4px #061c191a,inset 0 0 0 1px var(--line-strong); }
+  .photolayout { display:grid; align-items:center; grid-template-columns:auto minmax(0,1fr); gap:16px; margin-top:16px; font:600 .9rem var(--font-display); }
+  #multiScanLayout { min-height:44px; cursor:pointer; font:600 .9rem var(--font-body); background-color:var(--surface); }
+  #multiScanLayout option { background:var(--surface); color:var(--ink); }
+  #multiScanIntro, #multiScanStatus { margin:14px 0 18px; color:var(--ink-soft); font-size:.9rem; line-height:1.45; }
+  .photoactions { display:grid; gap:10px; }
+  #multiScanScrim .btn { width:100%; min-height:46px; font:700 .94rem/1.25 var(--font-display); }
+  #multiScanScrim .btn .ic { width:20px; height:20px; }
+  [data-theme="light"] #multiScanScrim .btn.primary { background:var(--accent-ink); color:#fff; }
+  #multiScanScrim :disabled { opacity:.6; cursor:wait; }
+  #multiScanStatus { margin-bottom:0; text-align:center; color:var(--ink); }
+  #multiScanStatus:empty { display:none; }
+  #multiScanStatus.added { color:var(--accent-ink); font-weight:600; overflow-wrap:anywhere; }
+  #photoFind { margin-top:10px; }
+  #photoProgress { display:block; width:100%; height:6px; border:0; margin-top:8px; border-radius:6px; overflow:hidden; accent-color:var(--accent); background:var(--surface-2); }
+  #photoProgress::-webkit-progress-bar { background:var(--surface-2); }
+  #photoProgress::-webkit-progress-value { background:var(--accent); }
+  .photoprivacy { display:flex; align-items:center; justify-content:center; margin:16px 0 0; color:var(--ink-soft); font-size:.8rem; }
+  .photoprivacy .ic { width:15px; height:15px; margin-right:6px; }
+  @media(max-width:380px){
+    #multiScanScrim .scanbox { padding:0 14px 16px; }
+    .photomodes { grid-template-columns: .9fr 1.1fr; }
+    .photomodes button { font-size:.82rem; }
+    .photomodes .ic { margin-right:4px; width:16px; height:16px; }
+  }
   .scanhint{ text-align:center; font-size:.8rem; font-weight:600; color:var(--gold-deep); background:color-mix(in srgb,var(--gold) 13%,var(--surface-2)); border:1px solid color-mix(in srgb,var(--gold) 38%,var(--line-strong)); border-radius:12px; padding:8px 12px; margin:0 0 12px; }
   /* Scan popup duplicate check: gold when the target collection already holds this printing, accent when it is new. Plain token colours here; the color-mix tints live in the @supports block below
      (a var() inside color-mix is accepted at parse time, so a same-rule plain fallback would be discarded, not used, on WebViews without color-mix). */
@@ -2777,8 +2820,15 @@ label.acctsetrow { align-items:center; }
   .pweye{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--ink-soft); cursor:pointer; padding:6px; display:flex; align-items:center; }
   .pweye:hover{ color:var(--ink); }
   /* scan: "not correct?" variant picker */
-  .scanwrong{ display:block; width:100%; margin:4px 0 12px; background:none; border:1.5px solid var(--el-Fire); color:var(--el-Fire); border-radius:12px; padding:9px; font-family:inherit; font-weight:650; font-size:.85rem; cursor:pointer; }
-  .scanwrong:hover{ background:color-mix(in srgb, var(--el-Fire) 12%, transparent); }
+  #scanWrong { display:flex; width:100%; align-items:center; justify-content:space-between; min-height:44px; margin:-6px 0 6px; padding:0 4px 0 0; border:0; border-top:1px solid var(--line); background:none; color:var(--accent-ink); font:700 .91rem var(--font-display); }
+  #scanWrong::after { content:""; width:8px; height:8px; transform:rotate(45deg); border:solid currentColor; border-width:0 2px 2px 0; }
+  #scanWrong[aria-expanded="true"]::after { transform:rotate(225deg); }
+  #scanScrim .askbtns { display:grid; grid-template-columns:1fr 1.5fr; padding-top:4px; }
+  #scanScrim .askbtns button { min-height:44px; }
+  @media(min-height:400px){
+    #scanScrim .scanbox { scroll-padding-bottom:80px; }
+    #scanScrim .askbtns { position:sticky; bottom:-18px; background:var(--surface); padding:12px 0 16px; margin-bottom:-18px; border-top:1px solid var(--line); }
+  }
   .scanvariants{ display:flex; flex-direction:column; gap:7px; margin:0 0 12px; max-height:230px; overflow:auto; }
   .scanvar{ display:flex; align-items:center; gap:10px; padding:7px 9px; border:1.5px solid var(--line-strong); border-radius:12px; background:var(--surface-2); color:var(--ink); cursor:pointer; text-align:left; font-family:inherit; }
   .scanvar img{ width:34px; height:auto; border-radius:4px; }
@@ -4084,13 +4134,19 @@ label.acctsetrow { align-items:center; }
       <div id="qMain">
         <h2>Add cards</h2>
         <label class="adddest">Adding to<select id="qAddCol" aria-label="Adding to"></select></label>
-        <div class="qmethods">
-          <button class="qoptbtn qprimary" type="button" id="qScanBtn" data-icon="camera" hidden>Scan card with camera</button>
-          <button class="qoptbtn qprimary" type="button" id="qMultiBtn" data-icon="camera">Scan several cards</button>
-          <button class="qoptbtn" type="button" id="qTextBtn" data-icon="copy">Paste a list</button>
-          <button type="button" class="scanwrong" id="qMultiReview" hidden>Review cards from the photo</button>
+        <div class="qmethods" role="group" aria-label="Scan cards">
+          <button class="qoptbtn" type="button" id="qScanBtn" data-icon="camera">
+            <span>Scan one card at a time<small id="qSingleHint">Check each card before adding it.</small></span>
+          </button>
+          <button class="qoptbtn" type="button" id="qMultiBtn" data-icon="grid" aria-haspopup="dialog">
+            <span>Scan several cards<small>Loose cards or a binder page.</small></span>
+          </button>
         </div>
-        <label class="qfind" for="qInput">Find a card</label>
+        <button type="button" class="btn sec" id="qMultiReview" hidden>Review cards from the photo</button>
+        <div class="qfindrow">
+          <label class="qfind" for="qInput">Find a card</label>
+          <button type="button" id="qTextBtn" data-icon="copy">Paste a list</button>
+        </div>
         <div class="qbox" id="qBox">
           <label class="qsearch" data-icon="search"><input type="search" id="qInput" class="qinput" placeholder="Name or number" autocomplete="off" spellcheck="false" aria-label="Find a card or sealed product" aria-controls="qSug"></label>
           <div class="qsug" id="qSug" role="group" aria-label="Cards and sealed products"></div>
@@ -4677,9 +4733,8 @@ label.acctsetrow { align-items:center; }
 </div>
 
 <div class="scanscrim" id="scanScrim" hidden>
-  <div class="scanbox" role="dialog" aria-modal="true" aria-labelledby="scanName">
-    <div class="scansess" id="scanSess" hidden></div>
-    <button type="button" class="scanwrong" id="scanReviewBtn" hidden>Review this scan session</button>
+  <div class="scanbox" role="dialog" aria-modal="true" aria-labelledby="scanName" tabindex="-1">
+    <button type="button" id="scanReviewBtn" hidden><span id="scanSess" hidden></span>Review scans</button>
     <div class="scanhead">
       <img id="scanImg" alt="" role="button" tabindex="0" title="Tap to enlarge" aria-label="Enlarge scanned card image" />
       <div class="scanmeta">
@@ -4691,7 +4746,7 @@ label.acctsetrow { align-items:center; }
     </div>
     <div class="scanprice" id="scanPrice" hidden></div>
     <div class="scanhint" id="scanHint" hidden>Not sure this is the exact card. Check it below.</div>
-    <button type="button" class="scanwrong" id="scanWrong" hidden>Not the right card? Pick the variant</button>
+    <button type="button" id="scanWrong" aria-expanded="false" aria-controls="scanVariants" hidden>Choose printing</button>
     <div class="scanvariants" id="scanVariants" hidden></div>
     <div class="scanfield">
       <div class="scanlab">Add to</div>
@@ -4760,20 +4815,34 @@ label.acctsetrow { align-items:center; }
 
 <div class="scanscrim" id="multiScanScrim" hidden>
   <div class="scanbox" role="dialog" aria-modal="true" aria-labelledby="multiScanTitle">
-    <div class="scanreviewtop"><div><div class="scaneyebrow">Photo scan</div><h3 id="multiScanTitle">Scan several cards</h3></div><button type="button" class="closex" id="multiScanClose" aria-label="Close">×</button></div>
-    <p class="scanreviewintro" id="multiScanIntro">Take or choose one photo of a spread of pulls, or a binder page. SphereDex finds each card on this device. Nothing is added until you review the list.</p>
-    <div class="segrow" id="multiScanLayout" role="group" aria-label="Photo layout">
-      <button type="button" class="seg" data-layout="auto" aria-pressed="true">Auto</button>
-      <button type="button" class="seg" data-layout="b4" aria-pressed="false">4 pocket</button>
-      <button type="button" class="seg" data-layout="b9" aria-pressed="false">9 pocket</button>
-      <button type="button" class="seg" data-layout="b12" aria-pressed="false">12 pocket</button>
-      <button type="button" class="seg" data-layout="b16" aria-pressed="false">16 pocket</button>
+    <div class="photohead">
+      <h3 id="multiScanTitle" tabindex="-1">Photo scan</h3>
+      <button type="button" id="multiScanClose" aria-label="Close photo scan">×</button>
     </div>
-    <p class="qhint" id="multiScanStatus"></p>
-    <div class="askbtns">
-      <button type="button" id="multiScanFileBtn">Choose photo</button>
-      <button type="button" class="ok" id="multiScanCamBtn">Take photo</button>
+    <div class="photomodes" role="group" aria-label="Cards in the photo">
+      <button type="button" id="photoSingle" data-icon="singleCard" aria-pressed="false">One card</button>
+      <button type="button" id="photoSeveral" data-icon="grid" aria-pressed="true">Several cards</button>
     </div>
+    <label class="photolayout" id="photoLayoutField">Layout
+      <select id="multiScanLayout">
+        <option value="auto" data-layout="auto">Auto detect</option>
+        <option value="b4" data-layout="b4">Binder · 4 pockets</option>
+        <option value="b9" data-layout="b9">Binder · 9 pockets</option>
+        <option value="b12" data-layout="b12">Binder · 12 pockets</option>
+        <option value="b16" data-layout="b16">Binder · 16 pockets</option>
+      </select>
+    </label>
+    <p id="multiScanIntro"></p>
+    <div class="photoactions">
+      <button type="button" class="btn primary" id="multiScanCamBtn" data-icon="camera"><span>Take photo</span></button>
+      <button type="button" class="btn sec" id="multiScanFileBtn" data-icon="photo"><span>Choose photo</span></button>
+    </div>
+    <div>
+      <p id="multiScanStatus" role="status"></p>
+      <progress id="photoProgress" aria-label="Photo scan progress" hidden></progress>
+      <button type="button" class="btn sec" id="photoFind" hidden>Find by name or number</button>
+    </div>
+    <p class="photoprivacy" data-icon="lock">Photos stay on this device</p>
     <input type="file" id="multiScanFile" accept="image/*" hidden>
     <input type="file" id="multiScanCam" accept="image/*" capture="environment" hidden>
   </div>
@@ -9667,6 +9736,8 @@ label.acctsetrow { align-items:center; }
     trash:'<path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/>',
     book:'<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 4v16M12 8.5h4M12 12h4"/>',
     chart:'<path d="M4 4v16h16"/><path d="M7 15l4-4 3 3 5-6"/>',
+    singleCard:'<rect x="5" y="2.5" width="14" height="19" rx="2.4"/><path d="M9 17.5h6"/>',
+    photo:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4 18l5-5 3 3 4-5 5 5"/>',
     camera:'<rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.3"/><path d="M8.5 7l1.3-2.3h4.4L15.5 7"/>',
     search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
     forward:'<path d="M3 12h17m-7-7 7 7-7 7"/>',
@@ -20401,7 +20472,10 @@ label.acctsetrow { align-items:center; }
     if(ssEl){ if(scanSession.count>0){ ssEl.hidden=false; ssEl.textContent=scanSession.count+" added this session"+((SETTINGS.mode!=="collector"&&scanSession.value>0)?" · "+money(scanSession.value):""); } else ssEl.hidden=true; }
     var waiting=!!(scanSession.items.length || (scanSession.pending && scanSession.pending.length));
     if(review) review.hidden=!waiting;
-    if(photo) photo.hidden=!(scanSession.pending && scanSession.pending.length);
+    if(photo){
+      photo.hidden=!waiting;
+      photo.textContent=scanSession.pending.length ? "Review cards from the photo" : "Review scanned cards ("+scanSession.count+")";
+    }
   }
 
   // Stable seam for the guard suite and outside callers (the capture flow records scans; the modal
@@ -20989,11 +21063,38 @@ label.acctsetrow { align-items:center; }
       };
     }
 
+    // The detector deliberately ignores regions covering most of the frame. In
+    // one card mode a tight crop is common, including sideways camera photos.
+    function matchSingle(image, quads, index){
+      var rgba=image.rgba, w=image.w, h=image.h;
+      if(w<32 || h<32 || quads.length>1 || !index.ids.length) return null;
+      var best=null;
+      function tryQuad(pts){
+        var crop=warp(rgba,w,h,pts,140,196);
+        var hit=matchDescriptor(crop,140,196,index.matrix,index.ids,index.bases);
+        if(hit.matched && (!best || hit.score>best.score)) best=hit;
+      }
+      function tryFrame(x0,y0,x1,y1){
+        var pts=[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
+        if(x1-x0>y1-y0) pts.unshift(pts.pop());
+        tryQuad(pts);
+      }
+      if(quads.length) tryQuad(quads[0].pts);
+      tryFrame(0,0,w-1,h-1);
+      // Include the edges of a card that almost fills the frame but still
+      // has a thin border of table around it.
+      if(!best || best.lowConf){
+        var box=contentBox(rgba,w,h);
+        if(box.x1-box.x0>w*.6 && box.y1-box.y0>h*.6) tryFrame(box.x0,box.y0,box.x1,box.y1);
+      }
+      return best;
+    }
+
     return {
       GW: GW, GH: GH, DESC: DESC,
       ACCEPT_SCORE: ACCEPT_SCORE, ACCEPT_MARGIN: ACCEPT_MARGIN,
       detect: detect, grid: grid, warp: warp, describe: describe,
-      matchDescriptor: matchDescriptor, orderQuads: orderQuads,
+      matchDescriptor: matchDescriptor, matchSingle: matchSingle, orderQuads: orderQuads,
       quadAspect: quadAspect
     };
   })();
@@ -21001,52 +21102,103 @@ label.acctsetrow { align-items:center; }
   if(typeof window!=="undefined") window.MULTI_SCAN = MULTI_SCAN;
   // ==== MULTI SCAN END (logic) ====
 
-  // Photo of several cards: pick or take one picture, find each card, match it on
-  // device, and stage the rows in the bulk scan review before anything is added.
+  // The photo picker owns one history entry. Keep it under a single card
+  // confirmation so adding or cancelling returns to the next photo.
+  var resumePhotoScan=null;
   (function(){
     var scrim=$("multiScanScrim"); if(!scrim) return;
-    var layout="auto";
-    var busy=false;
-    var multiIndex=null;
-    var indexPromise=null;
-
-    function setStatus(text){ var el=$("multiScanStatus"); if(el) el.textContent=text||""; }
-    function yieldTick(){ return new Promise(function(res){ setTimeout(res, 0); }); }
-    function hideMulti(){ scrim.hidden=true; }
-    function openMulti(){
-      setStatus("");
-      scrim.hidden=false;
-      ensureIndex(function(done, total){
-        if(scrim.hidden || busy) return;
-        if(done<total) setStatus("Preparing the card match, "+done+" of "+total+"…");
-        else setStatus("");
-      });
+    var single=$("photoSingle"), several=$("photoSeveral"), layoutSel=$("multiScanLayout");
+    var camera=$("multiScanCamBtn"), fileBtn=$("multiScanFileBtn"), find=$("photoFind");
+    var status=$("multiScanStatus"), progress=$("photoProgress");
+    var one=false, busy=false, closing=false, generation=0, opener=null, afterClose=null;
+    var multiIndex=null, indexPromise=null;
+    var native=window.AndroidScan && typeof window.AndroidScan.scan==="function";
+    if(native) $("qSingleHint").textContent="Live camera for cards or slabs.";
+    else $("qScanBtn").setAttribute("aria-haspopup","dialog");
+    // Desktop browsers without mobile capture show the same file chooser twice.
+    if(!native && window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches && !window.matchMedia("(any-pointer:coarse)").matches){
+      camera.hidden=true;
+      fileBtn.className="btn primary";
     }
 
-    var openBtn=$("qMultiBtn"); if(openBtn) openBtn.onclick=function(){ if(!busy) openMulti(); };
-    var again=$("qMultiReview"); if(again) again.onclick=function(){ if(SCAN_REVIEW) SCAN_REVIEW.open(); };
-    var closeBtn=$("multiScanClose"); if(closeBtn) closeBtn.onclick=hideMulti;
-    scrim.addEventListener("click", function(e){ if(e.target===scrim) hideMulti(); });
-    document.addEventListener("keydown", function(e){ if(e.key==="Escape" && !scrim.hidden) hideMulti(); });
-
-    var bar=$("multiScanLayout");
-    if(bar) bar.addEventListener("click", function(e){
-      var b=e.target.closest ? e.target.closest(".seg") : null; if(!b) return;
-      layout=b.getAttribute("data-layout")||"auto";
-      Array.prototype.forEach.call(bar.querySelectorAll(".seg"), function(x){ x.setAttribute("aria-pressed", x===b ? "true" : "false"); });
+    function yieldTick(){ return new Promise(function(res){ setTimeout(res,0); }); }
+    function setStatus(text){
+      status.classList.remove("added");
+      if(status.textContent!==text) status.textContent=text;
+    }
+    function setBusy(value){
+      busy=value;
+      [camera,fileBtn,single,several,layoutSel].forEach(function(el){ el.disabled=value; });
+      progress.hidden=!value;
+      progress.removeAttribute("value");
+    }
+    function setMode(value){
+      one=value;
+      single.setAttribute("aria-pressed",String(one));
+      several.setAttribute("aria-pressed",String(!one));
+      $("photoLayoutField").hidden=one;
+      $("multiScanIntro").textContent=one ? "Centre one card with all four corners in view. Check the match before adding it."
+        : layoutSel.value==="auto" ? "Space the cards apart. Review each match before adding."
+        : "Fit the whole binder page in the photo and keep the camera level.";
+      find.hidden=true;
+      setStatus("");
+    }
+    function hideMulti(){
+      generation++;
+      scrim.hidden=true;
+      closing=false;
+      setBusy(false);
+      var next=afterClose;
+      afterClose=null;
+      if(next) next();
+      else if(opener) opener.focus();
+    }
+    function closePhoto(next){
+      if(scrim.hidden || closing) return;
+      closing=true;
+      generation++;  // Invalidate callbacks even before the history entry pops.
+      afterClose=next || null;
+      dismissOverlay();
+    }
+    function openPhoto(value,btn){
+      if(!scrim.hidden || resumePhotoScan) return;
+      opener=btn;
+      setMode(value);
+      scrim.hidden=false;
+      openOverlay(hideMulti);
+      $("multiScanTitle").focus();
+    }
+    single.onclick=function(){ setMode(true); };
+    several.onclick=function(){ setMode(false); };
+    layoutSel.onchange=function(){ setMode(false); };
+    $("qScanBtn").onclick=function(){
+      if(window.AndroidScan && typeof window.AndroidScan.scan==="function"){
+        try{ window.AndroidScan.scan(); return; }catch(e){}
+      }
+      openPhoto(true,this);
+    };
+    $("qMultiBtn").onclick=function(){ openPhoto(false,this); };
+    $("qMultiReview").onclick=function(){ SCAN_REVIEW.open(); };
+    $("multiScanClose").onclick=function(){ closePhoto(); };
+    find.onclick=function(){ closePhoto(function(){ $("qInput").focus(); }); };
+    scrim.addEventListener("click",function(e){ if(e.target===scrim) closePhoto(); });
+    scrim.addEventListener("keydown",function(e){
+      if(e.key!=="Tab") return;
+      var first=$("multiScanClose"), last=busy ? first : find.hidden ? fileBtn : find;
+      if(e.shiftKey && (e.target===first || e.target===$("multiScanTitle"))){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && e.target===last){ e.preventDefault(); first.focus(); }
     });
 
-    function bindFile(btnId, inputId){
-      var btn=$(btnId), input=$(inputId); if(!btn || !input) return;
+    function bindFile(btn,input){
       btn.onclick=function(){ if(!busy) input.click(); };
       input.onchange=function(){
         var file=input.files && input.files[0];
         input.value="";
-        if(file) runFile(file);
+        if(file && !scrim.hidden && !busy && !closing) runFile(file,btn);
       };
     }
-    bindFile("multiScanFileBtn", "multiScanFile");
-    bindFile("multiScanCamBtn", "multiScanCam");
+    bindFile(fileBtn,$("multiScanFile"));
+    bindFile(camera,$("multiScanCam"));
 
     function localArt(card){
       var src="";
@@ -21230,9 +21382,8 @@ label.acctsetrow { align-items:center; }
     function decodeFile(file){
       if(typeof createImageBitmap==="function"){
         return createImageBitmap(file).then(function(bmp){
-          var image=fitCanvas(bmp, bmp.width, bmp.height);
-          if(bmp.close) try{ bmp.close(); }catch(e){}
-          return image;
+          try{ return fitCanvas(bmp,bmp.width,bmp.height); }
+          finally{ if(bmp.close) bmp.close(); }
         }).catch(function(){ return decodeViaImage(file); });
       }
       return decodeViaImage(file);
@@ -21241,7 +21392,11 @@ label.acctsetrow { align-items:center; }
       return new Promise(function(resolve, reject){
         var url=URL.createObjectURL(file);
         var img=new Image();
-        img.onload=function(){ URL.revokeObjectURL(url); resolve(fitCanvas(img, img.naturalWidth||img.width, img.naturalHeight||img.height)); };
+        img.onload=function(){
+          URL.revokeObjectURL(url);
+          try{ resolve(fitCanvas(img,img.naturalWidth||img.width,img.naturalHeight||img.height)); }
+          catch(err){ reject(err); }
+        };
         img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error("read")); };
         img.src=url;
       });
@@ -21257,51 +21412,99 @@ label.acctsetrow { align-items:center; }
         return canvas.toDataURL("image/jpeg", 0.72);
       }catch(e){ return ""; }
     }
-    function runFile(file){
-      if(!file || busy) return;
-      busy=true;
+    function indexProgress(done,total){
+      // A new scan can reuse a build started by a cancelled scan. Only the
+      // visible progress bar changes for each image, not the live region.
+      if(!busy || scrim.hidden || !total) return;
+      progress.max=total;
+      progress.value=done;
+    }
+    function runFile(file,source){
+      var job=++generation, owner=loc().email;
+      var layout=one ? "auto" : layoutSel.value;
+      function current(){
+        if(job!==generation || scrim.hidden) return false;
+        if(_curPage==="scan" && loc().email===owner) return true;
+        closePhoto();
+        return false;
+      }
+      function retry(message){
+        setBusy(false);
+        setStatus(message);
+        find.hidden=false;
+        source.focus();
+      }
+      function confirmSingle(hit){
+        if(!hit || !scanAddById(hit.id,null,null,hit.lowConf)){
+          retry("No clear match. Try a closer photo without glare.");
+          return;
+        }
+        setBusy(false);
+        scrim.hidden=true;
+        setStatus("");
+        resumePhotoScan=function(){
+          scrim.hidden=false;
+          if(!current()) return;
+          source.focus();
+        };
+        $("scanScrim").querySelector(".scanbox").focus({preventScroll:true});
+      }
+      find.hidden=true;
+      setBusy(true);
+      $("multiScanClose").focus({preventScroll:true});
       setStatus("Reading photo…");
       decodeFile(file).then(function(image){
-        setStatus("Finding cards…");
-        return yieldTick().then(function(){
-          var quads=layout==="b4" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 2, 2)
-            : layout==="b9" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 3, 3)
-            : layout==="b12" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 3, 4)
-            : layout==="b16" ? MULTI_SCAN.grid(image.rgba, image.w, image.h, 4, 4)
-            : MULTI_SCAN.detect(image.rgba, image.w, image.h);
-          if(!quads.length){
-            setStatus("No separate cards found. Spread them out a little, or choose 4 pocket, 9 pocket, 12 pocket or 16 pocket for a binder page.");
-            busy=false;
-            return null;
+        if(!current()) return;
+        var quads=layout==="b4" ? MULTI_SCAN.grid(image.rgba,image.w,image.h,2,2)
+          : layout==="b9" ? MULTI_SCAN.grid(image.rgba,image.w,image.h,3,3)
+          : layout==="b12" ? MULTI_SCAN.grid(image.rgba,image.w,image.h,3,4)
+          : layout==="b16" ? MULTI_SCAN.grid(image.rgba,image.w,image.h,4,4)
+          : MULTI_SCAN.detect(image.rgba,image.w,image.h);
+        if(one && quads.length>1){
+          retry("More than one card found. Try a single card or choose Several cards.");
+          return;
+        }
+        if(!one && !quads.length){
+          retry(layout==="auto" ? "No cards found. Try spacing them out or select a binder layout." : "No cards found. Check the layout and include the whole page.");
+          return;
+        }
+        setStatus("Preparing card images…");
+        return ensureIndex(indexProgress).then(function(index){
+          if(!current()) return;
+          if(one){
+            setStatus("Matching card…");
+            return yieldTick().then(function(){
+              if(current()) confirmSingle(MULTI_SCAN.matchSingle(image,quads,index));
+            });
           }
-          setStatus("Preparing the card match…");
-          return ensureIndex(function(done, total){ setStatus("Preparing the card match, "+done+" of "+total+"…"); }).then(function(index){
-            var pending=[], i=0;
-            function next(){
-              if(i>=quads.length) return pending;
-              var n=i+1;
-              setStatus("Matching card "+n+" of "+quads.length+"…");
-              return yieldTick().then(function(){
-                var q=quads[i++];
-                var crop=MULTI_SCAN.warp(image.rgba, image.w, image.h, q.pts, 140, 196);
-                var thumb=MULTI_SCAN.warp(image.rgba, image.w, image.h, q.pts, 80, 112);
-                var m=index.ids.length ? MULTI_SCAN.matchDescriptor(crop, 140, 196, index.matrix, index.ids, index.bases) : null;
-                pending.push({ id: m && m.matched ? m.id : "", lowConf: !!(m && m.lowConf), score: m ? m.score : 0, thumb: thumbURL(thumb, 80, 112) });
-                return next();
+          var pending=[], i=0;
+          progress.max=quads.length;
+          function next(){
+            if(!current()) return;
+            progress.value=i;
+            if(i===quads.length){
+              closePhoto(function(){
+                if(_curPage!=="scan" || loc().email!==owner) return;
+                SCAN_REVIEW.stage(pending);
+                SCAN_REVIEW.open();
               });
+              return;
             }
-            return next();
-          });
+            setStatus("Matching card "+(i+1)+" of "+quads.length+"…");
+            return yieldTick().then(function(){
+              if(!current()) return;
+              var q=quads[i++];
+              var crop=MULTI_SCAN.warp(image.rgba,image.w,image.h,q.pts,140,196);
+              var thumb=MULTI_SCAN.warp(image.rgba,image.w,image.h,q.pts,80,112);
+              var m=index.ids.length ? MULTI_SCAN.matchDescriptor(crop,140,196,index.matrix,index.ids,index.bases) : null;
+              pending.push({ id:m && m.matched ? m.id : "", lowConf:!!(m && m.lowConf), score:m ? m.score : 0, thumb:thumbURL(thumb,80,112) });
+              return next();
+            });
+          }
+          return next();
         });
-      }).then(function(pending){
-        busy=false;
-        if(!pending) return;
-        SCAN_REVIEW.stage(pending);
-        hideMulti();
-        SCAN_REVIEW.open();
       }).catch(function(){
-        busy=false;
-        setStatus("That photo could not be read. Try another one.");
+        if(current()) retry("That photo could not be read. Try another one.");
       });
     }
   })();
@@ -21355,7 +21558,7 @@ label.acctsetrow { align-items:center; }
       } else if(gp && gp.val>0) chip=gl+money(gp.val)+'</span>';
       else if(!gp && noPull && gradedPullable(gr, gd) && apiBase()) chip=gl+SPIN+'</span>';   // its pull starts once the selects settle
     }
-    el.hidden=false;
+    el.hidden=!(+sold>0 || +live>0 || chip);
     el.innerHTML='<div class="sealprices">'
       +'<span class="spx"><i class="spdot spsold"></i>Sold '+((+sold>0)?money(sold):"n/a")+'</span>'
       +'<span class="spx"><i class="spdot splive"></i>Live '+((+live>0)?money(live):"n/a")+'</span>'
@@ -21499,9 +21702,11 @@ label.acctsetrow { align-items:center; }
     var vs=$("scanVariants"), wb=$("scanWrong"); if(!vs||!wb) return;
     var variants=scanVariantIds(card, lowConf).map(function(id){ return byNumberIdx[id.toUpperCase()]; }).filter(Boolean);
     if(variants.length<=1){ wb.hidden=true; vs.hidden=true; vs.innerHTML=""; return; }
-    wb.hidden=false; vs.hidden=true;
+    // Show the printings up front. The card number alone may cover several rarities.
+    wb.hidden=false; vs.hidden=false;
+    wb.setAttribute("aria-expanded","true");
     vs.innerHTML=variants.map(function(c){ return '<button type="button" class="scanvar'+(c.id===card.id?' on':'')+'" data-id="'+esc(c.id)+'"><img src="'+imgSrc(c)+'" alt=""><span class="vn">'+esc(c.id)+'</span><span class="vo" hidden></span><span class="vr">'+esc(c.rare)+'</span></button>'; }).join("");
-    Array.prototype.forEach.call(vs.querySelectorAll(".scanvar"), function(b){ b.onclick=function(){ var c=byNumberIdx[(b.getAttribute("data-id")||"").toUpperCase()]; if(c){ scanSetCard(c); vs.hidden=true; } }; });
+    Array.prototype.forEach.call(vs.querySelectorAll(".scanvar"), function(b){ b.onclick=function(){ var c=byNumberIdx[(b.getAttribute("data-id")||"").toUpperCase()]; if(c){ scanSetCard(c); vs.hidden=true; wb.setAttribute("aria-expanded","false"); } }; });
     scanPaintVariantOwned(scanTargetCol());
   }
   // The printing the scan sheet starts on: Japanese when the number came off a Japanese card, else the
@@ -21549,7 +21754,7 @@ label.acctsetrow { align-items:center; }
     scanSetCard(card);
     scanBuildVariants(card, !!lowConf);
     // Running-session tally (auto-resets after 60s idle) + low-confidence prompt (TCGplayer-inspired: don't silently guess).
-    if(Date.now()-SCAN_REVIEW.session.ts > 60000) SCAN_REVIEW.reset();
+    if(!SCAN_REVIEW.session.pending.length && Date.now()-SCAN_REVIEW.session.ts > 60000) SCAN_REVIEW.reset();
     SCAN_REVIEW.refresh();
     var hintEl=$("scanHint");
     if(hintEl){
@@ -21557,15 +21762,28 @@ label.acctsetrow { align-items:center; }
       if(gSnap){ hintEl.textContent="Grade "+gSnap+" is not on the list, so "+gGd+" is selected. Check it before you add."; hintEl.hidden=false; }
       else { hintEl.textContent="Not sure this is the exact card. Check it below."; hintEl.hidden=!lowConf; }
     }
-    // If this card has variants, open the picker so the user can choose the exact printing: name/number
-    // OCR resolves the card but not RR vs OSR vs SSP. The "not sure" hint above stays gated on lowConf.
-    var _wb=$("scanWrong"), _vs=$("scanVariants"); if(_wb && _vs && !_wb.hidden) _vs.hidden=false;
     paintScan();
     var _scWas=!scanScrim.hidden;
     scanScrim.hidden=false;
-    if(!_scWas) openOverlay(closeScanModal);
+    if(!_scWas){
+      scanScrim.querySelector(".scanbox").scrollTop=0;
+      openOverlay(closeScanModal);
+    }
   }
-  function closeScanModal(){ if(scanScrim){ scanScrim.hidden=true; } scanState.card=null; scanBusy=false; clearTimeout(scanGpTimer); scanGpTimer=null; }
+  function closeScanModal(){
+    if(scanScrim) scanScrim.hidden=true;
+    scanState.card=null; scanBusy=false; clearTimeout(scanGpTimer); scanGpTimer=null;
+    if(resumePhotoScan){
+      var resume=resumePhotoScan;
+      resumePhotoScan=null;
+      resume();
+    }
+  }
+  function finishScan(){
+    var live=!resumePhotoScan;
+    dismissOverlay();
+    if(live) scanContinue();
+  }
   // Continuous scanning: after Add/Cancel, reopen the native camera so the user can scan the next card.
   function scanContinue(){ try{ if(SETTINGS.scanLoop!==false && window.AndroidScan && typeof window.AndroidScan.scan==="function") setTimeout(function(){ window.AndroidScan.scan(); },120); }catch(e){} }
   (function(){
@@ -21584,9 +21802,13 @@ label.acctsetrow { align-items:center; }
     // that closes that window lives beside scanState, and is cleared when the sheet opens and closes: as a
     // local here it was set once and never cleared, so from the second card of a session onwards Add and
     // Cancel silently did nothing and the sheet looked frozen.
-    $("scanCancel").onclick=function(){ if(scanBusy) return; scanBusy=true; dismissOverlay(); scanContinue(); };
+    $("scanCancel").onclick=function(){ if(scanBusy) return; scanBusy=true; finishScan(); };
     var scanReviewBtn=$("scanReviewBtn"); if(scanReviewBtn) scanReviewBtn.onclick=function(){ SCAN_REVIEW.open(); };
-    var sw=$("scanWrong"); if(sw) sw.onclick=function(){ var vs=$("scanVariants"); if(vs) vs.hidden=!vs.hidden; };
+    var sw=$("scanWrong"); if(sw) sw.onclick=function(){
+      var vs=$("scanVariants");
+      vs.hidden=!vs.hidden;
+      sw.setAttribute("aria-expanded",String(!vs.hidden));
+    };
     var si=$("scanImg"); if(si){ si.onclick=function(){ if(scanState.card) openLightbox(scanState.card); }; si.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); if(scanState.card) openLightbox(scanState.card); } }; }
     scanScrim.addEventListener("click", function(e){ if(e.target===scanScrim) dismissOverlay(); });
     var reviewScrim=$("scanReviewScrim");
@@ -21594,10 +21816,16 @@ label.acctsetrow { align-items:center; }
     $("scanConfirm").onclick=function(){
       if(scanBusy) return; scanBusy=true;
       var card=scanState.card; if(!card){ dismissOverlay(); return; }
+      function addedNotice(message,destination){
+        if(!resumePhotoScan){ toast(message); return; }
+        var status=$("multiScanStatus");
+        status.classList.add("added");
+        status.textContent=card.id+" added to "+destination+". Ready for the next card.";
+      }
       if(scanState.dest==="wishlist"){
         var wasWished=!!STATE.wishlist[card.id];
         STATE.wishlist[card.id]=true; save(); render(); SCAN_REVIEW.record({id:card.id,dest:"wishlist",wasWished:wasWished,value:0});
-        toast(card.name+" → Wishlist");
+        addedNotice(card.name+" → Wishlist","Wishlist");
       } else {
         var colId=$("scanColSel").value;
         var ed=scanAddEdition(card, scanState.edition);
@@ -21618,18 +21846,19 @@ label.acctsetrow { align-items:center; }
             scanLinkPrices(rec, colId, e);
             e.graded.push(gobj); added=gobj.value;
             save(); render();
-            toast(card.name+" · "+gr+" "+gd+(ed==="2"?" · 2nd Ed":(ed==="jp"?" · Japanese":""))+" → "+colName(colId));
+            addedNotice(card.name+" · "+gr+" "+gd+(ed==="2"?" · 2nd Ed":(ed==="jp"?" · Japanese":""))+" → "+colName(colId),colName(colId));
           }
         } else {
           var te=null;
           addToCollection(colId, card.id, function(x){ te=x; scanLinkPrices(rec, colId, x); var scanPaid=paidNumber(($("scanPaid")||{}).value); if(scanPaid!=null && trackPaidOn()){ if(!x.paidRaw || typeof x.paidRaw!=="object") x.paidRaw={}; x.paidRaw[rawEditionKey(ed)]=scanPaid; } },ed);
           if(te) added=unitOfEntry(card.id, null, te);
-          toast(card.name+(ed==="2"?" · 2nd Ed":(ed==="jp"?" · Japanese":""))+" → "+colName(colId));
+          addedNotice(card.name+(ed==="2"?" · 2nd Ed":(ed==="jp"?" · Japanese":""))+" → "+colName(colId),colName(colId));
         }
         scanRefreshPages();
         SCAN_REVIEW.record({id:card.id,colId:colId,dest:"collection",type:scanState.type,edition:rawEditionKey(ed),slabId:slabId,qty:1,value:(+added||0)});
       }
-      dismissOverlay(); scanContinue();
+      SCAN_REVIEW.refresh();
+      finishScan();
     };
     var reviewClose=$("scanReviewClose"), reviewDone=$("scanReviewDone");
     if(reviewClose) reviewClose.onclick=function(){ dismissOverlay(); };
@@ -21699,22 +21928,20 @@ label.acctsetrow { align-items:center; }
       if(typeof showPage==="function") showPage(url);
     }catch(e){}
   };
-  // A single camera scan is native only. A photo of several cards works on all three platforms.
+  // Both photo modes are available everywhere. The apps also have a live scanner.
   (function(){
     var native = window.AndroidScan && typeof window.AndroidScan.scan==="function";
-    var sb=$("qScanBtn"); if(native){ sb.hidden=false; $("qMultiBtn").classList.remove("qprimary"); }
-    sb.onclick=function(){ try{ if(native) window.AndroidScan.scan(); }catch(e){ toast("Could not open the camera. Try scanning a photo."); } };
     $("qTextBtn").onclick=function(){ openAddDraft(""); };
     var cb=$("qCsvBtn"); if(cb) cb.onclick=doImportCsv;
     var pb=$("qPriceBtn"); if(pb) pb.onclick=openPriceList;
     var Q_INFO={
-      scan:"Point the camera at a card, or at the grading label on a slab. SphereDex recognises it right on your device (images are never uploaded) and shows a quick check before you add it. Keep scanning (on by default, in Settings) brings the camera back for the next card, so you can add a whole stack.",
-      multi:"Take or choose one photo of several cards, such as a spread of pulls or a binder page. SphereDex finds each card on this device (the photo is never uploaded) and opens the review list. Fix a match, or pick an unmatched card, before anything is added. Scan card with camera stays the way to scan a single card.",
+      scan:native ? "Point the live camera at a card or grading label. Check the match and tap Add. Turn on Keep scanning in Settings to reopen the camera after each card. To use a saved photo, choose Scan several cards, then One card."
+        : "Choose a photo of one card and check the match. After you add or cancel, you can scan the next card. If there is no match, search by name or number.",
+      multi:"Choose Auto detect for loose cards or select the number of pockets on a binder page. Review the results and correct any missing or incorrect matches before adding. Photos stay on your device.",
       text:"Search by name or card number. Tap the plus to add a copy or tap the card for more options. Paste a list lets you review numbers and quantities before you add them.",
       csv:"Import a .csv or .txt with a column of card numbers (like <code>EBP01-001</code>), plus optional quantities. A CSV exported from SphereDex works too, including its optional Paid column. Exports from palworldtcg.gg, Palify and Pal Collector are accepted too, with Japanese and Chinese cards read from a Language column. A Missing or Wishlist export is a shopping list, not a collection, so it cannot be imported. You see a preview before anything is added, and it lands as a new collection named after the file."
     };
-    var help=[["multi","Several cards"],["text","Find a card or paste a list"],["csv","Import CSV"]];
-    if(native) help.unshift(["scan","Single card"]);
+    var help=[["scan","One card at a time"],["multi","Several cards"],["text","Find a card or paste a list"],["csv","Import CSV"]];
     $("qInfoPanel").innerHTML=help.map(function(x){ return "<p><b>"+x[1]+"</b><br>"+Q_INFO[x[0]]+"</p>"; }).join("");
   })();
   chooser.addEventListener("click", function(e){ if(e.target===chooser) chooser.classList.remove("open"); });
