@@ -952,19 +952,17 @@
   .palprog { height:5px; border-radius:4px; overflow:hidden; background:var(--surface-2); margin:0 10px 5px; }
   .palprog span { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,var(--accent),var(--progress-end)); transition:width .3s ease; }
   .palcount { margin:0 10px 9px; color:var(--ink-faint); font-size:.64rem; font-family:var(--font-mono); }
-  .paltile.soon .palcount { color:var(--accent-ink); font-weight:650; }
   .palpreview { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; padding:8px;
     text-align:center; font-size:.74rem; font-weight:650; line-height:1.3; color:#f2f6ff; overflow-wrap:anywhere; }
   .palart.palart-pal .palpreview img { width:94%; height:31%; flex:none; padding:0; margin-bottom:6px; }
   .palgrid.list .palpreview img, .palgrid.compact .palpreview img { display:none; }
   .paltile.soon .palprog, .paltile.soon .palpips { display:none; }
-  .paltile.soon .palcount { font:700 .74rem/1.3 var(--font-body); margin-top:11px; }
   .palpreview time { color:#a0c7ff; font-family:var(--font-mono); font-size:.74rem; }
   .palpreview b { display:block; font-family:var(--font-display); margin:6px 0; font-size:.89rem; }
   .palpreview small { color:#bdcbe1; }
   .palgrid.list .palpreview b, .palgrid.list .palpreview small { display:none; }
   /* Official reveals carry a full card inside a wide announcement. Its original pixels are
-     framed identically in search, the gallery and the detail sheet. */
+     framed identically on the tile's reveal button and the detail sheet. */
   .reveal-face { display:block; position:relative; overflow:hidden; aspect-ratio:63/88; flex:none;
     border-radius:5% / 3.6%; background:var(--surface-2); box-shadow:0 2px 6px #07183135; }
   .reveal-face img { display:block; position:absolute; object-fit:fill; max-width:none; max-height:none; border-radius:0; }
@@ -973,36 +971,9 @@
     font:600 .8rem var(--font-mono); color:var(--ink-soft); overflow-wrap:anywhere; }
   .palreveal { display:flex; align-items:center; min-height:44px; }
   .palreveal .reveal-face { width:28px; margin-right:8px; }
-  .palsugrow .reveal-face { width:30px; }
   .reveal-summary { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
     width:100%; margin-top:4px; font:550 .85rem var(--font-body); color:var(--ink-soft); }
   .reveal-summary strong { font:700 1.1rem var(--font-display); color:var(--ink); margin-right:9px; }
-  .palgrid.reveal-grid:not(.list):not(.compact) { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  @media(min-width:560px){
-    .palgrid.reveal-grid:not(.list):not(.compact) { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  }
-  @media(min-width:780px){
-    .palgrid.reveal-grid:not(.list):not(.compact) { grid-template-columns:repeat(4,minmax(0,1fr)); }
-  }
-  .palgrid .paltile.reveal-tile { display:block; padding:0; min-width:0; }
-  .palgrid.list .paltile.reveal-tile .reveal-open { margin:0; display:grid; align-items:center; grid-template-columns:89px 1fr; }
-  .reveal-open { display:flex; flex-direction:column; align-items:stretch; width:100%; height:100%;
-    border:0; padding:0; color:var(--ink); background:transparent; text-align:left; font:inherit; }
-  .reveal-open:focus-visible { outline-offset:-3px; border-radius:13px; }
-  .reveal-art { position:relative; display:grid; place-items:center; padding:13px 0;
-    background:linear-gradient(145deg,var(--surface-2),var(--surface)); }
-  .reveal-art .reveal-face { grid-area:1/1; width:77%; max-width:190px; box-shadow:0 1px 2px #05112650,0 5px 9px -3px #05112655; }
-  .reveal-art.paired .reveal-face:first-child { z-index:1; transform:translateX(-6%); }
-  .reveal-art.paired .reveal-face+.reveal-face { transform:translateX(8%) rotate(5deg); }
-  .reveal-caption { display:flex; flex-direction:column; align-items:flex-start; padding:0 10px 12px; flex:1;
-    font-size:.79rem; line-height:1.35; color:var(--ink-soft); overflow-wrap:anywhere; }
-  .reveal-caption strong { color:var(--ink); font:700 1rem/1.35 var(--font-display); }
-  .reveal-caption small { color:var(--accent-ink); font:650 .735rem/1.35 var(--font-mono); margin-top:auto; padding-top:7px; }
-  .reveal-release { font-size:.73rem; margin-top:6px; }
-  .palgrid.compact .reveal-caption { padding:0 8px 9px; font-size:.74rem; }
-  .palgrid.list .reveal-caption { padding:10px 12px; }
-  .palgrid.list .reveal-art { padding:9px 0; }
-  .palgrid.list .reveal-art .reveal-face { width:64px; }
   #upScrim { padding:12px; padding-top:max(12px,env(safe-area-inset-top)); padding-bottom:max(12px,env(safe-area-inset-bottom)); }
   #upScrim .askbox { display:flex; flex-direction:column; max-height:100%; max-width:454px; min-width:0; padding:12px 16px; }
   .reveal-head { display:flex; flex:none; align-items:center; justify-content:space-between; }
@@ -11233,30 +11204,31 @@ label.acctsetrow { align-items:center; }
     return {cost:cost, value:value, gain:value-cost, copies:copies, best:best, worst:worst};
   }
   // ---- SphereDex market index ----
-  // An equal weight price index built from the nightly price book history, base 1,000 on the first day.
-  // Each day is chained to the one before using only cards priced on both days, so a card entering or
-  // leaving the book never moves the index. Pure functions: they take plain maps so tests can feed them.
-  function marketIndexSeries(days){
-    var out=[], idx=1000, prev=null;
-    (days||[]).forEach(function(day){
-      var m=day.map||{};
-      if(prev){
-        var sum=0, n=0, id;
-        for(id in m){ var a=+prev[id], b=+m[id]; if(a>0 && b>0){ sum+=b/a; n++; } }
-        if(n) idx=idx*(sum/n); else if(!Object.keys(m).length) return;
-      } else if(!Object.keys(m).length) return;
-      out.push({d:day.d, v:idx, n:Object.keys(m).length});
-      prev=m;
-    });
+  // How far the typical card moved between two dates, from the nightly price book history.
+  // This used to chain the plain mean of every day's price ratios, which only ratchets upwards: with two
+  // cards, one doubling and then halving again left the index at +12.5%, and across a whole book the UK read
+  // +6,093% for a month in which prices fell. Three things stop that. The two dates are compared directly, the
+  // logs are averaged so a doubling and a halving cancel, and only the middle half of the cards is used.
+  // Pure functions: they take plain maps so tests can feed them.
+  // Each card's middle price over the last three saved days, because one bad night can misprice a whole market
+  // (Italy, 20 Dec 2026: most cards at a fifth of their price, back to normal the next day).
+  function settledPrices(days){
+    var seen={}, out={}, id;
+    days.slice(-3).forEach(function(day){ for(var k in day.map){ var v=+day.map[k]; if(v>0) (seen[k]||(seen[k]=[])).push(v); } });
+    for(id in seen){ var p=seen[id].sort(function(a,b){ return a-b; }); out[id]=p.length===2?Math.sqrt(p[0]*p[1]):p[p.length>>1]; }
     return out;
   }
-  // Percent move from the latest point at least `span` days old to the last point. Null when the history is too short.
-  function marketIndexMove(series, span, endDay, addDays){
-    if(!series || series.length<2) return null;
-    var last=series[series.length-1], cut=addDays(endDay, -span), base=null;
-    series.forEach(function(p){ if(p.d<=cut && p.d<last.d) base=p; });
-    if(!base || !(base.v>0)) return null;
-    return (last.v/base.v-1)*100;
+  // Percent move over the last `span` days, using only cards priced at both ends, so a card entering or
+  // leaving the book never counts as a move. Null when the history is too short.
+  function marketIndexMove(days, span, endDay, addDays){
+    var cut=addDays(endDay, -span), moves=[], id;
+    var then=settledPrices((days||[]).filter(function(p){ return p.d<=cut; }));
+    var now=settledPrices((days||[]).filter(function(p){ return p.d>cut; }));
+    for(id in now){ if(then[id]>0) moves.push(Math.log(now[id]/then[id])); }
+    if(!moves.length) return null;
+    moves.sort(function(a,b){ return a-b; });
+    var skip=Math.floor(moves.length/4), mid=moves.slice(skip, moves.length-skip);
+    return (Math.exp(mid.reduce(function(a,b){ return a+b; },0)/mid.length)-1)*100;
   }
   // What price moves alone did to the cards you hold now: current copies at today's price against the
   // same copies at the earlier price, using only cards priced on both days. Cards you added or removed
@@ -11276,29 +11248,35 @@ label.acctsetrow { align-items:center; }
   }
   function marketIndexHtml(mode, pts){
     var today=todayKey(), srv=_srvHist.days, book=(mode==="sold")?PRICEBOOK_SOLD:PRICEBOOK, k=(mode==="sold")?1:0;
-    var days=Object.keys(srv).sort().filter(function(d){ return d<today; }).map(function(d){ var m={}, day=srv[d]; for(var id in day){ if(day[id][k]>0) m[id]=day[id][k]; } return {d:d, map:m}; });
+    var days=Object.keys(srv).sort().filter(function(d){ return d<today; }).map(function(d){ var m={}, day=srv[d]; for(var id in day){ if(day[id][k]>0) m[id]=day[id][k]; } return {d:d, map:m}; }).filter(function(p){ return Object.keys(p.map).length; });
     var nowMap={}; for(var id in book){ if(+book[id]>0) nowMap[id]=+book[id]; }
-    if(Object.keys(nowMap).length) days.push({d:today, map:nowMap});
-    var series=marketIndexSeries(days);
+    // The server saves each night under its UTC day, so where the local date turns over first (Australia until about
+    // noon, Europe just after midnight) the book in hand is the one already saved. Counting it twice would give
+    // one bad night two of the three votes in settledPrices.
+    var asOf=Math.max(LIVE_ASOF, SOLD_ASOF), saved=asOf && days.length && days[days.length-1].d>=new Date(asOf).toISOString().slice(0,10);
+    if(!saved && Object.keys(nowMap).length) days.push({d:today, map:nowMap});
+    function pct(n){ var r=Math.round(n*10)/10; return '<b class="pcchg '+cls(r)+'">'+sgn(r)+Math.abs(r).toFixed(1)+'%</b>'; }
     function sgn(n){ return n>0.005?"+":(n<-0.005?"−":""); }
     function cls(n){ return n>0.005?"up":(n<-0.005?"down":"flat"); }
-    function mv(p){ return p==null?'<b class="pcflat">Building</b>':'<b class="pcchg '+cls(p)+'">'+sgn(p)+Math.abs(p).toFixed(1)+'%</b>'; }
-    if(series.length<2) return '<div class="mxbox"><h2 class="sech">Market index</h2><p class="matchnote">The SphereDex index fills in as the nightly price book builds up history.</p></div>';
-    var week=marketIndexMove(series,7,today,dayKeyAdd), month=marketIndexMove(series,30,today,dayKeyAdd);
+    function mv(p){ return p==null?'<b class="pcflat">Building</b>':pct(p); }
+    if(days.length<2) return '<div class="mxbox"><h2 class="sech">Market index</h2><p class="matchnote">The SphereDex index fills in as the nightly price book builds up history.</p></div>';
+    var week=marketIndexMove(days,7,today,dayKeyAdd), month=marketIndexMove(days,30,today,dayKeyAdd);
     var html='<div class="mxbox"><h2 class="sech">Market index</h2>'+
       '<div class="pdstats">'+
       '<div class="hs"><span class="n">'+mv(week)+'</span><span class="l">This week</span></div>'+
       '<div class="hs"><span class="n">'+mv(month)+'</span><span class="l">This month</span></div></div>'+
-      '<p class="matchnote">Every card counts equally, so one pricey card cannot swing it.</p>';
+      '<p class="matchnote">How the typical card moved. It uses the middle half of the market, so a few wild prices cannot swing it.</p>';
     var qty={}; CARDS.forEach(function(c){ var q=rawCount(o(c.id).qty); if(q>0) qty[c.id]=q; });
     if(Object.keys(qty).length){
       var rows="";
       [[7,"week","This week"],[30,"month","This month"]].forEach(function(r){
         var cut=dayKeyAdd(today,-r[0]), bd=null; days.forEach(function(d){ if(d.d<=cut && d.d<today) bd=d; });
         if(!bd) return;
-        var lf=likeForLikeChange(qty, nowMap, bd.map); if(!lf.n) return;
-        var added=otherChange(pts, cut, bd.d, lf.change);
-        rows+='<div class="prow"><span>'+r[2]+', prices only</span><b class="gain '+cls(lf.change)+'">'+sgn(lf.change)+money(Math.abs(lf.change))+(lf.pct!=null?' ('+sgn(lf.pct)+Math.abs(lf.pct).toFixed(1)+'%)':'')+'</b></div>'+
+        var lf=likeForLikeChange(qty, nowMap, settledPrices(days.filter(function(d){ return d.d<=cut; }))); if(!lf.n) return;
+        // The saved total was valued with that day's own prices, so what is left over has to be measured with them too.
+        var added=otherChange(pts, cut, bd.d, likeForLikeChange(qty, nowMap, bd.map).change);
+        var lp=lf.pct==null?null:Math.round(lf.pct*10)/10;
+        rows+='<div class="prow"><span>'+r[2]+', prices only</span><b class="gain '+cls(lf.change)+'">'+sgn(lf.change)+money(Math.abs(lf.change))+(lp!=null?' ('+sgn(lp)+Math.abs(lp).toFixed(1)+'%)':'')+'</b></div>'+
           (added!=null?'<div class="prow"><span>'+r[2]+', added, removed or other items</span><b class="gain '+cls(added)+'">'+sgn(added)+money(Math.abs(added))+'</b></div>':'');
       });
       if(rows) html+='<div class="pcost"><div class="prow"><span><b>Your collection, like for like</b></span><span></span></div>'+rows+'<p class="matchnote">Prices only keeps your copies the same and shows what the market did. Adding a box of pulls raises your total but is not a price gain.</p></div>';
@@ -12288,7 +12266,7 @@ label.acctsetrow { align-items:center; }
   function histSince(){ var first=todayKey();
     (STATE.cols||[]).forEach(function(c){ Object.keys(c.hist||{}).forEach(function(k){ if(k<first) first=k; }); });
     var d=new Date(first+"T12:00:00"); d.setDate(d.getDate()-8);
-    var m=new Date(); m.setDate(m.getDate()-31); if(m<d) d=m;   // the card sheet's 30 day range needs a month even on a new collection
+    var m=new Date(); m.setDate(m.getDate()-32); if(m<d) d=m;   // the 30 day figures need a month even on a new collection, and the market index reads three days at that end
     return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
   function fetchPriceHistory(){
     var reg=ebayReg();
@@ -12299,16 +12277,17 @@ label.acctsetrow { align-items:center; }
     if(Date.now()-_srvHist.at < 3*3600*1000 && _srvHist.since && _srvHist.since<=since) return Promise.resolve(false);
     var have=Object.keys(_srvHist.days).sort();
     var from=(have.length && _srvHist.since && _srvHist.since<=since) ? have[Math.max(0,have.length-2)] : since;
-    _srvHist.busy=api("/api/price-history?region="+encodeURIComponent(reg)+"&since="+from,"GET").then(function(r){
-      _srvHist.busy=null;
+    var held=_srvHist;   // switching region starts a new store, so a late reply for the old region is dropped, not mixed in
+    held.busy=api("/api/price-history?region="+encodeURIComponent(reg)+"&since="+from,"GET").then(function(r){
+      held.busy=null; if(_srvHist!==held) return false;
       var b=r && r.ok && r.body; if(!b || !b.days){ _srvHist.at=Date.now()-150*60*1000; return false; }
       b.days.forEach(function(d,i){ var day={};
         ["live","sold"].forEach(function(k,j){ var m=b[k]||{}; Object.keys(m).forEach(function(id){ var v=m[id][i]; if(v!=null && +v>0) (day[id]||(day[id]=[0,0]))[j]=+v; }); });
         _srvHist.days[d]=day; });
       _srvHist.at=Date.now(); if(!_srvHist.since || since<_srvHist.since) _srvHist.since=since;
       return b.days.length>0;
-    }).catch(function(){ _srvHist.busy=null; _srvHist.at=Date.now()-150*60*1000; return false; });
-    return _srvHist.busy;
+    }).catch(function(){ held.busy=null; held.at=Date.now()-150*60*1000; return false; });
+    return held.busy;
   }
   function dayPriceMap(d, mode){
     var k=(mode==="sold")?1:0, out={}, s=_srvHist.days[d], l=dayPriceStore()[d], id;
@@ -16778,8 +16757,10 @@ label.acctsetrow { align-items:center; }
   // into every platform's asset folder the same way CARD_IMG is (`tools/fetch_pal_art.py` refreshes them, so
   // the screen needs no third party at runtime and works offline). A Pal the card game has printed but this
   // table has no render for, or a file the build did not ship, falls back to that Pal's card art below.
-  var PAL_ART = {"Lamball":"PAL_Lamball.webp","Cattiva":"PAL_Cattiva.webp","Chikipi":"PAL_Chikipi.webp","Lifmunk":"PAL_Lifmunk.webp","Fuack":"PAL_Fuack.webp","Celaray":"PAL_Celaray.webp","Teafant":"PAL_Teafant.webp","Gumoss":"PAL_Gumoss.webp","Jolthog":"PAL_Jolthog.webp","Jolthog Cryst":"PAL_Jolthog_Cryst.webp","Depresso":"PAL_Depresso.webp","Pengullet":"PAL_Pengullet.webp","Penking":"PAL_Penking.webp","Hoocrates":"PAL_Hoocrates.webp","Melpaca":"PAL_Melpaca.webp","Kingpaca Cryst":"PAL_Kingpaca_Cryst.webp","Daedream":"PAL_Daedream.webp","Tanzee":"PAL_Tanzee.webp","Nox":"PAL_Nox.webp","Flambelle":"PAL_Flambelle.webp","Rooby":"PAL_Rooby.webp","Mau":"PAL_Mau.webp","Mau Cryst":"PAL_Mau_Cryst.webp","Rushoar":"PAL_Rushoar.webp","Foxparks":"PAL_Foxparks.webp","Killamari":"PAL_Killamari.webp","Fuddler":"PAL_Fuddler.webp","Eikthyrdeer":"PAL_Eikthyrdeer.webp","Eikthyrdeer Terra":"PAL_Eikthyrdeer_Terra.webp","Direhowl":"PAL_Direhowl.webp","Swee":"PAL_Swee.webp","Sweepa":"PAL_Sweepa.webp","Hangyu":"PAL_Hangyu.webp","Hangyu Cryst":"PAL_Hangyu_Cryst.webp","Woolipop":"PAL_Woolipop.webp","Azurobe":"PAL_Azurobe.webp","Sparkit":"PAL_Sparkit.webp","Kelpsea":"PAL_Kelpsea.webp","Kelpsea Ignis":"PAL_Kelpsea_Ignis.webp","Ribbuny":"PAL_Ribbuny.webp","Galeclaw":"PAL_Galeclaw.webp","Tombat":"PAL_Tombat.webp","Univolt":"PAL_Univolt.webp","Gobfin":"PAL_Gobfin.webp","Gobfin Ignis":"PAL_Gobfin_Ignis.webp","Loupmoon":"PAL_Loupmoon.webp","Cawgnito":"PAL_Cawgnito.webp","Arsox":"PAL_Arsox.webp","Bristla":"PAL_Bristla.webp","Cinnamoth":"PAL_Cinnamoth.webp","Elphidran":"PAL_Elphidran.webp","Elphidran Aqua":"PAL_Elphidran_Aqua.webp","Vanwyrm":"PAL_Vanwyrm.webp","Vanwyrm Cryst":"PAL_Vanwyrm_Cryst.webp","Felbat":"PAL_Felbat.webp","Vaelet":"PAL_Vaelet.webp","Beegarde":"PAL_Beegarde.webp","Elizabee":"PAL_Elizabee.webp","Lovander":"PAL_Lovander.webp","Leezpunk":"PAL_Leezpunk.webp","Leezpunk Ignis":"PAL_Leezpunk_Ignis.webp","Gorirat Terra":"PAL_Gorirat_Terra.webp","Surfent":"PAL_Surfent.webp","Surfent Terra":"PAL_Surfent_Terra.webp","Flopie":"PAL_Flopie.webp","Wixen Noct":"PAL_Wixen_Noct.webp","Katress":"PAL_Katress.webp","Katress Ignis":"PAL_Katress_Ignis.webp","Helzephyr":"PAL_Helzephyr.webp","Dinossom":"PAL_Dinossom.webp","Dinossom Lux":"PAL_Dinossom_Lux.webp","Bushi":"PAL_Bushi.webp","Bushi Noct":"PAL_Bushi_Noct.webp","Mammorest":"PAL_Mammorest.webp","Mammorest Cryst":"PAL_Mammorest_Cryst.webp","Petallia":"PAL_Petallia.webp","Incineram":"PAL_Incineram.webp","Incineram Noct":"PAL_Incineram_Noct.webp","Dazzi":"PAL_Dazzi.webp","Pyrin":"PAL_Pyrin.webp","Pyrin Noct":"PAL_Pyrin_Noct.webp","Relaxaurus":"PAL_Relaxaurus.webp","Relaxaurus Lux":"PAL_Relaxaurus_Lux.webp","Foxcicle":"PAL_Foxcicle.webp","Beakon":"PAL_Beakon.webp","Rayhound":"PAL_Rayhound.webp","Menasting":"PAL_Menasting.webp","Reindrix":"PAL_Reindrix.webp","Mossanda":"PAL_Mossanda.webp","Mossanda Lux":"PAL_Mossanda_Lux.webp","Chillet":"PAL_Chillet.webp","Chillet Ignis":"PAL_Chillet_Ignis.webp","Ragnahawk":"PAL_Ragnahawk.webp","Digtoise":"PAL_Digtoise.webp","Broncherry":"PAL_Broncherry.webp","Broncherry Aqua":"PAL_Broncherry_Aqua.webp","Dumud":"PAL_Dumud.webp","Kitsun":"PAL_Kitsun.webp","Kitsun Noct":"PAL_Kitsun_Noct.webp","Blazehowl":"PAL_Blazehowl.webp","Blazehowl Noct":"PAL_Blazehowl_Noct.webp","Warsect":"PAL_Warsect.webp","Sibelyx":"PAL_Sibelyx.webp","Maraith":"PAL_Maraith.webp","Shroomer Noct":"PAL_Shroomer_Noct.webp","Jormuntide":"PAL_Jormuntide.webp","Jormuntide Ignis":"PAL_Jormuntide_Ignis.webp","Suzaku":"PAL_Suzaku.webp","Suzaku Aqua":"PAL_Suzaku_Aqua.webp","Dazemu":"PAL_Dazemu.webp","Quivern":"PAL_Quivern.webp","Quivern Botan":"PAL_Quivern_Botan.webp","Reptyro":"PAL_Reptyro.webp","Reptyro Cryst":"PAL_Reptyro_Cryst.webp","Cryolinx":"PAL_Cryolinx.webp","Wumpo":"PAL_Wumpo.webp","Wumpo Botan":"PAL_Wumpo_Botan.webp","Sootseer":"PAL_Sootseer.webp","Blazamut":"PAL_Blazamut.webp","Anubis":"PAL_Anubis.webp","Prixter":"PAL_Prixter.webp","Astegon":"PAL_Astegon.webp","Grizzbolt":"PAL_Grizzbolt.webp","Lyleen":"PAL_Lyleen.webp","Lyleen Noct":"PAL_Lyleen_Noct.webp","Orserk":"PAL_Orserk.webp","Faleris":"PAL_Faleris.webp","Shadowbeak":"PAL_Shadowbeak.webp","Selyne":"PAL_Selyne.webp","Frostallion":"PAL_Frostallion.webp","Frostallion Noct":"PAL_Frostallion_Noct.webp","Jetragon":"PAL_Jetragon.webp"};
-  function palImgSrc(g){ var f=PAL_ART[g.name]; if(f) return "img/"+f; if(g.hero) return imgSrc(g.hero); return ""; }
+  var PAL_ART = {"Lamball":"PAL_Lamball.webp","Cattiva":"PAL_Cattiva.webp","Chikipi":"PAL_Chikipi.webp","Lifmunk":"PAL_Lifmunk.webp","Fuack":"PAL_Fuack.webp","Celaray":"PAL_Celaray.webp","Teafant":"PAL_Teafant.webp","Gumoss":"PAL_Gumoss.webp","Jolthog":"PAL_Jolthog.webp","Jolthog Cryst":"PAL_Jolthog_Cryst.webp","Depresso":"PAL_Depresso.webp","Pengullet":"PAL_Pengullet.webp","Penking":"PAL_Penking.webp","Hoocrates":"PAL_Hoocrates.webp","Melpaca":"PAL_Melpaca.webp","Kingpaca Cryst":"PAL_Kingpaca_Cryst.webp","Daedream":"PAL_Daedream.webp","Tanzee":"PAL_Tanzee.webp","Nox":"PAL_Nox.webp","Flambelle":"PAL_Flambelle.webp","Rooby":"PAL_Rooby.webp","Mau":"PAL_Mau.webp","Mau Cryst":"PAL_Mau_Cryst.webp","Rushoar":"PAL_Rushoar.webp","Foxparks":"PAL_Foxparks.webp","Killamari":"PAL_Killamari.webp","Fuddler":"PAL_Fuddler.webp","Eikthyrdeer":"PAL_Eikthyrdeer.webp","Eikthyrdeer Terra":"PAL_Eikthyrdeer_Terra.webp","Direhowl":"PAL_Direhowl.webp","Swee":"PAL_Swee.webp","Sweepa":"PAL_Sweepa.webp","Hangyu":"PAL_Hangyu.webp","Hangyu Cryst":"PAL_Hangyu_Cryst.webp","Woolipop":"PAL_Woolipop.webp","Azurobe":"PAL_Azurobe.webp","Sparkit":"PAL_Sparkit.webp","Kelpsea":"PAL_Kelpsea.webp","Kelpsea Ignis":"PAL_Kelpsea_Ignis.webp","Ribbuny":"PAL_Ribbuny.webp","Galeclaw":"PAL_Galeclaw.webp","Tombat":"PAL_Tombat.webp","Univolt":"PAL_Univolt.webp","Gobfin":"PAL_Gobfin.webp","Gobfin Ignis":"PAL_Gobfin_Ignis.webp","Loupmoon":"PAL_Loupmoon.webp","Cawgnito":"PAL_Cawgnito.webp","Arsox":"PAL_Arsox.webp","Bristla":"PAL_Bristla.webp","Cinnamoth":"PAL_Cinnamoth.webp","Elphidran":"PAL_Elphidran.webp","Elphidran Aqua":"PAL_Elphidran_Aqua.webp","Vanwyrm":"PAL_Vanwyrm.webp","Vanwyrm Cryst":"PAL_Vanwyrm_Cryst.webp","Felbat":"PAL_Felbat.webp","Vaelet":"PAL_Vaelet.webp","Beegarde":"PAL_Beegarde.webp","Elizabee":"PAL_Elizabee.webp","Lovander":"PAL_Lovander.webp","Leezpunk":"PAL_Leezpunk.webp","Leezpunk Ignis":"PAL_Leezpunk_Ignis.webp","Gorirat Terra":"PAL_Gorirat_Terra.webp","Surfent":"PAL_Surfent.webp","Surfent Terra":"PAL_Surfent_Terra.webp","Flopie":"PAL_Flopie.webp","Wixen Noct":"PAL_Wixen_Noct.webp","Katress":"PAL_Katress.webp","Katress Ignis":"PAL_Katress_Ignis.webp","Helzephyr":"PAL_Helzephyr.webp","Dinossom":"PAL_Dinossom.webp","Dinossom Lux":"PAL_Dinossom_Lux.webp","Bushi":"PAL_Bushi.webp","Bushi Noct":"PAL_Bushi_Noct.webp","Mammorest":"PAL_Mammorest.webp","Mammorest Cryst":"PAL_Mammorest_Cryst.webp","Petallia":"PAL_Petallia.webp","Incineram":"PAL_Incineram.webp","Incineram Noct":"PAL_Incineram_Noct.webp","Dazzi":"PAL_Dazzi.webp","Pyrin":"PAL_Pyrin.webp","Pyrin Noct":"PAL_Pyrin_Noct.webp","Relaxaurus":"PAL_Relaxaurus.webp","Relaxaurus Lux":"PAL_Relaxaurus_Lux.webp","Foxcicle":"PAL_Foxcicle.webp","Beakon":"PAL_Beakon.webp","Rayhound":"PAL_Rayhound.webp","Menasting":"PAL_Menasting.webp","Reindrix":"PAL_Reindrix.webp","Mossanda":"PAL_Mossanda.webp","Mossanda Lux":"PAL_Mossanda_Lux.webp","Chillet":"PAL_Chillet.webp","Chillet Ignis":"PAL_Chillet_Ignis.webp","Ragnahawk":"PAL_Ragnahawk.webp","Digtoise":"PAL_Digtoise.webp","Broncherry":"PAL_Broncherry.webp","Broncherry Aqua":"PAL_Broncherry_Aqua.webp","Dumud":"PAL_Dumud.webp","Kitsun":"PAL_Kitsun.webp","Kitsun Noct":"PAL_Kitsun_Noct.webp","Blazehowl":"PAL_Blazehowl.webp","Blazehowl Noct":"PAL_Blazehowl_Noct.webp","Warsect":"PAL_Warsect.webp","Sibelyx":"PAL_Sibelyx.webp","Maraith":"PAL_Maraith.webp","Shroomer Noct":"PAL_Shroomer_Noct.webp","Jormuntide":"PAL_Jormuntide.webp","Jormuntide Ignis":"PAL_Jormuntide_Ignis.webp","Suzaku":"PAL_Suzaku.webp","Suzaku Aqua":"PAL_Suzaku_Aqua.webp","Dazemu":"PAL_Dazemu.webp","Quivern":"PAL_Quivern.webp","Quivern Botan":"PAL_Quivern_Botan.webp","Reptyro":"PAL_Reptyro.webp","Reptyro Cryst":"PAL_Reptyro_Cryst.webp","Cryolinx":"PAL_Cryolinx.webp","Wumpo":"PAL_Wumpo.webp","Wumpo Botan":"PAL_Wumpo_Botan.webp","Sootseer":"PAL_Sootseer.webp","Blazamut":"PAL_Blazamut.webp","Anubis":"PAL_Anubis.webp","Prixter":"PAL_Prixter.webp","Astegon":"PAL_Astegon.webp","Grizzbolt":"PAL_Grizzbolt.webp","Lyleen":"PAL_Lyleen.webp","Lyleen Noct":"PAL_Lyleen_Noct.webp","Orserk":"PAL_Orserk.webp","Faleris":"PAL_Faleris.webp","Shadowbeak":"PAL_Shadowbeak.webp","Selyne":"PAL_Selyne.webp","Frostallion":"PAL_Frostallion.webp","Frostallion Noct":"PAL_Frostallion_Noct.webp","Jetragon":"PAL_Jetragon.webp","Fuack Ignis":"PAL_Fuack_Ignis.webp","Vixy":"PAL_Vixy.webp","Cremis":"PAL_Cremis.webp","Croajiro":"PAL_Croajiro.webp","Kingpaca":"PAL_Kingpaca.webp","Caprity":"PAL_Caprity.webp","Mozzarina":"PAL_Mozzarina.webp","Nitewing":"PAL_Nitewing.webp","Tocotoco":"PAL_Tocotoco.webp","Grintale":"PAL_Grintale.webp","Gorirat":"PAL_Gorirat.webp","Robinquill":"PAL_Robinquill.webp","Robinquill Terra":"PAL_Robinquill_Terra.webp","Wixen":"PAL_Wixen.webp","Helzephyr Lux":"PAL_Helzephyr_Lux.webp","Lunaris":"PAL_Lunaris.webp","Fenglope":"PAL_Fenglope.webp","Menasting Terra":"PAL_Menasting_Terra.webp","Warsect Terra":"PAL_Warsect_Terra.webp","Shroomer":"PAL_Shroomer.webp","Lullu":"PAL_Lullu.webp","Kikit":"PAL_Kikit.webp","Yakumo":"PAL_Yakumo.webp","Blazamut Ryu":"PAL_Blazamut_Ryu.webp","Mimog":"PAL_Mimog.webp","Xenovader":"PAL_Xenovader.webp","Xenogard":"PAL_Xenogard.webp","Verdash":"PAL_Verdash.webp","Dogen":"PAL_Dogen.webp","Knocklem":"PAL_Knocklem.webp","Bellanoir":"PAL_Bellanoir.webp","Bellanoir Libero":"PAL_Bellanoir_Libero.webp","Paladius":"PAL_Paladius.webp","Necromus":"PAL_Necromus.webp"};
+  // The Pal's own picture or nothing: a missing one shows as text (palNoPicture), never as the trading card.
+  function palImgSrc(g){ var f=PAL_ART[g.name]; return f ? "img/"+f : ""; }
+  function palNoPicture(g){ return g.upcoming ? upcomingPreviewHtml(g.name, g.upcoming) : '<span class="palpreview">'+(g.total?"No picture":"No cards yet")+'</span>'; }
   var paldexFilter = "all", paldexSort = "dex", paldexQuery = "", paldexVariant = "all", paldexWork = {}, paldexView = (function(){ try{ return localStorage.getItem("palvault-paldex-view")||"grid"; }catch(e){ return "grid"; } })();
   // Base Pal name: "Jormuntide - Surging Sea Serpent" -> "Jormuntide". The en dash is what separates the
   // Pal from its card title, so this also decides how the Missing screen's Pal goal groups cards. It reads
@@ -16909,18 +16890,6 @@ label.acctsetrow { align-items:center; }
       return String(a.revealed_at).localeCompare(String(b.revealed_at)) || String(a.source_url).localeCompare(String(b.source_url));
     });
     return { set:list[0].set, release_date:list[0].release_date, entries:list };
-  }
-  function revealTileHtml(pal,match,sharedDate){
-    var entry=match.entries[0], second=match.entries[1], label=entry.card_name||entry.set;
-    if(label.indexOf(pal+" ")===0) label=label.slice(pal.length).replace(/^\s*[-\u2013\u2014]\s*/,"");
-    var code=entry.card_number || entry.set_code, count=match.entries.length;
-    return '<button type="button" class="reveal-open" aria-haspopup="dialog">'+
-      '<span class="reveal-art'+(second && second.art?' paired':'')+'" aria-hidden="true">'+
-      revealFace(entry)+(second?revealFace(second):'')+'</span>'+
-      '<span class="reveal-caption"><strong>'+esc(pal)+'</strong><span>'+esc(label)+'</span>'+
-      '<small>'+esc(code)+(count>1?' · '+count+' prints':'')+'</small>'+
-      (sharedDate?'':'<span class="reveal-release">'+esc(entry.set)+' · '+esc(upcomingDateLabel(entry.release_date))+'</span>')+
-      '</span></button>';
   }
   function upcomingSheetHtml(pal, match, selected){
     if(!match || !match.entries || !match.entries.length) return "";
@@ -17361,29 +17330,24 @@ label.acctsetrow { align-items:center; }
       PAL_VARIANTS.map(function(v){ return '<span><i style="background:'+v.color+'"></i>'+esc(v.label)+'</span>'; }).join("") +
       '<span><i style="border:2px dashed var(--line);background:transparent"></i>not printed</span>' +
       '<span style="opacity:.72">Japanese printings are not in the English catalogue yet.</span>';
-    var list = paldexFiltered(all), sharedDate=false;
+    var list = paldexFiltered(all);
     if(upcomingOnly && legend){
       var entries=[];
       list.forEach(function(g){ Array.prototype.push.apply(entries,g.upcoming.entries); });
-      sharedDate=entries.length>0 && entries.every(function(e){return e.set===entries[0].set && e.release_date===entries[0].release_date;});
+      var sharedDate=entries.length>0 && entries.every(function(e){return e.set===entries[0].set && e.release_date===entries[0].release_date;});
       legend.innerHTML=entries.length ? '<div class="reveal-summary"><strong>'+esc(sharedDate?entries[0].set:"Upcoming cards")+'</strong>'+
         '<span>'+entries.length+(entries.length===1?' print':' prints')+(sharedDate?' · '+esc(upcomingDateLabel(entries[0].release_date)):'')+'</span></div>' : '';
     }
-    if(grid){ grid.className="palgrid"+(upcomingOnly?" reveal-grid":"")+(paldexView==="compact"?" compact":(paldexView==="list"?" list":"")); }
+    if(grid){ grid.className="palgrid"+(paldexView==="compact"?" compact":(paldexView==="list"?" list":"")); }
     if(!list.length){ grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>No Pals match</b>Try another filter or search.</div>'; return; }
     grid.innerHTML = "";
     list.forEach(function(g){
       var el = document.createElement("article");
       el.className = "paltile";
       var up = g.upcoming;
-      if(up && up.entries[0].art && (upcomingOnly || !g.total)){
-        el.classList.add("reveal-tile");
-        el.innerHTML=revealTileHtml(g.name,up,sharedDate);
-        el.querySelector(".reveal-open").onclick=function(){ openUpcomingPal(g.name,up); };
-        grid.appendChild(el);
-        return;
-      }
       var soon = up ? upcomingPhrase(up.set) : "";
+      // The heading above carries the date only when every reveal shares it.
+      var soonWhen = soon+(up && upcomingOnly && !sharedDate ? " \u00b7 "+upcomingDateLabel(up.release_date) : "");
       el.setAttribute("aria-label", g.name + (paldexLabel(g.name) ? " " + paldexLabel(g.name) : "") + ": " + (soon || (g.owned + " of " + g.total + " printings owned")));
       // All five slots always render, so "no promo exists for this Pal" stays visibly different from
       // "a promo exists and you do not own it".
@@ -17397,22 +17361,18 @@ label.acctsetrow { align-items:center; }
       var subRest = g.total ? g.percent+'% of variants'+(g.total && g.owned >= g.total ? " \u00b7 complete" : "") : (soon ? "" : "not printed yet");
       var subText = [paldexLabel(g.name), subRest].filter(Boolean).join(" \u00b7 ");
       var tint = (g.hero && g.hero.els && g.hero.els.length) ? artTint(g.hero) : null;
-      var haveArt = !!PAL_ART[g.name];
       el.innerHTML = '<span class="palart palart-pal"'+(tint ? ' style="--_pal:'+elVar(tint)+'"' : "")+'>' +
-          (palImgSrc(g) ? '<img src="'+palImgSrc(g)+'" alt="'+esc(g.name)+'" loading="lazy">' : up ? upcomingPreviewHtml(g.name, up) : '<span class="palpreview">No cards yet</span>') +
+          (palImgSrc(g) ? '<img src="'+palImgSrc(g)+'" alt="'+esc(g.name)+'" loading="lazy">' : palNoPicture(g)) +
           (g.total ? '<span class="palpct">'+g.owned+"/"+g.total+'</span>' : '') +
           (g.total && g.owned >= g.total ? '<span class="paldone">'+icon('check')+'</span>' : '') + '</span>' +
         '<button class="palname" type="button" aria-label="'+esc(g.name+" · "+countText)+'">'+esc(g.name)+'</button>' +
         '<div class="palsub">'+esc(subText)+'</div>' +
         '<div class="palprog" role="img" aria-label="'+g.owned+' of '+g.total+((g.total===1)?" printing":" printings")+' owned"><span style="width:'+g.percent+'%"></span></div>' +
-        '<div class="palcount">'+esc(countText)+(!g.total && up?'&nbsp;›':'')+'</div>' +
+        (g.total || !up ? '<div class="palcount">'+esc(countText)+'</div>' : '') +
         '<div class="palpips">'+pips+'</div>' +
-        (g.total && up ? '<button class="palreveal" type="button" aria-haspopup="dialog" aria-label="'+esc(g.name+" · "+soon)+'">'+revealFace(up.entries[0])+'<span>'+esc(soon)+'&nbsp;›</span></button>' : '');
-      // A render the bundle is missing should look like an older build, not like a broken tile.
-      if(haveArt){
-        var artImg = el.querySelector(".palart img");
-        if(artImg) artImg.onerror = function(){ artImg.onerror = null; artImg.src = imgSrc(g.hero); };
-      }
+        (up ? '<button class="palreveal" type="button" aria-haspopup="dialog" aria-label="'+esc(g.name+" · "+soonWhen)+'">'+revealFace(up.entries[0])+'<span>'+esc(soonWhen)+'&nbsp;›</span></button>' : '');
+      var artImg = el.querySelector(".palart > img");
+      if(artImg) artImg.onerror = function(){ artImg.outerHTML = palNoPicture(g); };
       if(!g.total){
         if(up) el.classList.add("soon");
         else el.style.opacity=".78";
@@ -17459,9 +17419,8 @@ label.acctsetrow { align-items:center; }
       box.innerHTML=top.map(function(g){
         var sugUp=upcomingMatch(g.name, g.cards, _upcomingEntries, Date.now());
         var sub=[paldexLabel(g.name), g.total ? g.owned+"/"+g.total+" printings" : "", sugUp ? upcomingPhrase(sugUp.set) : ""].filter(Boolean).join(" · ");
-        var img=palImgSrc(g)|| (g.hero?imgSrc(g.hero):"");
-        var face=sugUp && (paldexFilter==="upcoming" || !g.total) ? revealFace(sugUp.entries[0]) : "";
-        return '<div class="palsugrow" role="option" data-pal="'+esc(g.name)+'">'+(face || (img ? '<img src="'+esc(img)+'" alt="">' : ''))+'<div style="min-width:0"><div class="palsugname">'+hiName(g.name, qi.value.trim())+'</div><div class="palsugmeta">'+esc(sub)+'</div></div><span class="palsugno">'+(g.total || sugUp ? "" : "no cards yet")+'</span></div>';
+        var img=palImgSrc(g);
+        return '<div class="palsugrow" role="option" data-pal="'+esc(g.name)+'">'+(img ? '<img src="'+esc(img)+'" alt="">' : '')+'<div style="min-width:0"><div class="palsugname">'+hiName(g.name, qi.value.trim())+'</div><div class="palsugmeta">'+esc(sub)+'</div></div><span class="palsugno">'+(g.total || sugUp ? "" : "no cards yet")+'</span></div>';
       }).join("");
       Array.prototype.forEach.call(box.querySelectorAll(".palsugrow"), function(el){
         el.addEventListener("mousedown", function(e){ e.preventDefault(); var name=el.getAttribute("data-pal"); qi.value=name; paldexQuery=name; renderPaldex(); palSugClose(); qi.focus(); });

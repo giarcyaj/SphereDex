@@ -1,8 +1,8 @@
 'use strict';
 
 // Run with: node tools/test_pal_art.cjs
-// PalDex tiles use PAL_ART (wiki 3D renders). A printed Pal missing from that map
-// falls back to its trading card. This keeps that fallback from growing in silence.
+// PalDex tiles use PAL_ART (wiki 3D renders). A Pal missing from that map shows text,
+// never its trading card. This keeps the gaps from growing in silence.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -14,10 +14,11 @@ const source = fs.readFileSync(path.join(root, 'src', 'paldeck.html'), 'utf8');
 const catalogue = JSON.parse(fs.readFileSync(path.join(root, 'app', 'src', 'main', 'assets', 'paldeck_cards.json'), 'utf8'));
 const imgDir = path.join(root, 'docs', 'app', 'img');
 
-// Printed Pals with no official full-body render. palImgSrc falls back to the card
-// for these names only. Add a name here only when no official render exists, and
+// Printed Pals with no official full-body render, which show text. Add a name here only when no official render exists, and
 // remove it in the same change that adds the file.
-const CARD_ART_FALLBACK = [];
+const PRINTED_WITHOUT_RENDER = [];
+// The same, for Pals with an announced card and no render on the wiki yet.
+const UPCOMING_WITHOUT_RENDER = [];
 
 function jsMap(name) {
   const match = new RegExp('var ' + name + ' = (\\{.*?\\});').exec(source);
@@ -51,11 +52,18 @@ for (const card of catalogue.cards) {
 
 test('every printed Pal has a 3D render, except the documented wiki gaps', () => {
   const missing = printed.filter((name) => !palArt[name]).sort();
-  assert.deepEqual(missing, CARD_ART_FALLBACK.slice().sort());
-  for (const name of CARD_ART_FALLBACK) {
+  assert.deepEqual(missing, PRINTED_WITHOUT_RENDER.slice().sort());
+  for (const name of PRINTED_WITHOUT_RENDER) {
     assert.ok(paldexNo[name], name + ' is a real Paldex entry');
     assert.equal(palArt[name], undefined);
   }
+});
+
+test('every Pal with an announced card has a 3D render, except the documented wiki gaps', () => {
+  const feed = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'paldex', 'upcoming-cards.json'), 'utf8'));
+  const missing = [...new Set(feed.entries.map((entry) => entry.pal))].filter((name) => !palArt[name]).sort();
+  assert.deepEqual(missing, UPCOMING_WITHOUT_RENDER.slice().sort(),
+    'run python tools/fetch_pal_art.py, or list a Pal the wiki has no render for');
 });
 
 test('each PAL_ART file is a square transparent render named for that Pal', () => {
@@ -75,7 +83,7 @@ test('each PAL_ART file is a square transparent render named for that Pal', () =
   assert.deepEqual(onDisk.filter((file) => !referenced.has(file)), []);
 });
 
-test('palImgSrc uses the render and only then the card', () => {
+test('palImgSrc uses the render and never the card', () => {
   const match = /function palImgSrc\(g\)\{[^{}]*\}/.exec(source);
   assert.ok(match, 'palImgSrc is present');
   const sandbox = {
@@ -86,7 +94,8 @@ test('palImgSrc uses the render and only then the card', () => {
   assert.equal(sandbox.palImgSrc({ name: 'Lamball', hero: { id: 'EBP01-001' } }), 'img/PAL_Lamball.webp');
   assert.equal(sandbox.palImgSrc({ name: 'Mau', hero: { id: 'EPR-027' } }), 'img/PAL_Mau.webp');
   assert.equal(sandbox.palImgSrc({ name: 'Kitsun Noct', hero: { id: 'EBP02-078' } }), 'img/PAL_Kitsun_Noct.webp');
-  assert.equal(sandbox.palImgSrc({ name: 'Vixy' }), '');
+  assert.equal(sandbox.palImgSrc({ name: 'Herbil' }), '');
+  assert.equal(sandbox.palImgSrc({ name: 'Herbil', hero: { id: 'EBP01-001' } }), '');
   // The suggestion row used to say "no cards yet" whenever the 3D file was missing, including
   // printed Pals. That label belongs to a Pal with no printings or pending reveals.
   assert.match(source, /palsugno">'\+\(g\.total \|\| sugUp \? "" : "no cards yet"\)/);

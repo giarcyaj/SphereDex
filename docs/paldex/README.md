@@ -40,6 +40,10 @@ A row is a duplicate when `pal`, `set_code`, `card_number` (empty when null) and
 
 Leave out anything that is not a Pal. Do not add rumours. The app ignores a row that breaks this table.
 
+## Pal picture
+
+A PalDex tile always pictures the Pal, never the card. The card face shows on the small reveal button and in the sheet it opens. A Pal new to the feed therefore needs its render: run `python tools/fetch_pal_art.py`, size the new files with `python tools/normalise_pal_art.py PAL_<Name>.webp`, look at them, then add the new names to `PAL_ART` in `src/paldeck.html`. If the wiki has no render yet, list the Pal in `UPCOMING_WITHOUT_RENDER` in `tools/test_pal_art.cjs`, and its tile shows the set, date and card name as text.
+
 ## Reveal artwork
 
 Use the official English announcement linked by `source_url`. Verify the name, number and parallel suffix on the image itself. A single post can show multiple Pals or several prints, so check which photo belongs to each row. Preserve the original Pocketpair / Bushiroad image and the link back to the post.
@@ -64,7 +68,7 @@ The app uses bundled images for the offline snapshot. An earlier build with artw
 
 ## How the tile uses it
 
-The Upcoming filter lists Pals with a reveal whose `release_date` is today or later in UTC. The label `Card upcoming in <set>` names the soonest set. If the Pal has older cards, tapping this label opens its reveals while tapping the tile still opens missing cards. A Pal with no older cards opens its reveals directly. When a reveal has artwork, Upcoming shows the card face directly. Selecting a print in the detail sheet changes the picture, card number and source link together.
+The Upcoming filter lists Pals with a reveal whose `release_date` is today or later in UTC. The label `Card upcoming in <set>` names the soonest set. If the Pal has older cards, tapping this label opens its reveals while tapping the tile still opens missing cards. A Pal with no older cards opens its reveals directly. When a reveal has artwork, its card face shows on that label and in the sheet; the tile still pictures the Pal. If the reveals on screen have different dates, the label carries the date too. Selecting a print in the detail sheet changes the picture, card number and source link together.
 
 The app retires the reveal after its release date or when that specific number enters the catalogue. If the number is unknown, it checks for the Pal in that set. A reveal never adds to catalogue, wishlist, ownership or completion totals.
 

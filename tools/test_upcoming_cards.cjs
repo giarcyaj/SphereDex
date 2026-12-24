@@ -184,6 +184,25 @@ test('the PalDex upcoming filter retains both unprinted and reprinted Pals witho
   assert.match(source, /\.querySelector\("\.palname"\).onclick=openThisPal/);
 });
 
+test('a PalDex tile and search row picture the Pal, never its card', function() {
+  // An unprinted Pal with a revealed card, and every Pal under the Upcoming filter, once had the whole tile
+  // swapped for the card face. The card belongs on the small reveal button and in the sheet it opens.
+  const from = source.indexOf('function renderPaldex(');
+  const page = source.slice(from, source.indexOf('One local puzzle each day', from));
+  assert.ok(from > 0 && page.length > 1000);
+  const faces = page.split('\n').filter(line => line.includes('revealFace('));
+  assert.equal(faces.length, 1, 'only the reveal button shows a card face');
+  assert.match(faces[0], /class="palreveal"/);
+  assert.match(page, /class="palart palart-pal"[\s\S]{0,120}palImgSrc\(g\) \? '<img/);
+  assert.match(page, /img=palImgSrc\(g\);/);
+  // A picture that fails to load turns into text. It used to turn into the card.
+  assert.match(page, /onerror = function\(\)\{ artImg\.outerHTML = palNoPicture\(g\); \}/);
+  assert.doesNotMatch(page, /imgSrc\(g\.hero\)/);
+  assert.doesNotMatch(source, /reveal-tile|revealTileHtml/);
+  // With two release dates on the way the heading drops the date, so each reveal button has to carry its own.
+  assert.match(page, /upcomingOnly && !sharedDate \? " \\u00b7 "\+upcomingDateLabel\(up\.release_date\)/);
+});
+
 test('the sheet shows a revealed name and source, and never invents one', function() {
   const ctx = loadApp();
   const entries = ctx.upcomingNormalise(published()).entries;
@@ -339,7 +358,6 @@ test('official English reveals pair the correct Pal, print number, original phot
     assert.ok(sheet.includes('src="'+file+'"'),code);
     assert.ok(sheet.includes('href="'+entry.source_url+'"'));
     assert.ok(sheet.includes('EBP03-'+code));
-    assert.ok(ctx.revealTileHtml(pal,m,true).includes('src="'+file+'"'));
     if(m.entries.length>1) {
       assert.ok(sheet.includes('data-print="'+index+'" aria-pressed="true"'));
       assert.ok(!sheet.includes('REVEAL_'+m.entries[index?0:1].art.media));

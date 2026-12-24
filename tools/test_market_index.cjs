@@ -1,8 +1,8 @@
 'use strict';
 
 // Run with: node tools/test_market_index.cjs
-// The market index and the like for like split. The index must ignore cards entering or leaving the book,
-// and adding cards must never look like a price gain.
+// The market index and the like for like split. The index must follow the typical card, whatever a few wild
+// prices, one bad night or cards entering the book do, and adding cards must never look like a price gain.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,33 +20,126 @@ function appFunction(name) {
   throw new Error('Could not extract ' + name);
 }
 const ctx = vm.createContext({});
-vm.runInContext(['marketIndexSeries', 'marketIndexMove', 'likeForLikeChange', 'otherChange'].map(appFunction).join('\n'), ctx);
+vm.runInContext(['settledPrices', 'marketIndexMove', 'likeForLikeChange', 'otherChange'].map(appFunction).join('\n'), ctx);
 const addDays = (k, n) => { const d = new Date(k + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
-test('index starts at 1000 and tracks the average price ratio', () => {
-  const s = ctx.marketIndexSeries([
-    { d: '2026-10-01', map: { a: 10, b: 20 } },
-    { d: '2026-10-02', map: { a: 11, b: 20 } },   // +10% and 0% -> +5%
-  ]);
-  assert.equal(s[0].v, 1000);
-  assert.ok(Math.abs(s[1].v - 1050) < 1e-9);
+// A book where every card holds the same price each day unless `odd` says otherwise.
+function book(first, count, prices, odd) {
+  return Array.from({ length: count }, (_, i) => {
+    const d = addDays(first, i), map = Object.assign({}, prices);
+    Object.assign(map, odd && odd(d, i));
+    return { d, map };
+  });
+}
+const flat = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['c' + i, 1 + i]));
+const near = (got, want) => assert.ok(Math.abs(got - want) < 1e-9, got + ' is ' + want);
+
+test('a market that rises or falls together reads as exactly that move', () => {
+  const up = book('2026-10-01', 20, flat, (d) => d > '2026-10-13'
+    ? Object.fromEntries(Object.entries(flat).map(([id, p]) => [id, p * 1.1])) : null);
+  near(ctx.marketIndexMove(up, 7, '2026-10-20', addDays), 10);
+  const down = book('2026-10-01', 20, flat, (d) => d > '2026-10-13'
+    ? Object.fromEntries(Object.entries(flat).map(([id, p]) => [id, p * 0.8])) : null);
+  near(ctx.marketIndexMove(down, 7, '2026-10-20', addDays), -20);
 });
 
-test('a card entering the book does not move the index', () => {
-  const s = ctx.marketIndexSeries([
-    { d: '2026-10-01', map: { a: 10 } },
-    { d: '2026-10-02', map: { a: 10, z: 500 } },
-  ]);
-  assert.ok(Math.abs(s[1].v - 1000) < 1e-9);
+test('cards that bounce up and back do not ratchet the index', () => {
+  // A quarter of the book doubles and halves on alternate days. The old index chained the plain mean of the
+  // daily ratios, so this flat market climbed every day; that is how a falling month read +6,093%.
+  const days = book('2026-10-01', 40, flat, (d, i) => i % 2 ? { c1: 4, c2: 6, c3: 8, c4: 10, c5: 12, c6: 14, c7: 16, c8: 18, c9: 20, c10: 22 } : null);
+  const end = days[days.length - 1].d;
+  near(ctx.marketIndexMove(days, 7, end, addDays), 0);
+  near(ctx.marketIndexMove(days, 30, end, addDays), 0);
 });
 
-test('weekly move needs history old enough, otherwise null', () => {
-  const s = ctx.marketIndexSeries([
-    { d: '2026-10-10', map: { a: 10 } }, { d: '2026-10-17', map: { a: 12 } },
-  ]);
-  assert.ok(Math.abs(ctx.marketIndexMove(s, 7, '2026-10-17', addDays) - 20) < 1e-9);
-  assert.equal(ctx.marketIndexMove(s, 30, '2026-10-17', addDays), null);
+test('a few wild prices cannot swing the index', () => {
+  // EBP02-065 really went from 0.06 to 31.90, and ESOUL-014 from 31.39 to 12,500, and both stayed there.
+  const days = book('2026-10-01', 20, flat, (d) => d > '2026-10-13' ? { c1: 31.9 * 40, c2: 12500 } : null);
+  near(ctx.marketIndexMove(days, 7, '2026-10-20', addDays), 0);
+});
+
+test('one bad night does not read as a crash, or as a boom a week later', () => {
+  const days = book('2026-12-01', 30, flat, (d) => d === '2026-12-20'
+    ? Object.fromEntries(Object.entries(flat).map(([id, p]) => [id, p * 0.2])) : null);
+  for (const end of ['2026-12-20', '2026-12-21', '2026-12-27', '2026-12-28', '2026-12-29']) {
+    near(ctx.marketIndexMove(days.filter((p) => p.d <= end), 7, end, addDays), 0);
+  }
+});
+
+test('cards entering or leaving the book do not move the index', () => {
+  const days = book('2026-10-01', 20, flat, (d) => d > '2026-10-13' ? { z1: 500, z2: 900 } : { y1: 700 });
+  near(ctx.marketIndexMove(days, 7, '2026-10-20', addDays), 0);
+});
+
+test('a move needs history old enough, otherwise null', () => {
+  const days = [{ d: '2026-10-10', map: { a: 10 } }, { d: '2026-10-17', map: { a: 12 } }];
+  near(ctx.marketIndexMove(days, 7, '2026-10-17', addDays), 20);
+  assert.equal(ctx.marketIndexMove(days, 30, '2026-10-17', addDays), null);
+  assert.equal(ctx.marketIndexMove(days.slice(0, 1), 7, '2026-10-17', addDays), null);
   assert.equal(ctx.marketIndexMove([], 7, '2026-10-17', addDays), null);
+});
+
+test('the page feeds saved days straight in, and asks the server for enough of them', () => {
+  const page = appFunction('marketIndexHtml');
+  assert.match(page, /marketIndexMove\(days,7,today,dayKeyAdd\), month=marketIndexMove\(days,30,today,dayKeyAdd\)/);
+  // A 30 day move reads the three saved days ending 30 days ago, so the request goes back 32.
+  assert.match(appFunction('histSince'), /setDate\(m\.getDate\(\)-32\)/);
+});
+
+// The Market index box as the page draws it, for a device whose local date is `today` holding `now`.
+function box(days, today, now, asOf, own) {
+  const c = vm.createContext({
+    todayKey: () => today, dayKeyAdd: addDays, LIVE_ASOF: asOf ? Date.parse(asOf) : 0, SOLD_ASOF: 0,
+    PRICEBOOK: now, PRICEBOOK_SOLD: {}, money: (n) => n.toFixed(2),
+    CARDS: Object.keys(now).map((id) => ({ id })), o: (id) => ({ qty: (own || {})[id] || 0 }), rawCount: (q) => q,
+    _srvHist: { days: Object.fromEntries(days.map((p) => [p.d, Object.fromEntries(Object.entries(p.map).map(([id, v]) => [id, [v, 0]]))])) }
+  });
+  vm.runInContext(['settledPrices', 'marketIndexMove', 'likeForLikeChange', 'otherChange', 'marketIndexHtml'].map(appFunction).join('\n'), c);
+  return (pts) => c.marketIndexHtml('live', pts || []).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+}
+const scaled = (by) => Object.fromEntries(Object.entries(flat).map(([id, p]) => [id, p * by]));
+
+test('one bad night is not counted twice where the local date turns over before the nightly run', () => {
+  // Morning of 21 Dec in Sydney is still 20 Dec in UTC, so the book in hand is the bad one saved as 20 Dec.
+  const days = book('2026-11-10', 41, flat, (d) => d === '2026-12-20' ? scaled(0.2) : null);
+  const page = box(days, '2026-12-21', scaled(0.2), '2026-12-20T01:01:00Z')();
+  assert.match(page, /\|0\.0%\|This week\|0\.0%\|This month\|/);
+  // Once the next nightly run lands the book is a new one, and it does count.
+  const risen = book('2026-11-10', 41, flat, (d) => d >= '2026-12-20' ? scaled(1.1) : null);
+  assert.match(box(risen, '2026-12-21', scaled(1.1), '2026-12-21T01:01:00Z')(), /\|\+10\.0%\|This week\|/);
+});
+
+test('like for like is not thrown by a bad night at the start of the week', () => {
+  const days = book('2026-11-10', 47, flat, (d) => d === '2026-12-20' ? scaled(0.2) : null);
+  const own = { c9: 1 };   // worth 10, but saved as 2 on 20 Dec
+  const page = box(days, '2026-12-27', flat, '2026-12-27T01:01:00Z', own)([{ d: '2026-12-20', v: 2 }, { d: '2026-12-27', v: 10 }]);
+  assert.match(page, /This week, prices only\|0\.00 \(0\.0%\)/);
+  // The saved total was low for the same reason, so none of that gap may be reported as cards added.
+  assert.match(page, /This week, added, removed or other items\|0\.00\|/);
+});
+
+test('a move too small to show has no sign or colour', () => {
+  for (const by of [1.0003, 0.9997]) {
+    const days = book('2026-11-10', 44, flat, (d) => d > '2026-12-17' ? scaled(by) : null);
+    const page = box(days, '2026-12-24', scaled(by), '2026-12-24T01:01:00Z')();
+    assert.match(page, /\|0\.0%\|This week\|0\.0%\|This month\|/);
+  }
+});
+
+test('a late history reply for the previous market is dropped', async () => {
+  const waiting = [];
+  const c = vm.createContext({
+    region: 'co.uk', apiBase: () => 'x', histSince: () => '2026-11-22', encodeURIComponent, Date, Promise, Object, Math,
+    _srvHist: { region: '', days: {}, at: 0, since: '', busy: null },
+    api: () => new Promise((done) => waiting.push(done))
+  });
+  vm.runInContext('function ebayReg(){ return region; }\n' + appFunction('fetchPriceHistory'), c);
+  const reply = (price) => ({ ok: true, body: { days: ['2026-12-10'], live: { a: [price] }, sold: {} } });
+  const uk = c.fetchPriceHistory(); c.region = 'ca'; const ca = c.fetchPriceHistory();
+  waiting[1](reply(900)); assert.equal(await ca, true);
+  waiting[0](reply(400)); assert.equal(await uk, false);
+  assert.equal(c._srvHist.region, 'ca');
+  assert.equal(c._srvHist.days['2026-12-10'].a[0], 900);
 });
 
 test('like for like ignores cards without a price on both days and reflects price only', () => {

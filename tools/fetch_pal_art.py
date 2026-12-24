@@ -21,7 +21,7 @@ import argparse, io, json, os, re, sys, time
 import urllib.error, urllib.parse, urllib.request
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-CATALOGUE = os.path.join(REPO, "app", "src", "main", "assets", "paldeck_cards.json")
+SOURCE = os.path.join(REPO, "src", "paldeck.html")
 IMG_OUT = os.path.join(REPO, "docs", "app", "img")
 RAW_CACHE = os.path.join(REPO, "stage", "pals", "raw")
 MAP_OUT = os.path.join(REPO, "stage", "pals", "pal_art.json")
@@ -67,18 +67,10 @@ def http_bytes(url, tries=3):
 
 
 def pal_names():
-    """Base Pal names from the card catalogue, in catalogue order (deduped)."""
-    data = json.load(io.open(CATALOGUE, encoding="utf-8"))
-    if isinstance(data, dict):
-        data = data.get("cards") or data.get("rows") or []
-    out = []
-    for c in data:
-        if (c.get("kind") or "") != "Pal":
-            continue
-        name = (c.get("name") or "").split(" \u2013 ")[0].strip()
-        if name and name not in out:
-            out.append(name)
-    return out
+    """Every Pal on the PalDex, in PalDex order. An unprinted Pal has a tile too, and its first card can be
+    announced at any time, so its render has to be here before then."""
+    src = io.open(SOURCE, encoding="utf-8").read()
+    return list(json.loads(re.search(r"var PALDEX_NO\s*=\s*(\{.*?\});", src).group(1)))
 
 
 def file_title(name):
@@ -147,11 +139,11 @@ def main():
         print("  var PAL_ART = " + json.dumps(table, ensure_ascii=False, indent=2).replace("\n", "\n  ") + ";")
         return
 
-    print("== Pal artwork ==  %d Pals in the catalogue" % len(names))
+    print("== Pal artwork ==  %d Pals on the PalDex" % len(names))
     found, missing = resolve(names)
     print("resolved: %d   no wiki render: %d" % (len(found), len(missing)))
     if missing:
-        print("  without a render (these fall back to card art): " + ", ".join(missing))
+        print("  without a render (card art if printed, text if not): " + ", ".join(missing))
     if args.dry_run:
         for n, (url, w, h) in list(found.items())[:8]:
             print("  e.g. %-20s %sx%s %s" % (n, w, h, url))
@@ -193,7 +185,7 @@ def main():
 
     for name in list(mp):
         if name not in found:
-            del mp[name]                                       # a Pal the catalogue has dropped
+            del mp[name]                                       # a Pal the PalDex has dropped
     io.open(MAP_OUT, "w", encoding="utf-8", newline="\n").write(
         json.dumps(mp, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
