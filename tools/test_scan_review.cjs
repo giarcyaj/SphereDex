@@ -251,6 +251,93 @@ test('moveVariant moves qty between printings and re-prices the capture', () => 
   ]);
 });
 
+// Track paid: adding a scan with a paid price used to replace the old one for good, so undoing the scan left the
+// other copies at the wrong price.
+function paidApp(before) {
+  const a = seed(app(), { type: 'graded' });   // seed() records one capture; make it one these tests never touch
+  a.entry = a.col.own['EBP01-001'];
+  if (before) a.entry.paidRaw = before;
+  a.scan = (value, id) => { const it = { id: id || 'EBP01-001', colId: 'test', dest: 'collection', type: 'raw', qty: 1, edition: '1', value: 1 };
+    if (value != null) it.paid = a.sandbox.scanPaidSet(a.col.own[it.id], '1', value); a.api.record(it); return it; };
+  a.undo = (it) => { a.api.restore(it); a.api.session.items.splice(a.api.session.items.indexOf(it), 1); };
+  return a;
+}
+const plain = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+
+test('undoing a scan puts the paid price back', () => {
+  let a = paidApp({ 1: 4, jp: 9 });
+  let s1 = a.scan(12);
+  assert.deepEqual(plain(a.entry.paidRaw), { 1: 12, jp: 9 });
+  a.undo(s1);
+  assert.deepEqual(plain(a.entry.paidRaw), { 1: 4, jp: 9 }, 'the old price is back and the other printing untouched');
+  a = paidApp(); s1 = a.scan(12); a.undo(s1);
+  assert.equal(a.entry.paidRaw, undefined, 'no price before, none after');
+  a = paidApp({ 1: 0 }); s1 = a.scan(12); a.undo(s1);
+  assert.deepEqual(plain(a.entry.paidRaw), { 1: 0 }, 'a card that was free stays free');
+  a = paidApp({ 1: 4 }); s1 = a.scan(null); a.undo(s1);
+  assert.deepEqual(plain(a.entry.paidRaw), { 1: 4 }, 'a scan with no paid price never touches it');
+});
+
+test('several scans of one card can be undone in any order', () => {
+  const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  orders.forEach((order) => {
+    const a = paidApp({ 1: 4 }), s = [a.scan(10), a.scan(11), a.scan(12)];
+    order.forEach((i, step) => {
+      a.undo(s[i]);
+      const left = order.slice(step + 1);
+      assert.equal(a.entry.paidRaw[1], left.length ? 10 + Math.max(...left) : 4, order + ' after step ' + step);
+    });
+  });
+});
+
+test('a paid price typed in by hand after the scan is left alone', () => {
+  const a = paidApp({ 1: 4 }), s1 = a.scan(10);
+  a.entry.paidRaw[1] = 25;
+  const s2 = a.scan(12);
+  a.undo(s1);
+  assert.equal(a.entry.paidRaw[1], 12);
+  a.undo(s2);
+  assert.equal(a.entry.paidRaw[1], 25, 'back to the typed price, not past it');
+  const s3 = a.scan(13); a.entry.paidRaw[1] = 30; a.undo(s3);
+  assert.equal(a.entry.paidRaw[1], 30);
+});
+
+test('correcting the printing takes the paid price along, and undo clears it from both', () => {
+  const a = paidApp({ 1: 4 });
+  const variant = card('EBP01-001-SR', 'Lamball', 'EBP01-001', 'SR');
+  a.sandbox.CARDS.push(variant); a.sandbox.byNumberIdx['EBP01-001-SR'] = variant;
+  a.col.own['EBP01-001-SR'] = { qty: 1, rawCounts: { 1: 1 }, graded: [], paidRaw: { 1: 80 } };
+  const s1 = a.scan(10), s2 = a.scan(12);
+  a.api.moveVariant(s1, 'EBP01-001-SR');
+  assert.equal(a.entry.paidRaw[1], 12, 'the later scan still prices the first printing');
+  assert.equal(a.col.own['EBP01-001-SR'].paidRaw[1], 10);
+  a.undo(s2);
+  assert.equal(a.entry.paidRaw[1], 4);
+  a.undo(s1);
+  assert.equal(a.col.own['EBP01-001-SR'].paidRaw[1], 80);
+});
+
+test('correcting the printing after the price was changed by hand carries no price over', () => {
+  for (const [typed, owned] of [[25, true], [25, false], [null, false]]) {
+    const a = paidApp({ 1: 4 }), variant = card('EBP01-001-SR', 'Lamball', 'EBP01-001', 'SR'), s1 = a.scan(10);
+    a.sandbox.CARDS.push(variant); a.sandbox.byNumberIdx['EBP01-001-SR'] = variant;
+    if (typed == null) delete a.entry.paidRaw; else a.entry.paidRaw[1] = typed;
+    if (owned) a.col.own['EBP01-001-SR'] = { qty: 1, rawCounts: { 1: 1 }, graded: [], paidRaw: { 1: 80 } };
+    a.api.moveVariant(s1, 'EBP01-001-SR');
+    const to = a.col.own['EBP01-001-SR'];
+    assert.equal((to.paidRaw || {})[1], owned ? 80 : undefined, 'the outdated scan price is not put on the other printing');
+    assert.equal((a.entry.paidRaw || {})[1], typed == null ? undefined : typed, 'and the typed one stays where it was typed');
+    a.undo(s1);
+    assert.equal((to.paidRaw || {})[1], owned ? 80 : undefined);
+  }
+});
+
+test('Add records what the paid price replaced', () => {
+  const whole = fs.readFileSync(FILES.src, 'utf8');
+  assert.match(whole, /if\(scanPaid!=null && trackPaidOn\(\)\) paidMark=scanPaidSet\(x, ed, scanPaid\);/);
+  assert.match(whole, /if\(paidMark\) scanItem\.paid=paidMark;\s+SCAN_REVIEW\.record\(scanItem\);/);
+});
+
 test('moveVariant refuses impossible corrections without touching the collection', () => {
   const a = seed(app());
   const item = a.api.session.items[0];

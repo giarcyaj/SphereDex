@@ -20959,6 +20959,32 @@ label.acctsetrow { align-items:center; }
   function resetScanSession(){ scanSession.count=0; scanSession.value=0; scanSession.ts=0; scanSession.items=[]; scanSession.pending=[]; }
   function scanSessionTotal(){ return scanSession.items.reduce(function(sum,item){ return sum+(+item.value||0); },0); }
   function recordScan(item){ scanSession.items.push(item); scanSession.count=scanSession.items.length; scanSession.value=scanSessionTotal(); scanSession.ts=Date.now(); }
+  // Adding a scan with a paid price replaces what was paid for that printing's copies, so the capture keeps what
+  // it replaced and Undo can put it back. at is the order the prices went in: captures can be undone in any order.
+  var scanPaidSeq=0;
+  function scanPaidSet(entry, edition, value){
+    var k=rawEditionKey(edition), m=entry.paidRaw; if(!m || typeof m!=="object") m=entry.paidRaw={};
+    var was=Object.prototype.hasOwnProperty.call(m,k) ? m[k] : null;
+    m[k]=value;
+    return {was:was, set:value, at:++scanPaidSeq};
+  }
+  function scanPaidUndo(item, entry){
+    if(!item.paid) return;
+    var k=rawEditionKey(item.edition), next=null, m=entry.paidRaw;
+    scanSession.items.forEach(function(x){
+      if(x!==item && x.paid && x.colId===item.colId && x.id===item.id && rawEditionKey(x.edition)===k && x.paid.at>item.paid.at && (!next || x.paid.at<next.paid.at)) next=x; });
+    // A later capture has priced these copies since. Its price stays, and it now goes back to what was there first.
+    if(next){ if(next.paid.was===item.paid.set) next.paid.was=item.paid.was; return; }
+    if(!m || m[k]!==item.paid.set) return;                   // changed by hand since: that is not ours to undo
+    if(item.paid.was===null) delete m[k]; else m[k]=item.paid.was;
+    if(!Object.keys(m).length) delete entry.paidRaw;
+  }
+  // Does this printing still show a price a scan put there, or has it been changed or cleared by hand since?
+  function scanPaidHeld(item, entry){
+    var k=rawEditionKey(item.edition), last=item;
+    scanSession.items.forEach(function(x){ if(x.paid && x.colId===item.colId && x.id===item.id && rawEditionKey(x.edition)===k && x.paid.at>last.paid.at) last=x; });
+    return !!entry.paidRaw && entry.paidRaw[k]===last.paid.set;
+  }
   function scanRestore(item){
     if(item.dest==="wishlist"){
       // wasWished is per-capture history: THIS capture either added the wish or found it already
@@ -20971,7 +20997,7 @@ label.acctsetrow { align-items:center; }
     }
     var col=scanColById(item.colId); if(!col) return;
     var entry=col.own[item.id]; if(!entry) return;
-    if(item.type==="raw") changeRaw(entry,-(+item.qty||1),item.edition);
+    if(item.type==="raw"){ changeRaw(entry,-(+item.qty||1),item.edition); scanPaidUndo(item, entry); }
     else if(item.slabId) entry.graded=(entry.graded||[]).filter(function(g){return g.scanId!==item.slabId;});
   }
   function scanMoveVariant(item, nextId){
@@ -20981,7 +21007,11 @@ label.acctsetrow { align-items:center; }
     changeRaw(source,-qty,item.edition);
     var target=col.own[next.id]; if(!target) target=col.own[next.id]={qty:0,wish:false,cond:source.cond||"Near Mint",notes:"",mkt:0,last:0,avg:0,graded:[]};
     changeRaw(target,qty,item.edition);
-    item.id=next.id; item.value=unitOfEntry(next.id, null, target)*qty; scanSession.value=scanSessionTotal(); scanSession.ts=Date.now();
+    // The price goes with the copy, back to what each printing had. One changed by hand since stays where it is.
+    var held=!!item.paid && scanPaidHeld(item, source);
+    if(item.paid) scanPaidUndo(item, source);
+    item.id=next.id; if(held) item.paid=scanPaidSet(target, item.edition, item.paid.set); else delete item.paid;
+    item.value=unitOfEntry(next.id, null, target)*qty; scanSession.value=scanSessionTotal(); scanSession.ts=Date.now();
     save(); scanRefreshPages(); refreshScanSessionUI(); renderScanReview();
   }
   function scanPendingHits(q){
@@ -22485,13 +22515,15 @@ label.acctsetrow { align-items:center; }
             addedNotice(card.name+" · "+gr+" "+gd+(ed==="2"?" · 2nd Ed":(ed==="jp"?" · Japanese":""))+" → "+colName(colId),colName(colId));
           }
         } else {
-          var te=null;
-          addToCollection(colId, card.id, function(x){ te=x; scanLinkPrices(rec, colId, x); var scanPaid=paidNumber(($("scanPaid")||{}).value); if(scanPaid!=null && trackPaidOn()){ if(!x.paidRaw || typeof x.paidRaw!=="object") x.paidRaw={}; x.paidRaw[rawEditionKey(ed)]=scanPaid; } },ed);
+          var te=null, paidMark=null;
+          addToCollection(colId, card.id, function(x){ te=x; scanLinkPrices(rec, colId, x); var scanPaid=paidNumber(($("scanPaid")||{}).value); if(scanPaid!=null && trackPaidOn()) paidMark=scanPaidSet(x, ed, scanPaid); },ed);
           if(te) added=unitOfEntry(card.id, null, te);
           addedNotice(card.name+(ed==="2"?" · 2nd Ed":(ed==="jp"?" · Japanese":""))+" → "+colName(colId),colName(colId));
         }
         scanRefreshPages();
-        SCAN_REVIEW.record({id:card.id,colId:colId,dest:"collection",type:scanState.type,edition:rawEditionKey(ed),slabId:slabId,qty:1,value:(+added||0)});
+        var scanItem={id:card.id,colId:colId,dest:"collection",type:scanState.type,edition:rawEditionKey(ed),slabId:slabId,qty:1,value:(+added||0)};
+        if(paidMark) scanItem.paid=paidMark;
+        SCAN_REVIEW.record(scanItem);
       }
       SCAN_REVIEW.refresh();
       finishScan();

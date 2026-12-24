@@ -29,7 +29,7 @@ function appConstant(name) {
 const functionNames = [
   'rawCount', 'rawEditionKey', 'rawEditionLabel', 'rawCounts', 'rawKnownTotal', 'setRawCounts',
   'changeRaw', 'mergeRawCounts', 'csvNum', 'paidNumber', 'csvPaid', 'csvCell', 'csvEdition', 'csvText', 'collectionCsv',
-  'parseCsvRows', 'csvUnguard', 'parseCsvCollection', 'scanRestore', 'scanMoveVariant',
+  'parseCsvRows', 'csvUnguard', 'parseCsvCollection', 'scanPaidSet', 'scanPaidUndo', 'scanPaidHeld', 'scanRestore', 'scanMoveVariant',
   'scanSessionTotal', 'slabSig', 'cloneSlab', 'mergeEntry', 'globalEditDistance', 'globalTextScore',
   'fold', 'plainObj', 'cardMap', 'parseDeckList', 'isEmptyOwn',
   'importOwn', 'importHeaderKey', 'importRoles', 'importSplitNumber', 'importParallel', 'importLang', 'importQty', 'importCardId',
@@ -48,7 +48,7 @@ function app() {
     byNumberIdx: { [card.id]: card, [variant.id]: variant },
     SETS: { EBP01: { name: 'Dawn of Palpagos' } }, RARE_NAME: { C: 'Common' },
     SETTINGS: { defaultGrader: 'PSA' }, CUR: { code: 'GBP', dec: 2 },
-    scanSession: { items: [], value: 0, ts: 0 },
+    scanPaidSeq: 0, scanSession: { items: [], value: 0, ts: 0 },
     activeCol: () => col, scanColById: id => state.cols.find(c => c.id === id),
     priceMode: () => 'sold', unitOf: () => 2.5, unitOfEntry: () => 2.5,
     save() {}, scanRefreshPages() {}, refreshScanSessionUI() {}, renderScanReview() {}, toast() {}
@@ -174,6 +174,17 @@ test('undoing an older raw scan leaves later same-card scans and manual edits', 
   assert.equal(a.own[card.id].notes, 'Written after scanning');
   a.scanRestore(second);
   expectCounts(a, a.own[card.id], 1, 0, 0);
+});
+
+test('undoing a scan takes its paid price off with its copy', () => {
+  const a = app(), entry = { qty: 0, graded: [], paidRaw: { '1': 4 } }, item = capture(card.id, '1');
+  a.own[card.id] = entry;
+  a.changeRaw(entry, 1, '1');
+  a.changeRaw(entry, 1, '1');
+  item.paid = a.scanPaidSet(entry, '1', 12);
+  a.scanRestore(item);
+  expectCounts(a, entry, 1, 0, 0);
+  assert.deepEqual(plain(entry.paidRaw), { '1': 4 });
 });
 
 test('correcting a scanned printing moves only that scan quantity and edition', () => {
