@@ -18,7 +18,6 @@ on:
       version:
         description: "Catalogue version to publish. Must match CATALOGUE_VERSION in src/paldeck.html."
         required: true
-        default: "3"
       announce:
         description: "Also send the New sets notification to every opted in device"
         type: boolean
@@ -82,9 +81,18 @@ jobs:
       - name: Check an older build would now be offered the cards
         run: |
           prev=$(( ${{ inputs.version }} - 1 ))
-          served=$(curl -s "$BACKEND/api/catalogue?have=$prev")
-          echo "$served" | head -c 200; echo
-          echo "$served" | grep -q '"rows"' || { echo "::error::an app on version $prev was told it is up to date"; exit 1; }
+          curl -s "$BACKEND/api/catalogue?have=$prev" -o served.json
+          python - "$prev" <<'PY'
+          import json, sys
+          sent = json.load(open("payload.json", encoding="utf-8"))
+          got = json.load(open("served.json", encoding="utf-8"))
+          if got.get("version") != sent["version"]:
+              sys.exit("::error::the server is offering version %s, not %s" % (got.get("version"), sent["version"]))
+          missing = sorted({r[0] for r in sent["rows"]} - {r[0] for r in got.get("rows") or []})
+          if missing:
+              sys.exit("::error::an app on version %s would not get %d cards: %s" % (sys.argv[1], len(missing), ", ".join(missing[:20])))
+          print("version", got["version"], "with", len(got["rows"]), "cards is on offer")
+          PY
 
       - name: Tell people about it
         if: ${{ inputs.announce == true }}

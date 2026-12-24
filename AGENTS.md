@@ -102,7 +102,11 @@ the web app. After adding cards to `src/paldeck.html` (and bumping `CATALOGUE_VE
 ```bash
 python tools/make_native_catalog.py          # refreshes all three copies byte-identically
 python tools/make_native_catalog.py --check  # fails if any copy is stale
+python tools/catalogue.py --stamp            # records which cards the new CATALOGUE_VERSION stands for
 ```
+
+Then run the "Publish cards and announce a set" workflow with that version. Without the bump and the publish,
+installed apps are told they are up to date and never receive the new cards.
 
 Never hand-edit `paldeck_cards.json`.
 

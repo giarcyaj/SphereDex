@@ -5530,7 +5530,10 @@ label.acctsetrow { align-items:center; }
   // Eternal Ascent trial decks ETD03 and ETD04 (96 official English cards). An install
   // that already fetched that copy stored version 7 and now asks have=7, so republishing
   // as 7 would leave those decks out. 8 is newer than anything stored.
-  var CATALOGUE_VERSION = 8;
+  // 9 rather than 8 on purpose: EPR-030 to EPR-032 and ESOUL-012, 019 and 045 were baked in while this still
+  // said 8, so the payload published as 8 has none of them and every install was told it was up to date.
+  // tools/test_catalogue_version.py now fails when the card list changes and this number does not.
+  var CATALOGUE_VERSION = 9;
   var CAT_KEY = "palvault-catalogue";
   function recountCards(){
     TOTAL = CARDS.length;
