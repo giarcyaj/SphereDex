@@ -1,6 +1,6 @@
 # Upcoming PalDex cards
 
-This file is the contract for upcoming PalDex printings, including new cards for Pals with older prints. The app reads it live, so a daily reveal update is a pull request that changes the JSON only. Do not rebuild the app, and do not edit the Android, iOS, or web bundles, for a reveal-only change. Publishing an X post to News does not add it here. Verify each Pal against the official announcement before adding a record.
+This file is the contract for upcoming PalDex printings, including new cards for Pals with older prints. The app reads it live. For a text only reveal, update the JSON without editing the app bundles. When adding verified art, include the original image and refresh the offline copy as described below. Publishing an X post to News does not add it here. Verify each Pal against the official announcement before adding a record.
 
 ## Location and live URL
 
@@ -34,14 +34,37 @@ The app also ships a snapshot inside `src/paldeck.html` (`UPCOMING_CARDS_FALLBAC
 | `card_number` | entry | string or null | Printed number when official, such as `EBP02-049`. `null` when unknown. |
 | `source_url` | entry | string | Absolute `https` URL of the official post or page. |
 | `revealed_at` | entry | string | ISO 8601 timestamp of that post. |
+| `art` | entry | optional object | `media` identifies the official image and `frame` locates the printed card within it. Omit until the art is verified. |
 
 A row is a duplicate when `pal`, `set_code`, `card_number` (empty when null) and `source_url` are all the same. Two reveals of the same Pal are two rows when the post or the card number differs.
 
 Leave out anything that is not a Pal. Do not add rumours. The app ignores a row that breaks this table.
 
+## Reveal artwork
+
+Use the official English announcement linked by `source_url`. Verify the name, number and parallel suffix on the image itself. A single post can show multiple Pals or several prints, so check which photo belongs to each row. Preserve the original Pocketpair / Bushiroad image and the link back to the post.
+
+For example, the Shadowbeak standard print is the second photo of [the 24 December announcement](https://x.com/PalworldOCG_EN/status/2135918387318739001).
+
+```json
+{
+  "art": {
+    "media": "HaIUzWPbgAA8zDx",
+    "frame": [1920, 1080, 270, 178, 518, 724]
+  }
+}
+```
+
+1. Store the original JPEG from the official photo URL at `docs/app/img/REVEAL_<media>.jpg`. The media ID is the filename stem of the attached photo, for example `HaIUzWPbgAA8zDx`. Keep it separate from the released card catalogue and scanner data.
+2. Record the image width and height, followed by the left edge, top edge, width and height of the card face, all in pixels. Keep the full card in view, including the printed code. If the image or its frame is unknown, omit `art` and keep the text and source.
+3. Refresh `UPCOMING_CARDS_FALLBACK` in `src/paldeck.html` with the updated JSON on one line. Run `python tools/rebuild.py` and commit the original and mirrored images with the source and bundles. The build checks all three copies.
+4. Run `node --test tools/test_upcoming_cards.cjs`. In PalDex open Upcoming and check the face, print number and original link for every variant.
+
+The app uses bundled images for the offline snapshot. An earlier build with artwork support can load new images from the SphereDex site after a feed update. The app never needs to load the image from X directly.
+
 ## How the tile uses it
 
-The Upcoming filter lists Pals with a reveal whose `release_date` is today or later in UTC. The label `Card upcoming in <set>` names the soonest set. If the Pal has older cards, tapping this label opens its reveals while tapping the tile still opens missing cards. A Pal with no older cards opens its reveals directly. The sheet includes each matching announcement and links to its source.
+The Upcoming filter lists Pals with a reveal whose `release_date` is today or later in UTC. The label `Card upcoming in <set>` names the soonest set. If the Pal has older cards, tapping this label opens its reveals while tapping the tile still opens missing cards. A Pal with no older cards opens its reveals directly. When a reveal has artwork, Upcoming shows the card face directly. Selecting a print in the detail sheet changes the picture, card number and source link together.
 
 The app retires the reveal after its release date or when that specific number enters the catalogue. If the number is unknown, it checks for the Pal in that set. A reveal never adds to catalogue, wishlist, ownership or completion totals.
 

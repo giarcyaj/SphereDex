@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T10:48:11Z",
+  "updated_at": "2026-12-24T13:57:47Z",
   "entries": [
     {
       "pal": "Jetragon",
@@ -657,9 +657,20 @@
       "set_code": "EBP03",
       "release_date": "2027-01-30",
       "card_name": "Orserk – Axel's Enforcer",
-      "card_number": "EBP03-002",
+      "card_number": "EBP03-003",
       "source_url": "https://x.com/PalworldOCG_EN/status/2129652095498289647",
-      "revealed_at": "2026-12-06T19:00:01Z"
+      "revealed_at": "2026-12-06T19:00:01Z",
+      "art": {
+        "media": "HY3_6usbIAAweFY",
+        "frame": [
+          1200,
+          675,
+          81,
+          141,
+          328,
+          460
+        ]
+      }
     },
     {
       "pal": "Paladius",
@@ -667,9 +678,20 @@
       "set_code": "EBP03",
       "release_date": "2027-01-30",
       "card_name": "Paladius – Sworn to the Light",
-      "card_number": null,
+      "card_number": "EBP03-093SSP",
       "source_url": "https://x.com/PalworldOCG_EN/status/2129652099021787536",
-      "revealed_at": "2026-12-06T19:00:02Z"
+      "revealed_at": "2026-12-06T19:00:02Z",
+      "art": {
+        "media": "HY3_vdebAAAHtTW",
+        "frame": [
+          1200,
+          675,
+          81,
+          141,
+          328,
+          460
+        ]
+      }
     },
     {
       "pal": "Necromus",
@@ -677,9 +699,20 @@
       "set_code": "EBP03",
       "release_date": "2027-01-30",
       "card_name": "Necromus – Sworn to the Shadow",
-      "card_number": null,
+      "card_number": "EBP03-071SSP",
       "source_url": "https://x.com/PalworldOCG_EN/status/2129652099441197470",
-      "revealed_at": "2026-12-06T19:00:02Z"
+      "revealed_at": "2026-12-06T19:00:02Z",
+      "art": {
+        "media": "HY3_rRSasAEzGho",
+        "frame": [
+          1200,
+          675,
+          81,
+          141,
+          328,
+          460
+        ]
+      }
     },
     {
       "pal": "Lyleen",
@@ -687,9 +720,20 @@
       "set_code": "EBP03",
       "release_date": "2027-01-30",
       "card_name": "Lyleen – Lily's Empress",
-      "card_number": null,
+      "card_number": "EBP03-047OSR",
       "source_url": "https://x.com/PalworldOCG_EN/status/2130950669855347078",
-      "revealed_at": "2026-12-10T09:00:05Z"
+      "revealed_at": "2026-12-10T09:00:05Z",
+      "art": {
+        "media": "HZKjzd5aQAAc3Rn",
+        "frame": [
+          1200,
+          675,
+          85,
+          116,
+          335,
+          469
+        ]
+      }
     },
     {
       "pal": "Selyne",
@@ -697,9 +741,20 @@
       "set_code": "EBP03",
       "release_date": "2027-01-30",
       "card_name": "Selyne - Crescent Incarnate",
-      "card_number": null,
+      "card_number": "EBP03-075",
       "source_url": "https://x.com/PalworldOCG_EN/status/2130950649760378888",
-      "revealed_at": "2026-12-10T09:00:00Z"
+      "revealed_at": "2026-12-10T09:00:00Z",
+      "art": {
+        "media": "HZKknfpbMAAIlRi",
+        "frame": [
+          1200,
+          675,
+          85,
+          116,
+          335,
+          469
+        ]
+      }
     },
     {
       "pal": "Knocklem",
@@ -709,7 +764,18 @@
       "card_name": "Knocklem – Ironclad Knight",
       "card_number": "EBP03-051",
       "source_url": "https://x.com/PalworldOCG_EN/status/2133491296115495324",
-      "revealed_at": "2026-12-17T09:15:38Z"
+      "revealed_at": "2026-12-17T09:15:38Z",
+      "art": {
+        "media": "HZuunkAbIAA9IAP",
+        "frame": [
+          1921,
+          1081,
+          129,
+          226,
+          526,
+          736
+        ]
+      }
     },
     {
       "pal": "Lunaris",
@@ -719,7 +785,18 @@
       "card_name": "Lunaris – Enthralling Eyes",
       "card_number": "EBP03-098",
       "source_url": "https://x.com/PalworldOCG_EN/status/2133491243544154520",
-      "revealed_at": "2026-12-17T09:15:25Z"
+      "revealed_at": "2026-12-17T09:15:25Z",
+      "art": {
+        "media": "HZuuP9SbgAA94dn",
+        "frame": [
+          1921,
+          1081,
+          129,
+          226,
+          526,
+          736
+        ]
+      }
     },
     {
       "pal": "Shadowbeak",
@@ -727,9 +804,62 @@
       "set_code": "EBP03",
       "release_date": "2027-01-30",
       "card_name": "Shadowbeak – Victor's Creation",
-      "card_number": "EBP03-023",
+      "card_number": "EBP03-025",
       "source_url": "https://x.com/PalworldOCG_EN/status/2135918387318739001",
-      "revealed_at": "2026-12-24T02:00:01Z"
+      "revealed_at": "2026-12-24T02:00:01Z",
+      "art": {
+        "media": "HaIUzWPbgAA8zDx",
+        "frame": [
+          1920,
+          1080,
+          270,
+          178,
+          518,
+          724
+        ]
+      }
+    },
+    {
+      "pal": "Orserk",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Orserk – Axel's Enforcer",
+      "card_number": "EBP03-003SP",
+      "source_url": "https://x.com/PalworldOCG_EN/status/2135707009647276239",
+      "revealed_at": "2026-12-23T12:00:05Z",
+      "art": {
+        "media": "HaNg4IbakAACLJI",
+        "frame": [
+          1921,
+          1081,
+          129,
+          226,
+          526,
+          736
+        ]
+      }
+    },
+    {
+      "pal": "Shadowbeak",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Shadowbeak – Victor's Creation",
+      "card_number": "EBP03-025SP",
+      "source_url": "https://x.com/PalworldOCG_EN/status/2135707009647276239",
+      "revealed_at": "2026-12-23T12:00:05Z",
+      "art": {
+        "media": "HaNg4IbboAATkex",
+        "frame": [
+          1921,
+          1081,
+          129,
+          226,
+          526,
+          736
+        ]
+      }
     }
   ]
 }

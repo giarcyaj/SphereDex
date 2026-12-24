@@ -87,7 +87,12 @@ test('the published file matches the schema and PalDex names', function() {
   assert.equal(norm.entries.length, feed.entries.length, 'every entry must match docs/paldex/README.md');
   const keys = new Set();
   feed.entries.forEach(function(entry) {
-    assert.deepEqual(Object.keys(entry).sort(), ENTRY_FIELDS.slice().sort());
+    const fields=ENTRY_FIELDS.slice();
+    if(entry.art){
+      fields.push('art');
+      assert.ok(ctx.upcomingArt(entry.art),entry.pal+' has a valid card frame');
+    }
+    assert.deepEqual(Object.keys(entry).sort(), fields.sort());
     assert.equal(typeof entry.pal, 'string');
     assert.equal(Object.prototype.hasOwnProperty.call(names, entry.pal), true, 'unknown Pal ' + entry.pal);
     assert.equal(names[entry.pal] !== undefined, true);
@@ -145,14 +150,16 @@ test('the eight December booster reveals include four Pals with existing printin
   const prints = [{set:'EBP01',id:'EBP01-074'}, {set:'EBP01',id:'EBP01-074OSR'}, {set:'EBP01',id:'EBP01-074SP'}];
   const shadow = ctx.upcomingMatch('Shadowbeak', prints, entries, now);
   assert.equal(shadow.set, 'Eternal Ascent');
-  assert.equal(shadow.entries[0].card_number, 'EBP03-023');
+  assert.equal(shadow.entries[0].card_number, 'EBP03-025');
   assert.match(ctx.upcomingSheetHtml('Shadowbeak', shadow), /2135918387318739001/);
   assert.equal(prints.length, 3);
-  assert.equal(ctx.upcomingMatch('Shadowbeak', prints.concat({set:'EBP03',id:'EBP03-023'}), entries, now), null);
+  const standard=prints.concat({set:'EBP03',id:'EBP03-025'});
+  assert.equal(ctx.upcomingMatch('Shadowbeak', standard, entries, now).entries[0].card_number, 'EBP03-025SP');
+  assert.equal(ctx.upcomingMatch('Shadowbeak', standard.concat({set:'EBP03',id:'EBP03-025SP'}), entries, now), null);
   assert.equal(ctx.upcomingMatch('Shadowbeak', prints, entries, Date.parse('2027-01-31')), null);
   const orserk = ctx.upcomingMatch('Orserk', [{set:'EBP02',id:'EBP02-001'}], entries, now);
-  assert.equal(orserk.entries.length, 1);
-  assert.equal(orserk.entries[0].card_number, 'EBP03-002');
+  assert.equal(orserk.entries.length, 2);
+  assert.equal(orserk.entries[0].card_number, 'EBP03-003');
   assert.ok(ctx.upcomingMatch('Lyleen', [{set:'EBP01',id:'EBP01-049'}], entries, now));
   assert.ok(ctx.upcomingMatch('Selyne', [{set:'EBP02',id:'EBP02-074'}], entries, now));
   ctx.BROWSE_EXPANSIONS=[{sets:['EBP03'],logo:'LOGO_BP03'}];
@@ -288,7 +295,7 @@ test('stale device or network copies never downgrade an updated bundle', async f
   ctx.upcomingLoad();
   await flush();
   assert.equal(ctx._upcomingEntries.length, snapshot.entries.length);
-  assert.ok(ctx._upcomingEntries.some(e => e.card_number === 'EBP03-023'));
+  assert.ok(ctx._upcomingEntries.some(e => e.card_number === 'EBP03-025'));
 });
 
 test('Eternal Ascent lists the booster and both trial decks', function() {
@@ -298,4 +305,60 @@ test('Eternal Ascent lists the booster and both trial decks', function() {
   assert.match(source, /id:"td-ea-rg"[^}]*nk:\["TD03","Red・Green"\][^}]*date:"Dec 18, 2026"/);
   assert.match(source, /id:"td-ea-bp"[^}]*nk:\["TD04","Blue・Purple"\][^}]*date:"Dec 18, 2026"/);
   assert.match(source, /id="upScrim"/);
+});
+
+test('official English reveals pair the correct Pal, print number, original photo and announcement', () => {
+  const ctx=loadApp(), entries=ctx.upcomingNormalise(published()).entries;
+  const expected=[
+    ['Orserk','003','HY3_6usbIAAweFY','2129652095498289647'],
+    ['Orserk','003SP','HaNg4IbakAACLJI','2135707009647276239'],
+    ['Shadowbeak','025','HaIUzWPbgAA8zDx','2135918387318739001'],
+    ['Shadowbeak','025SP','HaNg4IbboAATkex','2135707009647276239'],
+    ['Lyleen','047OSR','HZKjzd5aQAAc3Rn','2130950669855347078'],
+    ['Knocklem','051','HZuunkAbIAA9IAP','2133491296115495324'],
+    ['Necromus','071SSP','HY3_rRSasAEzGho','2129652099441197470'],
+    ['Selyne','075','HZKknfpbMAAIlRi','2130950649760378888'],
+    ['Paladius','093SSP','HY3_vdebAAAHtTW','2129652099021787536'],
+    ['Lunaris','098','HZuuP9SbgAA94dn','2133491243544154520']
+  ];
+  for (const [pal,code,id,status] of expected) {
+    const m=ctx.upcomingMatch(pal,[],entries,Date.parse('2026-12-24T18:00:00Z'));
+    const index=m.entries.findIndex(e=>e.card_number==='EBP03-'+code);
+    assert.ok(index>=0,code);
+    const entry=m.entries[index];
+    assert.equal(entry.art.media,id);
+    assert.equal(entry.source_url,'https://x.com/PalworldOCG_EN/status/'+status);
+    const file='img/REVEAL_'+id+'.jpg';
+    const image=fs.readFileSync(path.join(root,'docs/app',file));
+    assert.equal(image.readUInt16BE(0),0xffd8);
+    assert.equal(image.readUInt16BE(image.length-2),0xffd9);
+    for(const dir of ['app/src/main/assets','ios/SphereDex/SphereDex/Resources']){
+      assert.ok(fs.readFileSync(path.join(root,dir,file)).equals(image));
+    }
+    const sheet=ctx.upcomingSheetHtml(pal,m,index);
+    assert.ok(sheet.includes('src="'+file+'"'),code);
+    assert.ok(sheet.includes('href="'+entry.source_url+'"'));
+    assert.ok(sheet.includes('EBP03-'+code));
+    assert.ok(ctx.revealTileHtml(pal,m,true).includes('src="'+file+'"'));
+    if(m.entries.length>1) {
+      assert.ok(sheet.includes('data-print="'+index+'" aria-pressed="true"'));
+      assert.ok(!sheet.includes('REVEAL_'+m.entries[index?0:1].art.media));
+    }
+  }
+});
+
+test('bad art never injects markup or prevents an otherwise valid reveal from opening', () => {
+  const ctx=loadApp(), good=published().entries.find(e=>e.art), a=good.art;
+  for(const art of [null,{}, {...a,media:'../badpath'}, {...a,media:'https://example.com/post'},
+      {...a,media:'abcde" onerror="run()'}, {...a,frame:[1200,675,80,140,0,460]},
+      {...a,frame:[1200,675,900,140,330,460]}, {...a,frame:[1200,675,'8;opacity:0',140,330,460]}]){
+    const row=ctx.upcomingNormalise({entries:[{...good,art}]}).entries[0];
+    assert.equal(row.card_number,good.card_number);
+    assert.equal(ctx.revealFace(row),'');
+    const sheet=ctx.upcomingSheetHtml(row.pal,{entries:[row]});
+    assert.ok(sheet.includes(row.source_url));
+    assert.doesNotMatch(sheet,/<img/);
+  }
+  const fresh=ctx.upcomingNormalise({entries:[{...good,art:{...a,media:'FutureArt1234'}}]}).entries[0];
+  assert.match(ctx.revealFace(fresh),/src="https:\/\/spheredex\.app\/app\/img\/REVEAL_FutureArt1234\.jpg"/);
 });

@@ -152,6 +152,35 @@ class RebuildTests(unittest.TestCase):
             for _, rel in rebuild.APP_IMG:
                 self.assertEqual((root / rel / "PAL_Lamball.webp").read_bytes(), b"test render")
 
+    def test_upcoming_print_art_is_checked_before_writing_and_then_mirrored(self):
+        feed = ('\n<script>var UPCOMING_CARDS_FALLBACK = {"entries":['
+                '{"pal":"Lamball"},{"card_number":"EBP03-003",'
+                '"art":{"media":"HY3_6usbIAAweFY","frame":[1200,675,81,141,328,460]}}]};</script>')
+        name = "REVEAL_HY3_6usbIAAweFY.jpg"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pages = self.prepare(root, canonical("old", feed))
+            err = io.StringIO()
+            with self.assertRaises(SystemExit):
+                self.run_main(tmp, err=err)
+            self.assertIn("REVEAL[EBP03-003]", err.getvalue())
+            self.assertIn(name, err.getvalue())
+            for rel, before in pages.items():
+                self.assertEqual((root / rel).read_text(encoding="utf-8"), before)
+            (root / rebuild.WEB_IMG / name).write_bytes(b"official reveal")
+            self.run_main(tmp)
+            for _, rel in rebuild.APP_IMG:
+                self.assertEqual((root / rel / name).read_bytes(), b"official reveal")
+
+    def test_malformed_reveal_references_cannot_skip_the_file_check(self):
+        prefix = "var UPCOMING_CARDS_FALLBACK = "
+        for bad in ('{"entries": [', '{}', '{"entries":[null]}'):
+            with self.subTest(bad=bad), self.assertRaises(rebuild.ArtError):
+                rebuild.art_refs(prefix + bad)
+        for media in ('"../external"', '"short"', '"' + 'x' * 65 + '"', '12345678', 'null'):
+            with self.subTest(media=media), self.assertRaisesRegex(rebuild.ArtError, "media id"):
+                rebuild.art_refs(prefix + '{"entries":[{"art":{"media":' + media + '}}]};')
+
     def test_artwork_is_verified_in_the_app_folders_after_mirroring(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
