@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const zlib = require('node:zlib');
 const { test } = require('node:test');
 
 const REPO = path.join(__dirname, '..');
@@ -288,4 +289,300 @@ test('warp of an upright quad reproduces the source card', () => {
   let colored = 0;
   for (let i = 0; i < crop.length; i += 4) if (crop[i] > 40) colored++;
   assert.ok(colored > 80 * 112 * 0.5, 'warped crop is the card, not the empty border');
+});
+
+// ---- Cards printed on their side (the structures) ----
+// The photo finder stands every wide shape up, so the stored description of a wide card has to
+// stand up as well. These run the real describeElement and the real finder on small copies of
+// real structure cards, with a canvas that turns and scales like a browser's.
+const WIDE = ['EBP01-016', 'EBP01-040', 'EBP01-043', 'EBP01-090', 'ETD01-019', 'EBP01-039',
+  'EBP01-039SR', 'EBP01-063', 'ETD02-008', 'EBP02-016', 'EBP02-039', 'ETD03-018'];
+const wideBase = (id) => id.replace(/SR$/, '');
+
+// Just enough PNG for the fixture: 8 bit palette, not interlaced.
+function readPng(file) {
+  const buf = fs.readFileSync(file);
+  const idat = [];
+  let w = 0, h = 0, palette = null;
+  for (let at = 8; at < buf.length;) {
+    const size = buf.readUInt32BE(at);
+    const type = buf.toString('latin1', at + 4, at + 8);
+    const body = buf.subarray(at + 8, at + 8 + size);
+    if (type === 'IHDR') {
+      w = body.readUInt32BE(0); h = body.readUInt32BE(4);
+      assert.deepEqual([body[8], body[9], body[12]], [8, 3, 0], '8 bit palette, not interlaced');
+    } else if (type === 'PLTE') palette = body;
+    else if (type === 'IDAT') idat.push(body);
+    at += size + 12;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const px = Buffer.alloc(w * h);
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const filter = raw[y * (w + 1)];
+    for (let x = 0; x < w; x++) {
+      const a = x ? px[y * w + x - 1] : 0;
+      const b = y ? px[(y - 1) * w + x] : 0;
+      const c = x && y ? px[(y - 1) * w + x - 1] : 0;
+      const p = a + b - c;
+      const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      const add = [0, a, b, (a + b) >> 1, paeth][filter];
+      px[y * w + x] = raw[y * (w + 1) + 1 + x] + add;
+      const i = (y * w + x) * 4, k = px[y * w + x] * 3;
+      rgba[i] = palette[k]; rgba[i + 1] = palette[k + 1]; rgba[i + 2] = palette[k + 2]; rgba[i + 3] = 255;
+    }
+  }
+  return { rgba, w, h };
+}
+function sample(img, x, y, ch) {
+  const cx = Math.max(0, Math.min(img.w - 1.001, x - 0.5)), cy = Math.max(0, Math.min(img.h - 1.001, y - 0.5));
+  const x0 = cx | 0, y0 = cy | 0, fx = cx - x0, fy = cy - y0;
+  const at = (xx, yy) => img.rgba[(yy * img.w + xx) * 4 + ch];
+  return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+}
+function resize(img, w, h) {
+  const out = { rgba: new Uint8ClampedArray(w * h * 4), w, h };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let ch = 0; ch < 4; ch++) {
+    out.rgba[(y * w + x) * 4 + ch] = sample(img, (x + 0.5) * img.w / w, (y + 0.5) * img.h / h, ch);
+  }
+  return out;
+}
+let sheet = null;
+function wideCards() {
+  if (!sheet) {
+    const all = readPng(path.join(__dirname, 'fixtures', 'scan', 'wide_cards.png'));
+    const w = all.w / 4, h = all.h / 3;
+    sheet = {};
+    WIDE.forEach((id, n) => {
+      const rgba = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        const from = (((n / 4 | 0) * h + y) * all.w + (n % 4) * w) * 4;
+        rgba.set(all.rgba.subarray(from, from + w * 4), y * w * 4);
+      }
+      sheet[id] = { rgba, w, h };
+    });
+  }
+  return sheet;
+}
+
+// Runs a function that is nested inside the photo picker, by name, from the shipped source.
+function nested(name) {
+  const src = fs.readFileSync(FILES.src, 'utf8');
+  const start = src.indexOf('    function ' + name + '(');
+  const end = src.indexOf('\n    }\n', start);
+  assert.ok(start > 0 && end > start, name + ' is defined');
+  return src.slice(start, end + 7);
+}
+function fakeDocument() {
+  return { createElement() {
+    const canvas = { width: 0, height: 0 };
+    let m = [1, 0, 0, 1, 0, 0];
+    canvas.getContext = () => ({
+      translate(x, y) { m = [m[0], m[1], m[2], m[3], m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; },
+      rotate(t) {
+        const c = Math.cos(t), s = Math.sin(t);
+        m = [m[0] * c + m[2] * s, m[1] * c + m[3] * s, m[2] * c - m[0] * s, m[3] * c - m[1] * s, m[4], m[5]];
+      },
+      drawImage(img, dx, dy, dw, dh) {
+        const out = canvas.px ||= new Uint8ClampedArray(canvas.width * canvas.height * 4);
+        const det = m[0] * m[3] - m[1] * m[2];
+        for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+          const ux = x + 0.5 - m[4], uy = y + 0.5 - m[5];
+          const u = (m[3] * ux - m[2] * uy) / det - dx, v = (m[0] * uy - m[1] * ux) / det - dy;
+          if (u < 0 || v < 0 || u >= dw || v >= dh) continue;
+          for (let ch = 0; ch < 4; ch++) out[(y * canvas.width + x) * 4 + ch] = sample(img, u * img.w / dw, v * img.h / dh, ch);
+        }
+      },
+      getImageData: () => ({ data: canvas.px || new Uint8ClampedArray(canvas.width * canvas.height * 4) }),
+    });
+    return canvas;
+  } };
+}
+function describer(MS) {
+  const ctx = vm.createContext({ document: fakeDocument(), MULTI_SCAN: MS, Uint8ClampedArray });
+  vm.runInContext(nested('describeElement') + '\nthis.describeElement=describeElement;', ctx);
+  return (img, wide) => ctx.describeElement({ naturalWidth: img.w, naturalHeight: img.h, ...img }, wide);
+}
+function wideIndex(MS, ids, squeezed) {
+  const describe = describer(MS), cards = wideCards();
+  const matrix = new Float32Array(ids.length * MS.DESC);
+  // The later sets ship their wide cards squeezed into the portrait tile instead of lying down.
+  ids.forEach((id, i) => matrix.set(describe(squeezed ? resize(cards[id], 63, 88) : cards[id], true), i * MS.DESC));
+  return { ids, bases: ids.map(wideBase), wide: ids.map(() => true), matrix };
+}
+// A photo of a card on a plain table, turned by deg. The copies are small, so enlarging one
+// smooths it. The grain puts back the fine print the finder looks for.
+function tablePhoto(card, deg) {
+  const w = 640, h = 640, rgba = new Uint8ClampedArray(w * h * 4);
+  const scale = Math.max(card.w, card.h) / 430;
+  const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = x + 0.5 - 330, dy = y + 0.5 - 315, i = (y * w + x) * 4;
+    const u = (dx * c + dy * s) * scale + card.w / 2, v = (dy * c - dx * s) * scale + card.h / 2;
+    const on = u >= 0 && v >= 0 && u < card.w && v < card.h;
+    const grain = ((x * 7 + y * 13) % 5) - 2;
+    const print = (((x >> 1) * 5 + (y >> 1) * 3) % 7 - 3) * 4;
+    for (let ch = 0; ch < 3; ch++) rgba[i + ch] = on ? sample(card, u, v, ch) + print : [122, 124, 128][ch] + grain;
+    rgba[i + 3] = 255;
+  }
+  return { rgba, w, h };
+}
+function matchBoth(MS, photo, index) {
+  const quads = MS.detect(photo.rgba, photo.w, photo.h);
+  const several = quads.map((q) => MS.matchDescriptor(MS.warp(photo.rgba, photo.w, photo.h, q.pts, 140, 196),
+    140, 196, index.matrix, index.ids, index.bases, index.wide));
+  return { quads, several, one: MS.matchSingle(photo, quads, index) };
+}
+
+test('a wide card is found lying down, standing up, upside down and tilted', () => {
+  const MS = engine();
+  for (const squeezed of [false, true]) {
+    const index = wideIndex(MS, WIDE, squeezed);
+    for (const id of WIDE) {
+      for (const deg of squeezed ? [7] : [0, 90, 180, 270, 7]) {
+        const at = id + ' at ' + deg + (squeezed ? ', squeezed picture' : '');
+        const got = matchBoth(MS, tablePhoto(wideCards()[id], deg), index);
+        assert.equal(got.quads.length, 1, at + ': one card seen');
+        // EBP01-039 and its SR are the same picture, so either printing is right. The sheet offers both.
+        assert.equal(wideBase(got.several[0].id), wideBase(id), at + ': Several cards');
+        assert.equal(wideBase(got.one?.id || ''), wideBase(id), at + ': One card');
+      }
+    }
+  }
+});
+
+test('a card turned by exactly half a right angle has four corners', () => {
+  const MS = engine();
+  const index = wideIndex(MS, WIDE);
+  for (const id of ['EBP01-016', 'EBP01-063', 'ETD02-008']) for (const deg of [45, 135, 225, 315, 45.3]) {
+    const at = id + ' at ' + deg, photo = tablePhoto(wideCards()[id], deg), got = matchBoth(MS, photo, index), pts = got.quads[0].pts;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) > 100, at + ': two corners are one point');
+    assert.equal(wideBase(got.several[0].id), id, at);
+    assert.equal(wideBase(got.one?.id || ''), id, at + ': One card');
+  }
+});
+
+test('a wide card that is not in the index is never opened with confidence', () => {
+  const MS = engine();
+  // The only two outdoor pictures among these twelve. With one gone the other has no rival left,
+  // so it may be offered, but only marked for a look. The full catalogue has more to choose from.
+  const outdoors = ['EBP01-063', 'ETD02-008'];
+  for (const id of WIDE) {
+    const index = wideIndex(MS, WIDE.filter((other) => wideBase(other) !== wideBase(id)));
+    const got = matchBoth(MS, tablePhoto(wideCards()[id], 0), index);
+    assert.equal(got.quads.length, 1, id);
+    if (outdoors.includes(id)) {
+      assert.ok(!got.several[0].matched || got.several[0].lowConf, id + ' needs a look');
+      assert.ok(!got.one || got.one.lowConf, id + ' needs a look');
+      continue;
+    }
+    assert.equal(got.several[0].matched, false, id + ' is not ' + got.several[0].guess);
+    assert.equal(got.one, null, id);
+  }
+});
+
+test('the bare wide layout, a plain rectangle and an empty table are not cards', () => {
+  const MS = engine();
+  const index = wideIndex(MS, WIDE);
+  const real = wideCards()['EBP01-016'];
+  function made(paint) {
+    const card = { rgba: new Uint8ClampedArray(real.rgba), w: real.w, h: real.h };
+    for (let y = 0; y < card.h; y++) for (let x = 0; x < card.w; x++) {
+      const to = paint(x, y);
+      if (to) card.rgba.set(to, (y * card.w + x) * 4);
+    }
+    return card;
+  }
+  // The real frame and rules panel around a flat picture, so only the layout matches.
+  const layout = made((x, y) => x > 3 && x < 40 && y > 3 && y < 56 ? [90, 90, 90] : null);
+  const halves = made((x) => x < 42 ? [70, 46, 30] : [236, 226, 206]);
+  const flat = made(() => [236, 226, 206]);
+  for (const [name, card] of Object.entries({ layout, halves, flat })) {
+    for (const deg of [0, 90]) {
+      const got = matchBoth(MS, tablePhoto(card, deg), index);
+      assert.equal(got.several.some((m) => m.matched), false, name);
+      assert.equal(got.one, null, name);
+    }
+  }
+  const empty = tablePhoto({ rgba: new Uint8ClampedArray(4), w: 0, h: 0 }, 0);
+  assert.equal(matchBoth(MS, empty, index).one, null);
+});
+
+test('the outline follows the card when half of it is a quiet panel', () => {
+  const MS = engine();
+  for (const id of WIDE) {
+    for (const deg of [0, 5, -8]) {
+      const photo = tablePhoto(wideCards()[id], deg);
+      const pts = MS.detect(photo.rgba, photo.w, photo.h)[0].pts;
+      // The quad is stood up, so its first corner is the card's bottom left and the next its top left.
+      const lean = Math.atan2(pts[2].y - pts[1].y, pts[2].x - pts[1].x) * 180 / Math.PI;
+      assert.ok(Math.abs(lean - deg) <= 2, id + ' at ' + deg + ' was outlined at ' + lean.toFixed(1));
+    }
+  }
+});
+
+test('an upright photo scores the same with wide cards marked in the index', () => {
+  const MS = engine();
+  const w = 140, h = 196, rgba = new Uint8ClampedArray(w * h * 4), rival = new Uint8ClampedArray(w * h * 4);
+  paintCard(rgba, w, 0, 0, w, h, 3);
+  paintCard(rival, w, 0, 0, w, h, 8);
+  const wide = wideIndex(MS, WIDE);
+  const ids = ['EBP01-006', 'EBP01-007'].concat(WIDE);
+  const matrix = new Float32Array(ids.length * MS.DESC);
+  matrix.set(MS.describe(rgba, w, h, false));
+  matrix.set(MS.describe(rival, w, h, false), MS.DESC);
+  matrix.set(wide.matrix, 2 * MS.DESC);
+  const flags = ids.map((id) => WIDE.includes(id));
+  assert.deepEqual(MS.matchDescriptor(rgba, w, h, matrix, ids, ids, flags), MS.matchDescriptor(rgba, w, h, matrix, ids, ids));
+  assert.equal(MS.matchDescriptor(rgba, w, h, matrix, ids, ids, flags).id, 'EBP01-006');
+});
+
+test('the stored index marks structures as wide and is rebuilt from the one phones saved before', async () => {
+  const src = fs.readFileSync(FILES.src, 'utf8');
+  const saved = {}, seen = [];
+  const card = (id, kind) => ({ id, base: id, kind });
+  const line = src.match(/  function isLandscapeCard\(c\)\{.*\}\n/)[0];
+  function boot() {
+    const ctx = vm.createContext({
+      CATALOGUE_VERSION: 8, CARDS: [card('EBP01-001', 'Pal'), card('EBP01-016', 'Structure'), card('EBP02-015', 'Structure')],
+      MULTI_SCAN: { DESC: 2 }, localArt: (c) => 'img/' + c.id + '.jpg', loadImg: (s) => Promise.resolve(s),
+      describeElement: (img, wide) => { seen.push([img, wide]); return [1, 2]; },
+      yieldTick: () => Promise.resolve(), Float32Array, Promise,
+      idbGet: (key) => Promise.resolve(saved[key] || null), idbPut: (key, value) => { saved[key] = value; },
+    });
+    vm.runInContext('var multiIndex=null, indexPromise=null;\n' + line
+      + ['indexKey', 'cardsForIndex', 'buildIndex', 'ensureIndex'].map(nested).join('') + 'this.ensureIndex=ensureIndex;', ctx);
+    return ctx.ensureIndex();
+  }
+  const flags = [false, true, true];
+  // What an installed app has stored: every picture described as if it were upright.
+  saved['v1-8-3'] = { ids: ['old'], bases: ['old'], matrix: new Float32Array(2) };
+  const built = await boot();
+  assert.deepEqual(Array.from(built.ids), ['EBP01-001', 'EBP01-016', 'EBP02-015'], 'the old index is not reused');
+  assert.deepEqual(Array.from(built.wide), flags);
+  assert.deepEqual(seen.map((s) => s[1]), flags);
+  const again = await boot();
+  assert.equal(seen.length, 3, 'the second launch reads the saved index');
+  assert.deepEqual(Array.from(again.wide), flags, 'and still knows which cards are wide');
+  assert.equal(src.split('index.matrix,index.ids,index.bases,index.wide)').length, 3, 'One card and Several cards both use it');
+});
+
+test('every bundled picture that is wider than tall belongs to a structure', () => {
+  const kinds = {};
+  for (const c of JSON.parse(fs.readFileSync(path.join(REPO, 'app', 'src', 'main', 'assets', 'paldeck_cards.json'), 'utf8')).cards) kinds[c.number] = c.kind;
+  const dir = path.join(REPO, 'docs', 'app', 'img');
+  let lying = 0;
+  for (const name of fs.readdirSync(dir)) {
+    const id = name.replace(/\.jpg$/, '');
+    if (id === name || !kinds[id]) continue;
+    const buf = fs.readFileSync(path.join(dir, name));
+    let at = 2;
+    while (buf[at + 1] < 0xC0 || buf[at + 1] > 0xC2) at += 2 + buf.readUInt16BE(at + 2);
+    if (buf.readUInt16BE(at + 7) > buf.readUInt16BE(at + 5)) {
+      lying++;
+      assert.equal(kinds[id], 'Structure', id + ' lies on its side, so the index has to stand it up');
+    }
+  }
+  assert.ok(lying > 0);
 });

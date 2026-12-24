@@ -185,7 +185,7 @@ function boot(opts) {
     console: console,
   };
   const src = sourceOf(FILES.src);
-  const script = ['localArt', 'cardsForIndex', 'loadImg', 'describeElement', 'buildIndex']
+  const script = ['isLandscapeCard', 'localArt', 'cardsForIndex', 'loadImg', 'describeElement', 'buildIndex']
     .map(function (name) { return extractFunction(src, name); })
     .join('\n');
   vm.runInContext(script + '\nthis.api={localArt:localArt,cardsForIndex:cardsForIndex,loadImg:loadImg,describeElement:describeElement,buildIndex:buildIndex};', vm.createContext(sandbox));

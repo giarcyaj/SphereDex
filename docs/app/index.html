@@ -21162,9 +21162,9 @@ label.acctsetrow { align-items:center; }
   // ==== MULTI SCAN BEGIN (logic; guarded by tools/test_multi_scan.cjs) ====
   /* On-device multi-card photo scan.
      Card regions come from a local-variance mask (a card is busier than a table or a
-     pocket), closed so the quiet text box stays inside the blob, then a rotated quad
-     from the blob's principal axes. Each quad is warped upright and compared to the
-     bundled card art with a coarse colour block descriptor. A weak or ambiguous
+     pocket), closed so the quiet text box stays inside the blob, then the smallest
+     rotated box around each card shaped blob. Each quad is warped upright and compared
+     to the bundled card art with a coarse colour block descriptor. A weak or ambiguous
      score stays unmatched so the review list can be picked by hand. */
   var MULTI_SCAN = (function(){
     var GW = 12, GH = 16, DESC = GW * GH * 3;
@@ -21174,6 +21174,14 @@ label.acctsetrow { align-items:center; }
     var SOFT_SCORE = 0.64;
     var SOFT_MARGIN = 0.08;
     var LOW_MARGIN = 0.07;
+    // A wide card (a structure) is described standing on its left edge, so the picture fills
+    // the first half of the grid and the rules panel the second. Half a card is less to go
+    // on, so its picture has to be closer and win by more.
+    var PICTURE = DESC / 2;
+    var WIDE_SCORE = 0.82;
+    var WIDE_MARGIN = 0.09;
+    var WIDE_SOFT_MARGIN = 0.20;
+    var WIDE_LOW_MARGIN = 0.14;
 
     function lumaAt(rgba, i){
       return rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114;
@@ -21390,6 +21398,38 @@ label.acctsetrow { align-items:center; }
       return orderCorners([back(umin, vmin), back(umax, vmin), back(umax, vmax), back(umin, vmax)]);
     }
 
+    // Half of a wide card is a quiet rules panel, so the blob is heavier on one side and its
+    // principal axes tip by several degrees. The smallest box around the blob does not.
+    function tightQuad(comp, label, w){
+      var pts = [], best = null;
+      for(var y = comp.miny; y <= comp.maxy; y++){
+        var row = y * w, x0 = comp.minx, x1 = comp.maxx;
+        while(x0 <= x1 && label[row + x0] !== comp.id) x0++;
+        while(x1 > x0 && label[row + x1] !== comp.id) x1--;
+        if(x0 <= x1) pts.push({ x: x0, y: y }, { x: x1, y: y });
+      }
+      for(var deg = 0; deg < 90; deg++){
+        var co = Math.cos(deg * Math.PI / 180), si = Math.sin(deg * Math.PI / 180);
+        var umin = Infinity, umax = -Infinity, vmin = Infinity, vmax = -Infinity;
+        for(var i = 0; i < pts.length; i++){
+          var u = pts[i].x * co + pts[i].y * si;
+          var v = pts[i].y * co - pts[i].x * si;
+          if(u < umin) umin = u;
+          if(u > umax) umax = u;
+          if(v < vmin) vmin = v;
+          if(v > vmax) vmax = v;
+        }
+        var area = (umax - umin) * (vmax - vmin);
+        if(!best || area < best.area) best = { area: area, co: co, si: si, umin: umin, umax: umax, vmin: vmin, vmax: vmax };
+      }
+      function back(u, v){
+        return { x: best.co * u - best.si * v, y: best.si * u + best.co * v };
+      }
+      // Already in order round the card. orderCorners would take one corner twice at exactly 45 degrees.
+      var q = [back(best.umin, best.vmin), back(best.umax, best.vmin), back(best.umax, best.vmax), back(best.umin, best.vmax)];
+      return best.si > best.co ? [q[3], q[0], q[1], q[2]] : q;
+    }
+
     function boxOf(q){
       var minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
       for(var i = 0; i < 4; i++){
@@ -21439,6 +21479,10 @@ label.acctsetrow { align-items:center; }
         if(!portrait && !landscape) continue;
         var qa = quadArea(q);
         if(!qa || comp.area / qa < 0.45) continue;
+        q = tightQuad(comp, found.label, sw);
+        aspect = quadAspect(q);
+        portrait = aspect < 1;
+        landscape = !portrait;
         var mapped = q.map(function(p){ return { x: p.x * map.sx, y: p.y * map.sy }; });
         if(landscape){
           // A card lying on its side: turn the quad so the long edge runs vertically.
@@ -21677,13 +21721,25 @@ label.acctsetrow { align-items:center; }
       return s;
     }
 
+    // How alike two pictures are with the rules panel left out. 1 is the same picture.
+    function pictureScore(v, matrix, row){
+      var a = 0, b = 0, aa = 0, bb = 0, ab = 0;
+      for(var k = 0; k < PICTURE; k++){
+        var x = v[k], y = matrix[row + k];
+        a += x; b += y; aa += x * x; bb += y * y; ab += x * y;
+      }
+      var spread = (aa - a * a / PICTURE) * (bb - b * b / PICTURE);
+      return spread > 0 ? (ab - a * b / PICTURE) / Math.sqrt(spread) : 0;
+    }
+
     // matrix is a Float32Array of length n * DESC, row-major. bases[i] groups printings.
-    function matchDescriptor(rgba, w, h, matrix, ids, bases){
+    // wide[i] marks a card printed on its side, whose row describes it standing up.
+    function matchDescriptor(rgba, w, h, matrix, ids, bases, wide){
       if(!matrix || !ids || !ids.length) return null;
       var n = ids.length;
       var upright = describe(rgba, w, h, false);
       var flipped = describe(rgba, w, h, true);
-      var best = -2, bestI = -1, second = -2, secondI = -1;
+      var best = -2, bestI = -1, second = -2, secondI = -1, view = upright;
       for(var i = 0; i < n; i++){
         var row = i * DESC;
         var s1 = 0, s2 = 0;
@@ -21694,37 +21750,52 @@ label.acctsetrow { align-items:center; }
         }
         var s = s1 > s2 ? s1 : s2;
         s /= DESC;
-        if(s > best){ second = best; secondI = bestI; best = s; bestI = i; }
+        if(s > best){ second = best; secondI = bestI; best = s; bestI = i; view = s1 > s2 ? upright : flipped; }
         else if(s > second){ second = s; secondI = i; }
       }
       if(bestI < 0) return null;
+      // Wide cards all share the same frame and rules panel, so as a whole two different ones
+      // still score almost alike. Once the photo looks like a wide card its picture decides.
+      var land = !!(wide && wide[bestI]);
+      if(land){
+        best = -2;
+        for(var p = 0; p < n; p++){
+          var sp = wide[p] ? pictureScore(view, matrix, p * DESC) : -2;
+          if(sp > best){ best = sp; bestI = p; }
+        }
+      }
       var base = bases ? bases[bestI] : ids[bestI];
       var rival = -2;
       for(var j = 0; j < n; j++){
         if(j === bestI) continue;
         if(bases && bases[j] === base) continue;
+        if(land && !wide[j]) continue;
         var row2 = j * DESC;
-        var a = 0, b = 0;
-        for(var k2 = 0; k2 < DESC; k2++){
-          var m2 = matrix[row2 + k2];
-          a += upright[k2] * m2;
-          b += flipped[k2] * m2;
+        var sj;
+        if(land) sj = pictureScore(view, matrix, row2);
+        else {
+          var a = 0, b = 0;
+          for(var k2 = 0; k2 < DESC; k2++){
+            var m2 = matrix[row2 + k2];
+            a += upright[k2] * m2;
+            b += flipped[k2] * m2;
+          }
+          sj = (a > b ? a : b) / DESC;
         }
-        var sj = (a > b ? a : b) / DESC;
         if(sj > rival) rival = sj;
       }
       var margin = best - (rival < -1 ? 0 : rival);
-      var strong = best >= ACCEPT_SCORE && margin >= ACCEPT_MARGIN;
+      var strong = best >= (land ? WIDE_SCORE : ACCEPT_SCORE) && margin >= (land ? WIDE_MARGIN : ACCEPT_MARGIN);
       // A clear gap over every other card, but a crop that is a bit loose: keep the
       // guess and mark it for a look, instead of dropping the card.
-      var soft = !strong && best >= SOFT_SCORE && margin >= SOFT_MARGIN;
+      var soft = !strong && best >= SOFT_SCORE && margin >= (land ? WIDE_SOFT_MARGIN : SOFT_MARGIN);
       var ok = strong || soft;
       return {
         id: ok ? ids[bestI] : "",
         guess: ids[bestI],
         score: best,
         margin: margin,
-        lowConf: soft || (strong && margin < LOW_MARGIN),
+        lowConf: soft || (strong && margin < (land ? WIDE_LOW_MARGIN : LOW_MARGIN)),
         matched: ok
       };
     }
@@ -21737,7 +21808,7 @@ label.acctsetrow { align-items:center; }
       var best=null;
       function tryQuad(pts){
         var crop=warp(rgba,w,h,pts,140,196);
-        var hit=matchDescriptor(crop,140,196,index.matrix,index.ids,index.bases);
+        var hit=matchDescriptor(crop,140,196,index.matrix,index.ids,index.bases,index.wide);
         if(hit.matched && (!best || hit.score>best.score)) best=hit;
       }
       function tryFrame(x0,y0,x1,y1){
@@ -21872,14 +21943,16 @@ label.acctsetrow { align-items:center; }
       if(!src || /^https?:/i.test(src) || /^data:/i.test(src)) return "";
       return src;
     }
+    // Raise the leading version whenever describeElement or the stored shape changes, so a
+    // phone rebuilds the index it saved instead of matching against the old one.
     function indexKey(){
-      return "v1-"+(typeof CATALOGUE_VERSION!=="undefined"?CATALOGUE_VERSION:0)+"-"+(CARDS?CARDS.length:0);
+      return "v2-"+(typeof CATALOGUE_VERSION!=="undefined"?CATALOGUE_VERSION:0)+"-"+(CARDS?CARDS.length:0);
     }
     function cardsForIndex(){
       var list=[];
       CARDS.forEach(function(c){
         var src=localArt(c); if(!src) return;
-        list.push({ id:c.id, base:c.base || String(c.id).replace(/(?:OSR|SSP|TSR|TSP|SP|SR)$/,""), src:src });
+        list.push({ id:c.id, base:c.base || String(c.id).replace(/(?:OSR|SSP|TSR|TSP|SP|SR)$/,""), src:src, wide:isLandscapeCard(c) });
       });
       return list;
     }
@@ -21973,17 +22046,21 @@ label.acctsetrow { align-items:center; }
         if(fallback) fromURL(src, false); else finish(null);
       });
     }
-    function describeElement(img){
+    // The detector stands every wide shape up before it is compared, so a card printed on its
+    // side is described standing up too, turned the same way. Its bundled picture is either
+    // wide or squeezed into the portrait tile. Drawing it to the card's own size undoes both.
+    function describeElement(img, wide){
       try{
         var nw=img.naturalWidth||img.width, nh=img.naturalHeight||img.height;
         if(!nw || !nh) return null;
-        var w=48, h=Math.max(16, Math.round(w * nh / nw));
+        var w=48, h=wide ? 67 : Math.max(16, Math.round(w * nh / nw));
         if(h>96){ h=96; w=Math.max(16, Math.round(h * nw / nh)); }
         var canvas=document.createElement("canvas");
         canvas.width=w; canvas.height=h;
         var g=canvas.getContext("2d", {willReadFrequently:true});
         if(!g) return null;
-        g.drawImage(img, 0, 0, w, h);
+        if(wide){ g.translate(w, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0, h, w); }
+        else g.drawImage(img, 0, 0, w, h);
         var data=g.getImageData(0, 0, w, h);
         return MULTI_SCAN.describe(data.data, w, h, false);
       }catch(e){
@@ -21995,19 +22072,19 @@ label.acctsetrow { align-items:center; }
     }
     function buildIndex(onProgress){
       var list=cardsForIndex();
-      var ids=[], bases=[], rows=[], i=0;
+      var ids=[], bases=[], wide=[], rows=[], i=0;
       function step(){
         if(i>=list.length){
           var matrix=new Float32Array(ids.length * MULTI_SCAN.DESC);
           for(var r=0;r<rows.length;r++) matrix.set(rows[r], r * MULTI_SCAN.DESC);
-          return { ids:ids, bases:bases, matrix:matrix, key:indexKey() };
+          return { ids:ids, bases:bases, wide:wide, matrix:matrix, key:indexKey() };
         }
         var item=list[i++];
         if(onProgress) onProgress(i, list.length);
         return loadImg(item.src).then(function(img){
           if(img){
-            var desc=describeElement(img);
-            if(desc){ ids.push(item.id); bases.push(item.base); rows.push(desc); }
+            var desc=describeElement(img, item.wide);
+            if(desc){ ids.push(item.id); bases.push(item.base); wide.push(item.wide); rows.push(desc); }
           }
           return yieldTick().then(step);
         });
@@ -22022,13 +22099,13 @@ label.acctsetrow { align-items:center; }
       if(indexPromise) return indexPromise;
       indexPromise=idbGet(indexKey()).then(function(cached){
         if(cached && cached.ids && cached.ids.length && cached.matrix && cached.matrix.length===cached.ids.length*MULTI_SCAN.DESC){
-          multiIndex={ ids:cached.ids, bases:cached.bases||cached.ids, matrix:cached.matrix, key:indexKey() };
+          multiIndex={ ids:cached.ids, bases:cached.bases||cached.ids, wide:cached.wide, matrix:cached.matrix, key:indexKey() };
           if(onProgress) onProgress(cached.ids.length, cached.ids.length);
           return multiIndex;
         }
         return buildIndex(onProgress).then(function(idx){
           multiIndex=idx;
-          if(idx.ids.length) idbPut(indexKey(), { ids:idx.ids, bases:idx.bases, matrix:idx.matrix });
+          if(idx.ids.length) idbPut(indexKey(), { ids:idx.ids, bases:idx.bases, wide:idx.wide, matrix:idx.matrix });
           return idx;
         });
       }).then(function(idx){ indexPromise=null; return idx; }, function(err){ indexPromise=null; throw err; });
@@ -22162,7 +22239,7 @@ label.acctsetrow { align-items:center; }
               var q=quads[i++];
               var crop=MULTI_SCAN.warp(image.rgba,image.w,image.h,q.pts,140,196);
               var thumb=MULTI_SCAN.warp(image.rgba,image.w,image.h,q.pts,80,112);
-              var m=index.ids.length ? MULTI_SCAN.matchDescriptor(crop,140,196,index.matrix,index.ids,index.bases) : null;
+              var m=index.ids.length ? MULTI_SCAN.matchDescriptor(crop,140,196,index.matrix,index.ids,index.bases,index.wide) : null;
               pending.push({ id:m && m.matched ? m.id : "", lowConf:!!(m && m.lowConf), score:m ? m.score : 0, thumb:thumbURL(thumb,80,112) });
               return next();
             });
