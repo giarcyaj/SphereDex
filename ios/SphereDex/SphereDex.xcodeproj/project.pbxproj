@@ -152,6 +152,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "SpherePal SphereMega SphereGiga SphereHyper SphereUltra SphereLegendary SphereAurora SphereSunset SphereTwilight SphereRose";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = SphereDex/SphereDex.entitlements;
@@ -175,6 +176,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "SpherePal SphereMega SphereGiga SphereHyper SphereUltra SphereLegendary SphereAurora SphereSunset SphereTwilight SphereRose";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = SphereDex/SphereDex.entitlements;

@@ -147,6 +147,29 @@ class MainActivity : ComponentActivity() {
             deliverChosen(if (ok && shot != null) arrayOf(shot) else null)
         }
 
+    // The live scanner declares CAMERA, so Android also requires the grant for TakePicture.
+    // RequestPermission returns an existing grant without prompting again.
+    private val photoPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            // A recreated activity has no file input waiting for the old permission result.
+            if (fileCallback == null) return@registerForActivityResult
+            val shot = if (granted) newCaptureUri() else null
+            if (shot != null) {
+                pendingCapture = shot
+                try {
+                    takePhotoLauncher.launch(shot)
+                    return@registerForActivityResult
+                } catch (_: Exception) { pendingCapture = null }
+            }
+            // Permission denied, no usable camera app or no writable capture target.
+            openPicker(arrayOf("image/*"))
+        }
+
+    private fun openPicker(types: Array<String>) {
+        try { openDocLauncher.launch(types) }
+        catch (_: Exception) { deliverChosen(null) }
+    }
+
     /** A content:// uri the camera app may write to, or null when that is not possible. */
     private fun newCaptureUri(): Uri? = try {
         val dir = java.io.File(cacheDir, "capture").apply { mkdirs() }
@@ -256,23 +279,16 @@ class MainActivity : ComponentActivity() {
                     resultMsg.sendToTarget()
                     return true
                 }
-                // <input type="file"> (collection import): open the system document picker. Accept types are
-                // widened because providers label .json/.csv files inconsistently (text/plain, octet-stream).
                 override fun onShowFileChooser(v: WebView?, callback: ValueCallback<Array<Uri>>?, params: WebChromeClient.FileChooserParams?): Boolean {
-                    deliverChosen(null)   // resolve a stale request before taking the new one
+                    // Keep the active callback paired with its permission, camera or picker result.
+                    if (callback == null || fileCallback != null) return false
                     fileCallback = callback
-                    // An input that asks for the camera gets the camera. If that cannot be set up, or no
-                    // camera app answers, fall through to the picker rather than leaving the button dead.
                     if (params?.isCaptureEnabled == true) {
-                        val shot = newCaptureUri()
-                        if (shot != null) {
-                            pendingCapture = shot
-                            try { takePhotoLauncher.launch(shot); return true }
-                            catch (_: Exception) { pendingCapture = null }
-                        }
+                        try { photoPermissionLauncher.launch(Manifest.permission.CAMERA) }
+                        catch (_: Exception) { openPicker(arrayOf("image/*")) }
+                    } else {
+                        openPicker(chooserMimes(params?.acceptTypes))
                     }
-                    try { openDocLauncher.launch(chooserMimes(params?.acceptTypes)) }
-                    catch (_: Exception) { deliverChosen(null) }
                     return true
                 }
             }
@@ -345,6 +361,11 @@ class MainActivity : ComponentActivity() {
         // every cold start, and with the throttle still at 0 it posted the same registration a second time.
         Push.refreshOnResume(this)
         handleDeepLink(intent)   // launched by tapping a notification (cold start)
+    }
+
+    override fun onDestroy() {
+        deliverChosen(null)
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -470,39 +491,83 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
-    // Reward key -> launcher activity-alias. "default"/"pal" share the blue classic icon.
+    // The keys match the Sphere rewards in the bundled app. "default" restores Classic.
     private val iconAliases = linkedMapOf(
         "default" to "AliasDefault",
-        "pal" to "AliasDefault",
+        "pal" to "AliasPal",
         "mega" to "AliasMega",
         "giga" to "AliasGiga",
         "hyper" to "AliasHyper",
         "ultra" to "AliasUltra",
         "legendary" to "AliasLegendary",
+        "aurora" to "AliasAurora",
+        "sunset" to "AliasSunset",
+        "twilight" to "AliasTwilight",
+        "rose" to "AliasRose",
     )
 
     /** Enable the chosen sphere's launcher alias and disable the others. The launcher may briefly
      *  relaunch the app when the home-screen icon changes — that's normal Android behaviour. */
     private fun applyIcon(key: String) {
-        val chosen = iconAliases[key] ?: "AliasDefault"
+        val chosen = iconAliases.getValue(key)
         val pm = packageManager
-        // Distinct alias set (default/pal collapse to one), so exactly one launcher stays enabled.
-        for (alias in iconAliases.values.toSet()) {
-            val state = if (alias == chosen) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                        else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            pm.setComponentEnabledSetting(
-                ComponentName(packageName, "$packageName.$alias"),
-                state,
-                PackageManager.DONT_KILL_APP,
-            )
+        val flags = PackageManager.DONT_KILL_APP
+        val changes = iconAliases.values.mapNotNull { alias ->
+            val component = ComponentName(packageName, "$packageName.$alias")
+            val enabled = when (pm.getComponentEnabledSetting(component)) {
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> alias == "AliasDefault"
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                else -> false
+            }
+            if (enabled == (alias == chosen)) return@mapNotNull null
+            component to if (alias == chosen) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                         else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+        if (changes.isEmpty()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.setComponentEnabledSettings(changes.map { (component, state) ->
+                PackageManager.ComponentEnabledSetting(component, state, flags)
+            })
+        } else {
+            // On older phones enable the new alias before disabling the old one, even if interrupted.
+            for ((component, state) in changes.sortedBy { it.second != PackageManager.COMPONENT_ENABLED_STATE_ENABLED }) {
+                pm.setComponentEnabledSetting(component, state, flags)
+            }
         }
     }
 
     /** Exposed to the web app as window.AndroidIcon */
     inner class IconBridge {
+        // Appearance updates run on startup and theme changes. They never change launcher aliases.
+        @Suppress("DEPRECATION")
+        @JavascriptInterface
+        fun setAppearance(hex: String, mode: String) {
+            if (!hex.matches(Regex("#[0-9a-fA-F]{6}"))) return
+            val colour = Color.parseColor(hex)
+            runOnUiThread {
+                web.setBackgroundColor(colour)
+                val light = when (mode) {
+                    "light" -> true
+                    "dark" -> false
+                    else -> Color.red(colour) + Color.green(colour) + Color.blue(colour) > 3 * 128
+                }
+                val bars = androidx.core.view.WindowCompat.getInsetsController(window, web)
+                bars.isAppearanceLightStatusBars = light
+                bars.isAppearanceLightNavigationBars = light
+                if (Build.VERSION.SDK_INT < 35) {
+                    window.statusBarColor = colour
+                    window.navigationBarColor = colour
+                }
+            }
+        }
+
         @JavascriptInterface
         fun setIcon(key: String) {
-            runOnUiThread { try { applyIcon(key) } catch (_: Exception) {} }
+            if (key !in iconAliases) return
+            runOnUiThread {
+                val applied = runCatching { applyIcon(key) }.isSuccess
+                web.evaluateJavascript("window.SDIconChanged && window.SDIconChanged('$key', $applied)", null)
+            }
         }
     }
 

@@ -7,7 +7,7 @@ import UserNotifications
 /// The web app already supports a native shell: it looks for `window.AndroidScan.scan`
 /// (which we shim below), calls `window.SDActiveCollection()` to know which collection a
 /// scan targets, and expects the recognised card back via `window.SDScanAdd('<number>')`.
-/// `window.AndroidIcon.setIcon` is a no-op on iOS (Android-only launcher icon feature).
+/// `window.SphereIcon.setIcon` applies the alternate icon selected in Rewards.
 ///
 /// The web app is served through a custom URL scheme (not file://) so it has a stable,
 /// secure origin and `localStorage` — where the whole collection lives — persists across launches.
@@ -18,6 +18,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
     private static let bgColor = UIColor(red: 0.043, green: 0.055, blue: 0.082, alpha: 1) // #0b0e15
 
     private var webView: WKWebView!
+    var onAppearance: ((String) -> Void)?
     private let resolver = CardResolver()
 
     override func viewDidLoad() {
@@ -30,7 +31,10 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
         // IOSFile.save hands CSV / JSON exports to the native share sheet (a web download can't work here).
         let bridge = """
         window.AndroidScan = { scan: function () { window.webkit.messageHandlers.sdscan.postMessage(''); } };
-        window.AndroidIcon = { setIcon: function () {} };
+        window.SphereIcon = {
+            setIcon: function (key) { window.webkit.messageHandlers.sdicon.postMessage(String(key)); },
+            setAppearance: function (hex, mode) { window.webkit.messageHandlers.sdtheme.postMessage({hex:hex, mode:mode}); }
+        };
         window.IOSPush = {
             setPrefs: function (json) { try { window.webkit.messageHandlers.sdpush.postMessage(String(json)); } catch (e) {} },
             getPrefs: function () { return ""; }
@@ -40,6 +44,8 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
         """
         controller.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(self, name: "sdscan")
+        controller.add(self, name: "sdicon")
+        controller.add(self, name: "sdtheme")
         controller.add(self, name: "sdpush")
         controller.add(self, name: "sdfile")
 
@@ -81,9 +87,30 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
         CardImageMatcher.shared.prepare()
     }
 
-    // MARK: - Native bridges (scan + push prefs + file export)
+    // MARK: - Native bridges (scan + icons + push prefs + file export)
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "sdtheme" {
+            guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == Self.appScheme,
+                  message.frameInfo.request.url?.host == "app", let data = message.body as? [String: String],
+                  let mode = data["mode"], ["light", "dark", "system"].contains(mode),
+                  let hex = data["hex"], hex.count == 7, hex.first == "#",
+                  let rgb = Int(hex.dropFirst(), radix: 16) else { return }
+            let colour = UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
+                                 green: CGFloat((rgb >> 8) & 255) / 255,
+                                 blue: CGFloat(rgb & 255) / 255, alpha: 1)
+            view.backgroundColor = colour
+            webView.backgroundColor = colour
+            webView.scrollView.backgroundColor = colour
+            onAppearance?(mode)
+            return
+        }
+        if message.name == "sdicon" {
+            guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == Self.appScheme,
+                  message.frameInfo.request.url?.host == "app", let key = message.body as? String else { return }
+            setSphereIcon(key)
+            return
+        }
         // Settings Notifications toggles: persist the device's push category prefs and re-register.
         if message.name == "sdpush" {
             if let json = message.body as? String { Push.applyPrefs(json) }
@@ -123,6 +150,29 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
                 scanner.modalPresentationStyle = .fullScreen
                 self.present(scanner, animated: true)
             }
+        }
+    }
+
+    // The system presents its own confirmation after switching. Only a user selection in Rewards
+    // should call this bridge, never automatic rendering, launch or account switching.
+    private func setSphereIcon(_ key: String) {
+        let names = [
+            "pal": "SpherePal", "mega": "SphereMega", "giga": "SphereGiga",
+            "hyper": "SphereHyper", "ultra": "SphereUltra", "legendary": "SphereLegendary",
+            "aurora": "SphereAurora", "sunset": "SphereSunset", "twilight": "SphereTwilight",
+            "rose": "SphereRose"
+        ]
+        let name = names[key]
+        guard key == "default" || name != nil else { return }
+        let app = UIApplication.shared
+        func report(_ success: Bool) {
+            webView.evaluateJavaScript("window.SDIconChanged && window.SDIconChanged('\(key)', \(success))",
+                                       completionHandler: nil)
+        }
+        if app.alternateIconName == name { report(true); return }
+        guard app.supportsAlternateIcons, app.applicationState == .active else { report(false); return }
+        app.setAlternateIconName(name) { error in
+            DispatchQueue.main.async { report(error == nil) }
         }
     }
 
