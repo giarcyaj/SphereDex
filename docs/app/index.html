@@ -5930,6 +5930,27 @@ label.acctsetrow { align-items:center; }
     return true; }
   function stateReplacer(k, v){ if(k==="own" && v && typeof v==="object" && !Array.isArray(v)){ var out={}; for(var id in v){ if(!isEmptyOwn(v[id])) out[id]=v[id]; } return out; } return v; }
   function stateJSON(){ return JSON.stringify(STATE, stateReplacer); }
+  // Write the state. When it does not fit, the sync notes in it go before the person's data does: without them the
+  // next merge is the plain union. A sent copy's number is kept, so finding it on the server is never misread.
+  function syncSlim(l){
+    if(!plainObj(l)) return false;
+    var pend=Array.isArray(l.pend)?l.pend:[];
+    if(!l.base && !pend.some(function(p){ return !!(p && p.s); })) return false;
+    delete l.base; if(pend.length) l.pend=pend.map(function(p){ return {t:p && p.t}; });
+    return true;
+  }
+  function putState(){
+    var js=stateJSON();
+    try{ localStorage.setItem(LS_KEY, js); }
+    catch(e){
+      // Only the saved copy goes without them. This session still has them, and the next write that fits saves them.
+      var l=STATE._local, b=l && l.base, p=l && l.pend;
+      if(!syncSlim(l)) throw e;
+      try{ js=stateJSON(); localStorage.setItem(LS_KEY, js); }
+      finally{ if(b) l.base=b; if(p) l.pend=p; }
+    }
+    LAST_LS_WRITE=js;
+  }
   function save(){
     if(OTHER_TAB) return;   // another tab signed in or out: this one is reloading and must not write its old copy
     try{ stampAdds(); }catch(_){}
@@ -5940,7 +5961,7 @@ label.acctsetrow { align-items:center; }
     // The push is marked first, so AUTH.dirty is on disk before the edit is: a crash between the two writes
     // used to leave a saved edit that nothing would ever push.
     try{ if(typeof pushCloud==="function") pushCloud(); }catch(_){}
-    try{ var js=stateJSON(); localStorage.setItem(LS_KEY, js); LAST_LS_WRITE=js; }
+    try{ putState(); }
     catch(e){
       if(!storageWarned){ storageWarned=true; try{ toast("This device will not let the app save. Sign in to keep your collection safe."); }catch(_){} }
     }
@@ -6643,7 +6664,7 @@ label.acctsetrow { align-items:center; }
   // it is safe to run during early init (save()/snapshot() are defined later).
   function reconcileEdition(){ var applied=(lsGet("palvault-ed-applied")==="jp")?"jp":"en";
     if(applied!==SEAL_ED){ swapCardEdition(applied, SEAL_ED);
-      var ok=false; try{ var js=stateJSON(); localStorage.setItem(LS_KEY, js); LAST_LS_WRITE=js; ok=true; }catch(_){}
+      var ok=false; try{ putState(); ok=true; }catch(_){}   // the same write as save(): one fitting and the other not would swap twice
       if(ok) lsSet("palvault-ed-applied", SEAL_ED); else LS_MEM["palvault-ed-applied"]=SEAL_ED; } }   // flag only persists with the STATE it describes
   // The single entry point both toggles (#cardEd, #sealEd) call: switch edition, swap prices, resync
   // the selectors, repaint everything that shows a price.
@@ -22971,10 +22992,19 @@ label.acctsetrow { align-items:center; }
     // right down to the (absent) cert number, so deduping collapsed a genuine pair into one, on one side as
     // well as across the two. Take the higher count each side holds, which is the same additions win rule
     // the quantity above uses.
-    function slabTally(arr){ var t={}; (arr||[]).forEach(function(g){ if(g){ var sk=slabSig(g); t[sk]=(t[sk]||0)+1; } }); return t; }
-    var ta=slabTally(a.graded), tb=slabTally(b.graded), first={}, order=[], slabs=[];
-    ((a.graded)||[]).concat((b.graded)||[]).forEach(function(g){ if(!g) return; var sk=slabSig(g); if(!first[sk]){ first[sk]=g; order.push(sk); } });
-    order.forEach(function(sk){ var n=Math.max(ta[sk]||0, tb[sk]||0); for(var i=0;i<n;i++) slabs.push(cloneSlab(first[sk])); });
+    // The signature leaves out what was paid and the photos, so each row is copied as itself: repeating the
+    // first one gave a pair bought at 100 and 150 the same price and the same photo.
+    function slabRows(arr){ var t={}; (arr||[]).forEach(function(g){ if(!g) return; var sk=slabSig(g); if(!t[sk]){ t[sk]=[]; if(order.indexOf(sk)<0) order.push(sk); } t[sk].push(g); }); return t; }
+    var order=[], slabs=[], ta=slabRows(a.graded), tb=slabRows(b.graded);
+    // When b holds more of them, those added are the ones a has no match for: same price and photos, then same price.
+    function slabMore(ra, rb){
+      var rest=rb.slice(), done=[];
+      if(rb.length<=ra.length) return [];
+      [function(g){ return JSON.stringify([g.paid, g.photos||[]]); }, function(g){ return String(g.paid); }].forEach(function(f){
+        ra.forEach(function(g, i){ for(var j=0;j<rest.length && !done[i];j++) if(f(rest[j])===f(g)){ done[i]=true; rest.splice(j, 1); } }); });
+      return rest.slice(ra.length-rb.length);
+    }
+    order.forEach(function(sk){ var ra=ta[sk]||[]; ra.concat(slabMore(ra, tb[sk]||[])).forEach(function(g){ slabs.push(cloneSlab(g)); }); });
     out.graded=slabs;
     if((b.notes||"").length > (a.notes||"").length) out.notes=b.notes;
     if(!String(a.where||"").trim()){ if(String(b.where||"").trim()) out.where=String(b.where).trim(); else delete out.where; }
@@ -23119,18 +23149,345 @@ label.acctsetrow { align-items:center; }
     for(k in remote){ if(hasOwn(remote, k) && !hasOwn(out, k) && k!=="_acct" && k!=="_local" && k!=="wishBudget" && k!=="wishCur") out[k]=remote[k]; }
     return out;
   }
+  // ---- What the account and this device last agreed on ------------------------------------------------
+  // The union above cannot tell "removed on the other device" from "added on this one": both look like a card
+  // only one copy has. So a removed card came back whenever a second device had anything of its own to send,
+  // and it nearly always does, because the app saves by itself (the day's graph point, fetched prices, a
+  // Home setting). The missing fact is what both copies held when they last matched, so it is kept:
+  //   STATE._local.base = {rev, t, s}   the server copy this device last matched, prices and graph left out
+  //   STATE._local.pend = [{t, s}]      copies sent whose answer has not arrived, so may or may not be stored
+  //   STATE._sync       = {v, l, d}     travels with the data: per app start, the number of its last push (d)
+  //                                     and which one pushed last (l)
+  // With the base, a thing only one side changed takes that side's value, a removal included. A thing both
+  // sides changed keeps the additions win rule, and so does everything when there is no base that can be
+  // trusted (an older app's copy, a different account's history): then the result is exactly mergeStates.
+  // base sits inside palvault-v1 so it is written with the data it describes and can never be split from it.
+  // One text per value, whatever the key order. Absent, null, "", false, [] and {} all mean "nothing here".
+  function syncKey(v){
+    if(v===undefined || v===null || v==="" || v===false) return "";
+    if(Array.isArray(v)) return v.length ? "["+v.map(syncKey).join(",")+"]" : "";
+    if(typeof v==="object"){
+      var ks=Object.keys(v).sort(), out=[], i, s;
+      for(i=0;i<ks.length;i++){ s=syncKey(v[ks[i]]); if(s) out.push(JSON.stringify(ks[i])+":"+s); }
+      return out.length ? "{"+out.join(",")+"}" : "";
+    }
+    return JSON.stringify(v);
+  }
+  function syncSame(a, b){ return syncKey(a)===syncKey(b); }
+  function syncNone(v){ return v===undefined || v===null || v==="" || v===false || (typeof v==="object" && !syncKey(v)); }
+  function syncAny(o){ for(var k in o){ if(hasOwn(o, k)) return true; } return false; }
+  // Base, mine, theirs: whoever changed it wins, and `both` is the answer when both did, differently.
+  function syncPick(b, l, r, both){ if(syncSame(l, r)) return l; if(syncSame(l, b)) return r; if(syncSame(r, b)) return l; return both; }
+  function syncMap(m){ return plainObj(m) ? m : {}; }
+  function syncUnion(){ var seen={}, out=[], i, k; for(i=0;i<arguments.length;i++){ for(k in arguments[i]){ if(hasOwn(arguments[i], k) && !hasOwn(seen, k)){ seen[k]=1; out.push(k); } } } return out; }
+  // A field that ends up with nothing keeps the empty value of its own kind, as a new entry has. Not a paid
+  // price: 0 means it was free, and only a missing one means it was never recorded.
+  function syncPut(o, k, v){
+    if(v!==undefined){ o[k]=v; return; }
+    if(!hasOwn(o, k)) return;
+    if(typeof o[k]==="string") o[k]=""; else if(typeof o[k]==="boolean") o[k]=false; else if(typeof o[k]==="number" && k!=="paid") o[k]=0; else delete o[k];
+  }
+  // What the app fetches or fills in by itself. Looking at a card or a box is not a change to it.
+  function syncFetched(k){ return k==="mkt" || k==="last" || k==="avg" || k==="sold" || k==="list" || k==="pAt" || k==="sales" || k==="listings" || k==="fbUS" || k==="gradeGuide"; }
+  // A holding as the person entered it: no fetched prices, no defaults, one spelling for each count.
+  function syncHolding(e, card){
+    var o={}, k, c, re={}, known=false, q=rawCount(e.qty);
+    for(k in e){
+      if(!hasOwn(e, k) || syncFetched(k) || k==="qty" || syncNone(e[k])) continue;
+      if(card && (k==="ed" || k==="rawEditions" || k==="rawEditionsAt" || k==="edition")) continue;
+      if((k==="rrp" || k==="addAt") && !(+e[k]>0)) continue;
+      if(card && k==="cond" && e[k]==="Near Mint") continue;
+      o[k]=e[k];
+    }
+    if(q) o.qty=q;
+    if(card){ c=rawCounts(e); RAW_KNOWN.forEach(function(x){ if(c[x]){ re[x]=c[x]; known=true; } }); if(known) o.rawEditions=re; }
+    else if(plainObj(o.ed)){ var ed={}; for(k in o.ed){ if(hasOwn(o.ed, k) && plainObj(o.ed[k])){ var x=syncHolding(o.ed[k], false); if(syncAny(x)) ed[k]=x; } } if(syncAny(ed)) o.ed=ed; else delete o.ed; }
+    return o;
+  }
+  // An RRP from before prices were kept per edition is read where sealPrice moves it the first time it is shown.
+  function syncHoldings(m, card){
+    var out={}, k, e, x; m=syncMap(m);
+    for(k in m){ if(!hasOwn(m, k) || !plainObj(m[k])) continue;
+      e=m[k]; if(!card && !plainObj(e.ed) && +e.rrp>0) e=Object.assign({}, e, {ed:{en:{rrp:+e.rrp}}});
+      x=syncHolding(e, card); if(syncAny(x)) out[k]=x; }
+    return out;
+  }
+  // Everything in a saved copy that a person put there. Follows have their own record of removals (mergeAlerts).
+  // The graph, the rewards already earned and which tab is open are not things anyone removes by syncing.
+  // The graph and the stored prices are most of a copy's size and none of its view, so they are left out before
+  // the copy is made, not after: this runs on every push.
+  function syncView(st){
+    var top={}, k, v;
+    for(k in st){ if(hasOwn(st, k) && k!=="_local" && k!=="_acct" && k!=="_sync" && k!=="alerts" && k!=="cols") top[k]=st[k]; }
+    top.cols=(Array.isArray(st.cols)?st.cols:[]).filter(function(c){ return plainObj(c) && c.id; }).map(function(c){
+      var x={}, f, own=syncMap(c.own), id, e, g, y;
+      for(f in c){ if(hasOwn(c, f) && f!=="hist" && f!=="setSpheres" && f!=="own") x[f]=c[f]; }
+      x.own={};
+      for(id in own){ e=own[id]; if(!hasOwn(own, id) || !plainObj(e)) continue;
+        y={}; for(g in e){ if(hasOwn(e, g) && g!=="ed" && !syncFetched(g)) y[g]=e[g]; }
+        if(!isEmptyOwn(y)) x.own[id]=y; }
+      return x; });
+    v=JSON.parse(JSON.stringify(top));
+    cleanCols(v); normTop(v);
+    delete v.active; delete v.activeDeck;
+    v.cols.forEach(function(c){ c.own=syncHoldings(c.own, true); c.sealed=syncHoldings(c.sealed, false); });
+    return v;
+  }
+  function syncSettleMap(b, l, r, both){
+    var out={}; b=syncMap(b); l=syncMap(l); r=syncMap(r);
+    syncUnion(l, r).forEach(function(k){ var v=syncPick(b[k], l[k], r[k], both(l[k], r[k], k)); if(v!==undefined && v!==null) out[k]=v; });
+    return out;
+  }
+  // Lists whose rows carry no id (copy notes, copies away, new slabs): each distinct row is counted, as in mergeEntry.
+  // sig names the row. When one device edited a row without changing its sig, the edited copy is the one kept.
+  function syncSettleRows(b, l, r, sig){
+    var order=[], seen={};
+    function by(list){ var t={}; (Array.isArray(list)?list:[]).forEach(function(g){ if(!g) return; var k=sig(g); if(!k) return; if(!hasOwn(seen, k)){ seen[k]=1; order.push(k); } if(!hasOwn(t, k)) t[k]=[]; t[k].push(g); }); return t; }
+    function text(rows){ return (rows||[]).map(syncKey).sort().join("|"); }
+    var L=by(l), R=by(r), B=by(b), out=[];
+    order.forEach(function(k){
+      var ll=L[k]||[], rr=R[k]||[], bn=(B[k]||[]).length, n;
+      n = ll.length===rr.length ? ll.length : (ll.length===bn ? rr.length : (rr.length===bn ? ll.length : Math.max(ll.length, rr.length)));
+      var src = text(ll)===text(B[k]) ? rr.concat(ll) : ll.concat(rr);
+      for(var i=0;i<n;i++) out.push(cloneSlab(src[i]));
+    });
+    return out;
+  }
+  // A slab is one thing, but nothing on it is an id: its value, cert, grade and printing can all be edited, and a
+  // new value read as "removed, and another added" dropped the paid price or photo the other device had just put
+  // on it. So each slab of the base is found again on each side: the same row, then the same name, then the same
+  // cert or grade. One both sides have is settled field by field. One only one side removed goes, unless the
+  // other side was editing it. The rest are new, and are counted as in mergeEntry.
+  function syncSettleSlabs(b, l, r){
+    function tidy(a){ return (Array.isArray(a)?a:[]).filter(Boolean); }
+    b=tidy(b); l=tidy(l); r=tidy(r);
+    // No screen changes a cert number or a scan's own id, so two that differ are always two slabs.
+    function other(g, x){ return (!!g.cert && !!x.cert && g.cert!==x.cert) || (!!g.scanId && !!x.scanId && g.scanId!==x.scanId); }
+    function bare(g){ var x=cloneSlab(g); delete x.value; delete x.est; delete x.gpTok; return syncKey(x); }   // all but what Fill values writes
+    function find(list){
+      var used=[], got=[];
+      function pass(ok){ b.forEach(function(g, i){ for(var j=0;j<list.length && !got[i];j++){ if(!used[j] && !other(g, list[j]) && ok(g, list[j], i===j)){ used[j]=true; got[i]=list[j]; } } }); }
+      pass(function(g, x){ return (!!g.cert && x.cert===g.cert) || (!!g.scanId && x.scanId===g.scanId); });
+      if(list.length===b.length) pass(function(g, x, here){ return here && slabSig(x)===slabSig(g); });
+      pass(syncSame);
+      pass(function(g, x){ return bare(x)===bare(g); });
+      pass(function(g, x){ return slabSig(x)===slabSig(g); });
+      pass(function(g, x){ return (x.grader||"")===(g.grader||"") && String(x.grade||"")===String(g.grade||""); });
+      return {got:got, more:list.filter(function(x, j){ return !used[j]; })};
+    }
+    function pics(g, x, y){ g=photoIdsClean(g.photos); x=photoIdsClean(x.photos); y=photoIdsClean(y.photos);
+      var a=photoIdsClean(x.concat(y).filter(function(id){ return g.indexOf(id)<0 || (x.indexOf(id)>=0 && y.indexOf(id)>=0); })); return a.length?a:undefined; }
+    var L=find(l), R=find(r), out=[];
+    b.forEach(function(g, i){
+      var x=L.got[i], y=R.got[i], row;
+      if(!x || !y){ if((x || y) && !syncSame(x||y, g)) out.push(cloneSlab(x||y)); return; }
+      row=cloneSlab(x);
+      syncUnion(g, x, y).forEach(function(f){ syncPut(row, f, f==="photos" ? pics(g, x, y) : syncPick(g[f], x[f], y[f], x[f]!==undefined?x[f]:y[f])); });
+      out.push(row);
+    });
+    // New to both sides: one slab when it has the same cert, or is the same in every field.
+    return out.concat(syncSettleRows([], L.more, R.more, function(g){ return g.cert ? slabSig(g) : syncKey(g); }));
+  }
+  // Raw copies per printing. Marking an unspecified copy as 1st Edition is one card, not two, so when either
+  // side moved copies between printings the total is settled first and the breakdown is fitted to it.
+  function syncSettleCounts(o, b, l, r){
+    var bc=rawCounts(b), lc=rawCounts(l), rc=rawCounts(r), keys=RAW_KNOWN.concat(["unknown"]), out={}, sum=0;
+    if(syncSame(lc, rc)) return;
+    function moved(c){ var up=false, down=false; keys.forEach(function(k){ var d=(c[k]||0)-(bc[k]||0); if(d>0) up=true; if(d<0) down=true; }); return up && down; }
+    keys.forEach(function(k){ var x=bc[k]||0, y=lc[k]||0, z=rc[k]||0; out[k]=(y===x)?z:((z===x)?y:Math.max(y, z)); sum+=out[k]; });
+    var lm=moved(lc), rm=moved(rc);
+    if((lm || rm) && !syncSame(lc, bc) && !syncSame(rc, bc)){
+      var bq=rawCount(b.qty), lq=rawCount(l.qty), rq=rawCount(r.qty), want=(lq===bq)?rq:((rq===bq)?lq:Math.max(lq, rq)), from;
+      if(sum!==want){
+        from=(lm && !rm)?lc:((rm && !lm)?rc:rawCounts(o)); out={}; sum=0;
+        keys.forEach(function(k){ out[k]=from[k]||0; sum+=out[k]; });
+        if(sum<want) out.unknown+=want-sum;
+        ["unknown"].concat(RAW_KNOWN).forEach(function(k){ var cut=Math.min(out[k], Math.max(0, sum-want)); out[k]-=cut; sum-=cut; });
+      }
+    }
+    var at=+o.rawEditionsAt||0; setRawCounts(o, out); if(at) o.rawEditionsAt=at;
+  }
+  function syncSettleHolding(o, b, l, r, card){
+    var done={qty:1,rawEditions:1,graded:1,copyNotes:1,away:1,paidRaw:1,ed:1};
+    if(card){
+      syncSettleCounts(o, b, l, r);
+      o.graded=syncSettleSlabs(b.graded, l.graded, r.graded);
+      [["copyNotes",copyNoteClean],["away",awayClean]].forEach(function(p){
+        var tidy=function(a){ return (Array.isArray(a)?a:[]).map(p[1]).filter(Boolean); };
+        var rows=syncSettleRows(tidy(b[p[0]]), tidy(l[p[0]]), tidy(r[p[0]]), syncKey);
+        if(rows.length) o[p[0]]=rows; else delete o[p[0]];
+      });
+      var paid=syncSettleMap(b.paidRaw, l.paidRaw, r.paidRaw, function(x, y){ return x!==undefined?x:y; });
+      if(Object.keys(paid).length) o.paidRaw=paid; else delete o.paidRaw;
+    } else {
+      o.qty=rawCount(syncPick(b.qty, l.qty, r.qty, Math.max(rawCount(l.qty), rawCount(r.qty))));
+      if(plainObj(o.ed)) syncUnion(syncMap(l.ed), syncMap(r.ed)).forEach(function(x){
+        var be=syncMap(syncMap(b.ed)[x]), le=syncMap(syncMap(l.ed)[x]), re=syncMap(syncMap(r.ed)[x]);
+        if(plainObj(o.ed[x])) syncUnion(be, le, re).forEach(function(k){ syncPut(o.ed[x], k, syncPick(be[k], le[k], re[k], o.ed[x][k])); }); });
+    }
+    syncUnion(b, l, r).forEach(function(k){ if(done[k]!==1) syncPut(o, k, syncPick(b[k], l[k], r[k], o[k])); });
+    if(card && !o.cond) o.cond="Near Mint";
+  }
+  function syncSettleHoldings(m, b, l, r, card){
+    b=syncMap(b); l=syncMap(l); r=syncMap(r);
+    syncUnion(b, l, r).forEach(function(id){
+      if(!plainObj(m[id])) return;
+      if(syncSame(l[id], r[id])) return;                     // both copies already say the same
+      syncSettleHolding(m[id], syncMap(b[id]), syncMap(l[id]), syncMap(r[id]), card);
+    });
+  }
+  // A whole thing with an id (a collection, deck, trade or event). Removed on one side and untouched on the
+  // other: it goes. Removed on one side but changed on the other: it stays, whole.
+  function syncSettleIds(list, b, l, r, settle){
+    function by(a){ var t={}; (Array.isArray(a)?a:[]).forEach(function(x){ if(x && x.id) t[x.id]=x; }); return t; }
+    var B=by(b), L=by(l), R=by(r), out=[];
+    (Array.isArray(list)?list:[]).forEach(function(x){
+      if(!x || !x.id){ out.push(x); return; }
+      var ib=B[x.id], il=L[x.id], ir=R[x.id];
+      if(ib && !il && ir && syncSame(ir, ib)) return;
+      if(ib && il && !ir && syncSame(il, ib)) return;
+      out.push(ib && il && ir ? settle(x, ib, il, ir) : x);
+    });
+    return out;
+  }
+  // out is mergeStates(local, remote). b, l and r are syncView copies of the base, local and remote.
+  function syncSettle(out, b, l, r){
+    var done={cols:1,wishlist:1,wishlistAt:1,fav:1,wishPrio:1,wishTarget:1,wishBudget:1,wishCur:1,decks:1,trades:1,tradeDraft:1,events:1}, k;
+    cleanCols(out); normTop(out);
+    var cols=syncSettleIds(out.cols, b.cols, l.cols, r.cols, function(c, cb, cl, cr){
+      syncSettleHoldings(c.own=syncMap(c.own), cb.own, cl.own, cr.own, true);
+      syncSettleHoldings(c.sealed=syncMap(c.sealed), cb.sealed, cl.sealed, cr.sealed, false);
+      syncUnion(cb, cl, cr).forEach(function(f){ if(f!=="id" && f!=="own" && f!=="sealed") syncPut(c, f, syncPick(cb[f], cl[f], cr[f], c[f])); });
+      return c;
+    });
+    if(cols.length) out.cols=cols;                           // never left with no collection at all
+    if(!out.cols.some(function(c){ return c.id===out.active; })) out.active=out.cols[0].id;
+    // A wish is one thing with its date, priority and buy price, so touching any of them keeps it wished.
+    function wish(v, id){ return hasOwn(syncMap(v.wishlist), id) && v.wishlist[id] ? {a:syncMap(v.wishlistAt)[id], p:syncMap(v.wishPrio)[id], t:syncMap(v.wishTarget)[id]} : null; }
+    // Not a touch: a missing date that filled itself in, or a buy price cleared because the currency changed.
+    function calm(w, wb, v){ return syncSame({a:+wb.a>0?w.a:wb.a, p:w.p, t:(w.t===undefined && v.wishCur!==b.wishCur)?wb.t:w.t}, wb); }
+    var money=function(v){ return {t:v.wishTarget, b:v.wishBudget, c:v.wishCur}; };
+    var ml=money(l), mr=money(r), mb=money(b), side=syncSame(ml, mr) ? null : (syncSame(ml, mb) ? mr : (syncSame(mr, mb) ? ml : null));
+    if(side){
+      out.wishTarget=Object.assign({}, syncMap(side.t));
+      if(+side.b>0) out.wishBudget=+side.b; else delete out.wishBudget;
+      if(side.c) out.wishCur=side.c; else delete out.wishCur;
+    } else if(!(l.wishCur && r.wishCur && l.wishCur!==r.wishCur)){
+      out.wishTarget=syncSettleMap(b.wishTarget, l.wishTarget, r.wishTarget, function(x, y){ return x!==undefined?x:y; });
+      var bud=syncPick(b.wishBudget, l.wishBudget, r.wishBudget, out.wishBudget); if(+bud>0) out.wishBudget=+bud; else delete out.wishBudget;
+    }
+    out.wishPrio=syncSettleMap(b.wishPrio, l.wishPrio, r.wishPrio, function(x, y){ return x!==undefined?x:y; });
+    Object.keys(syncMap(out.wishlist)).forEach(function(id){
+      var wb=wish(b, id), wl=wish(l, id), wr=wish(r, id);
+      if(wb && ((!wl && wr && calm(wr, wb, r)) || (!wr && wl && calm(wl, wb, l)))){
+        delete out.wishlist[id]; delete out.wishlistAt[id]; delete out.wishPrio[id]; delete out.wishTarget[id]; }
+      else if(wl && wr) out.wishlistAt[id]=syncPick(wb?wb.a:undefined, wl.a, wr.a, out.wishlistAt[id])||0;
+      else if(wl || wr){
+        // Kept because it is new, or because one device removed it while the other was still changing it.
+        var w=wl||wr, wc=(wl?l:r).wishCur; if(w.p!==undefined) out.wishPrio[id]=w.p;
+        if(+w.t>0 && out.wishTarget[id]===undefined && (!out.wishCur || out.wishCur===wc)){ out.wishTarget[id]=w.t; if(wc) out.wishCur=wc; } }
+    });
+    if(!Object.keys(out.wishTarget).length && !(+out.wishBudget>0)) delete out.wishCur;
+    out.fav=syncSettleMap(b.fav, l.fav, r.fav, function(x, y){ return x||y; });
+    if(Array.isArray(out.decks)){
+      out.decks=syncSettleIds(out.decks, b.decks, l.decks, r.decks, function(d, db, dl, dr){
+        if(syncSame(dl, db)) return dr; if(syncSame(dr, db)) return dl;
+        syncUnion(db, dl, dr).forEach(function(f){
+          if(f==="cards" && plainObj(dl.cards) && plainObj(dr.cards)) d.cards=syncSettleMap(db.cards, dl.cards, dr.cards, function(x, y){ return x===undefined?y:(y===undefined?x:Math.max(+x||0, +y||0)); });
+          else if(f!=="id") syncPut(d, f, syncPick(db[f], dl[f], dr[f], d[f])); });
+        return d; });
+      if(!out.decks.some(function(d){ return d && d.id===out.activeDeck; })){ if(out.decks[0]) out.activeDeck=out.decks[0].id; else delete out.activeDeck; }
+    }
+    ["trades","events"].forEach(function(f){ if(Array.isArray(out[f])) out[f]=syncSettleIds(out[f], b[f], l[f], r[f], function(x, xb, xl, xr){ return syncPick(xb, xl, xr, x); }); });
+    if(Array.isArray(out.events) && !out.events.length) delete out.events;   // as when the last result is deleted by hand
+    if(hasOwn(l,"tradeDraft") || hasOwn(r,"tradeDraft")){ var td=syncPick(b.tradeDraft, l.tradeDraft, r.tradeDraft, out.tradeDraft); if(td!==undefined) out.tradeDraft=td; else delete out.tradeDraft; }
+    syncUnion(b, l, r).forEach(function(f){ if(done[f]!==1) syncPut(out, f, syncPick(b[f], l[f], r[f], out[f])); });
+    return out;
+  }
+  // The number of the push that made this copy, or null for one only older apps have written.
+  function syncMark(st){ var s=st && st._sync, n=plainObj(s) && plainObj(s.d) && typeof s.l==="string" && hasOwn(s.d, s.l) ? +s.d[s.l] : 0; return n>0 ? [s.l, n] : null; }
+  // Added to a copy as it is sent. The 300 app starts that pushed most recently are kept.
+  function syncStamp(prev, t){
+    var d={}, old=plainObj(prev) && plainObj(prev.d) ? prev.d : {}, ks=Object.keys(old).filter(function(k){ return k!==t[0] && +old[k]>0; });
+    ks.slice(-299).forEach(function(k){ d[k]=+old[k]; }); d[t[0]]=t[1];
+    return {v:1, l:t[0], d:d};
+  }
+  function syncSnap(remote, rev){ return {rev:rev, t:syncMark(remote), s:syncView(remote)}; }
+  // Copies sent and not yet answered. Four keep their contents: the first, which is the likeliest to have arrived
+  // when the signal went, and the last three. Of the others the last number of each app start is kept, however
+  // many there were: syncBaseFor needs to know those starts were this device.
+  function syncPend(list, item){
+    var a=(Array.isArray(list)?list:[]).concat([item]).filter(function(p){ return plainObj(p) && Array.isArray(p.t); }), out=[], seen={}, i, p;
+    var full=a.filter(function(p){ return !!p.s; }), keep=full.slice(0, 1).concat(full.slice(1).slice(-3));
+    for(i=a.length-1;i>=0;i--){ p=a[i];
+      if(keep.indexOf(p)>=0) out.unshift(p); else if(seen[p.t[0]]!==1){ seen[p.t[0]]=1; out.unshift({t:p.t}); } }
+    return out;
+  }
+  // The copy both sides started from, or null when that cannot be proven. Never guess here: a wrong base reads
+  // the other side's cards as removals.
+  function syncBaseFor(remote, rev){
+    if(!plainObj(remote) || !Array.isArray(remote.cols) || !remote.cols.length) return null;
+    var l=loc(), b=l.base, d=(plainObj(remote._sync) && plainObj(remote._sync.d)) ? remote._sync.d : {}, pend=Array.isArray(l.pend)?l.pend:[], s=null, sent=false, i, p;
+    if(plainObj(b) && b.rev<(+AUTH.serverRev||0)) return null;           // an older app synced here since: none of these notes are current
+    // One of our own copies did reach the server and only its answer was lost: that copy is the base.
+    for(i=pend.length-1;i>=0 && !sent;i--){ p=pend[i]; if(plainObj(p) && Array.isArray(p.t) && +d[p.t[0]]===p.t[1]){ sent=true; s=p.s; } }
+    if(!sent){
+      // The server took a copy of ours that is no longer here to compare with (too many were sent since, or this
+      // device's storage went back to an earlier moment). What it held cannot be told, so nothing is a removal.
+      var known=(plainObj(STATE._sync) && plainObj(STATE._sync.d)) ? STATE._sync.d : {};
+      for(i=0;i<pend.length;i++){ p=pend[i]; if(plainObj(p) && Array.isArray(p.t) && +d[p.t[0]]>(+known[p.t[0]]||0)) return null; }
+      // The oldest start is dropped first, so once every start in a full list has pushed since this device last
+      // synced, one of ours may have been in it.
+      var ks=Object.keys(d); if(pend.length && ks.length>=300 && !ks.some(function(k){ return +d[k]===+known[k]; })) return null;
+      if(!plainObj(b) || !(b.rev>0)) return null;
+      if(rev<b.rev) return null;                                         // the account began again
+      if(Array.isArray(b.t) && !(+d[b.t[0]]>=b.t[1])) return null;       // the server's copy must descend from ours
+      s=b.s;
+    }
+    if(!plainObj(s) || !Array.isArray(s.cols)) return null;
+    // Collection ids are never reused, so no id in common means another history, or a copy that lost its data.
+    var ids={}; s.cols.forEach(function(c){ if(c && c.id) ids[c.id]=1; });
+    return remote.cols.some(function(c){ return !!(c && c.id && ids[c.id]===1); }) ? s : null;
+  }
+  // The one way two copies of an account are joined. base may be null, and then this is mergeStates alone.
+  function mergeSynced(local, remote, base, opts){
+    var lv=null, rv=null, out;
+    if(base){ try{ lv=syncView(local); rv=syncView(remote); }catch(e){ base=null; } }
+    out=mergeStates(local, remote, opts); delete out._local;   // the caller puts this device's own back
+    if(base){
+      var plain=JSON.stringify(out, stateReplacer);
+      try{ var bv=JSON.parse(JSON.stringify(base)); cleanCols(bv);
+        // cleanCols writes a qty of 0 where there was none, and an older app may have kept fields this one leaves out.
+        bv.cols.forEach(function(c){ c.own=syncHoldings(c.own, true); c.sealed=syncHoldings(c.sealed, false); });
+        syncSettle(out, bv, lv, rv); }
+      catch(e){ try{ reportError(e,"syncSettle"); }catch(_){} out=JSON.parse(plain); }   // the union never loses anything
+    }
+    if(remote._sync!==undefined) out._sync=remote._sync; else delete out._sync;
+    return out;
+  }
+  // This data stops being a copy of an account (a guest join, a deleted account): nothing to compare it with.
+  function syncForget(st){ delete st._sync; if(plainObj(st._local)){ delete st._local.base; delete st._local.pend; } }
+  // Another tab of the web app may have saved since this one did. Its copy is not written over just to note a push.
+  function syncNote(){ try{ if(localStorage.getItem(LS_KEY)!==LAST_LS_WRITE) return false; }catch(e){ return false; } return writeStateRaw(); }
   // Take the server's copy, or the merge of it with this device's. opts.merged: blob is already that union and
-  // the caller pushes it. opts.acct: the server's _acct, when blob is a merge that does not carry it.
+  // the caller pushes it. opts.acct: the server's _acct, when blob is a merge that does not carry it. opts.base:
+  // syncSnap of the server's copy, taken before a merge reused its parts.
   function adoptRemote(blob, rev, opts){
     opts=opts||{};
-    var acct=(opts.acct!==undefined)?opts.acct:((blob&&blob._acct)||null);
+    var acct=(opts.acct!==undefined)?opts.acct:((blob&&blob._acct)||null), base=opts.base||null;
+    if(!opts.merged){ try{ base=syncSnap(blob, rev); }catch(e){ base=null; } }
     try{ delete blob._acct; delete blob._local; }catch(e){}
     var keepLocal=loc(), prevAlerts=STATE.alerts, incoming=blob.alerts;
     // Keep the copy being replaced. Whatever else goes wrong in a sync, the previous collection is one
     // localStorage key away instead of gone.
-    try{ var prev=localStorage.getItem(LS_KEY); if(prev) localStorage.setItem(LS_KEY+"-prepull", prev); }catch(e){}
+    // Without the sync notes: nothing reads them from there, and a second copy of them could fill the storage.
+    try{ var prev=localStorage.getItem(LS_KEY);
+      if(prev){ try{ var pv=JSON.parse(prev); if(syncSlim(pv._local)) prev=JSON.stringify(pv); }catch(_){} localStorage.setItem(LS_KEY+"-prepull", prev); } }catch(e){}
     STATE=blob; if(!Array.isArray(STATE.cols) || !STATE.cols.length){ var f=freshState(); STATE.cols=f.cols; STATE.active=f.active; }
     cleanCols(STATE); normTop(STATE); STATE._local=keepLocal;
+    // In the same write as the data: from here on this is what the two last agreed on.
+    if(base) keepLocal.base=base; else delete keepLocal.base;
+    delete keepLocal.pend;
     // Every adopt merges this device's follows in, so an older app that dropped the record, or wrote back a
     // stale one, is put right by the next 2.4.2 device to sync.
     var al=mergeAlerts(prevAlerts, incoming); if(al) STATE.alerts=alertGC(al); else delete STATE.alerts;
@@ -23171,10 +23528,15 @@ label.acctsetrow { align-items:center; }
       if(remote && remote.cols){
         // Adopting is only safe when this device has nothing the server has not already accepted. A fresh
         // sign in (serverRev 0) counts as unsafe too: the collection on this device predates the account.
-        var risky=localHasData() && (AUTH.dirty || !AUTH.serverRev);
-        if(risky && rev===AUTH.serverRev) pushCloud(true);   // server still holds OUR copy: send ours up
+        // An empty device is only safe to fill when it is not known to have been emptied since it last synced.
+        var from=null; try{ from=syncBaseFor(remote, rev); }catch(e){}
+        var risky=(AUTH.dirty && !!from) || (localHasData() && (AUTH.dirty || !AUTH.serverRev));
+        // The same rev is only our copy if it carries the mark ours had: an account deleted and made again counts from the start.
+        var lb=loc().base, ours=rev===AUTH.serverRev && (!plainObj(lb) || syncSame(lb.t, syncMark(remote)));
+        if(risky && ours) pushCloud(true);   // server still holds OUR copy: send ours up
         else if(risky){
-          adoptRemote(mergeStates(STATE, remote, {firstJoin:!AUTH.serverRev}), rev, {merged:true, acct:remote._acct||null});
+          var snap=syncSnap(remote, rev);
+          adoptRemote(mergeSynced(STATE, remote, from, {firstJoin:!AUTH.serverRev}), rev, {merged:true, acct:remote._acct||null, base:snap});
           pushCloud(true);                 // put the union back on the server
           toast("Merged your cloud collection with this device");
         }
@@ -23185,6 +23547,7 @@ label.acctsetrow { align-items:center; }
     });
   }
   var pushTimer=null, pushing=false, pushTok=null;
+  var SYNC_SEQ=0, SYNC_DEV="d"+Math.random().toString(36).slice(2,10);   // this app start, and how many copies it has sent
   function pushCloud(now, btn){
     if(OTHER_TAB || !AUTH || !AUTH.token || !apiBase()) return;
     PUSH_GEN++;                         // every edit since a push was sent: its 200 clears dirty only if none came after
@@ -23198,6 +23561,12 @@ label.acctsetrow { align-items:center; }
       setSyncStatus("syncing…");
       var tok=AUTH.token, gen=PUSH_GEN, sent=JSON.parse(stateJSON()); pushTok=tok;
       delete sent._local;               // this device's own owner tag and sync position never leave it
+      // Number this copy and note it down before it goes: if the answer never comes, the next sync can still
+      // tell whether the server took it.
+      var mark=[SYNC_DEV, ++SYNC_SEQ], view=null;
+      try{ sent._sync=syncStamp(STATE._sync, mark); view=syncView(sent); }catch(e){ view=null; }   // without it the next merge is the plain union
+      // With no signal it cannot arrive, so only its number is noted and it takes no room from one that might have.
+      loc().pend=syncPend(loc().pend, view && navigator.onLine!==false ? {t:mark, s:view} : {t:mark}); syncNote();
       sent._acct=accountSettingsBlob(); var sentAcct=sent._acct;
       api("/api/state","PUT",{rev:AUTH.serverRev,blob:sent}).then(function(r){
         if(OTHER_TAB || AUTH.token!==tok) return;   // signed out, or someone else signed in, while this was in flight
@@ -23205,11 +23574,16 @@ label.acctsetrow { align-items:center; }
           // The server moved on. Union the two copies rather than letting either side delete the other,
           // then send the result up so both devices end on the same collection. If the union could not be
           // stored, the next edit tries again: pushing now would only 409 again, without end.
-          var stored=adoptRemote(mergeStates(STATE, r.body.blob, {firstJoin:!AUTH.serverRev}), r.body.rev, {merged:true, acct:r.body.blob._acct||null});
+          var theirs=r.body.blob, from=null, snap=null;
+          try{ from=syncBaseFor(theirs, r.body.rev); snap=syncSnap(theirs, r.body.rev); }catch(e){ from=null; }
+          var stored=adoptRemote(mergeSynced(STATE, theirs, from, {firstJoin:!AUTH.serverRev}), r.body.rev, {merged:true, acct:theirs._acct||null, base:snap});
           toast("Merged newer data from another device");
           pushing=false; if(stored) pushCloud(true); return;
         }
         else if(r.ok){
+          // What was sent is now what both hold. Written before the sync position, like every adopt.
+          var me=loc(); if(view) me.base={rev:r.body.rev, t:mark, s:view}; else delete me.base;
+          delete me.pend; STATE._sync=sent._sync; syncNote();
           // An edit made while this was in flight is not on the server yet, so it stays dirty and is sent next.
           AUTH.serverRev=r.body.rev; AUTH.dirty=(PUSH_GEN!==gen); AUTH.lastSyncAt=Date.now(); saveAuth(); setAcctBase(sentAcct);
           setSyncStatus(AUTH.dirty?"syncing…":"synced");
@@ -23324,7 +23698,7 @@ label.acctsetrow { align-items:center; }
     if(l.v===undefined) l.v=1;
     return l;
   }
-  function writeStateRaw(){ if(OTHER_TAB) return false; try{ var js=stateJSON(); localStorage.setItem(LS_KEY, js); LAST_LS_WRITE=js; return true; }catch(e){ return false; } }
+  function writeStateRaw(){ if(OTHER_TAB) return false; try{ putState(); return true; }catch(e){ return false; } }
   // On the web another tab of the same owner may have saved since this tab last wrote. Take its copy in (it
   // wins a clash) before this tab writes over it, so its unsynced edits survive a sign out, an ended session,
   // a delete or a switch here. Compared with what THIS tab last wrote, so one tab on its own never trips it.
@@ -23332,7 +23706,12 @@ label.acctsetrow { align-items:center; }
     var l=loc();
     try{ var raw=localStorage.getItem(LS_KEY), disk=raw?JSON.parse(raw):null;
       if(raw && raw!==LAST_LS_WRITE && plainObj(disk) && Array.isArray(disk.cols) && disk.cols.length && localOk(disk._local) && disk._local.email===l.email){
-        cleanCols(disk); var both=mergeStates(disk, STATE);
+        cleanCols(disk);
+        // Both tabs grew from the older of their two last synced copies; the newer one is what the server has.
+        var db=disk._local.base, mb=l.base, two=!!(plainObj(db) && plainObj(mb) && db.rev>0 && mb.rev>0), late=two && db.rev>mb.rev, dsy=disk._sync;
+        var both=mergeSynced(disk, STATE, two ? (late?mb:db).s : null);
+        if(late){ l.base=db; both._sync=dsy; }
+        if(Array.isArray(disk._local.pend)) l.pend=disk._local.pend.concat(Array.isArray(l.pend)?l.pend:[]);
         both._local=l; l.dirty=true; STATE=both; cleanCols(STATE); normTop(STATE); own=activeCol().own; addBaseline(); return true; }
     }catch(e){}
     return false;
@@ -23386,7 +23765,12 @@ label.acctsetrow { align-items:center; }
     l=loc();
     if(AUTH.token && String(AUTH.email||"").toLowerCase()===l.email){ l.rev=AUTH.serverRev||0; l.dirty=!!AUTH.dirty || pushing || !!pushTimer; }
     var at=Date.now(), person=personPart(), base=acctBase(), acctNow=accountSettingsBlob(), ed=lsGet("palvault-ed-applied");
-    if(!writeStash(out, {v:1, at:at, email:out, state:JSON.parse(stateJSON()), person:person, acctBase:base, acct:acctNow, edApplied:ed})){
+    function whole(){ return writeStash(out, {v:1, at:at, email:out, state:JSON.parse(stateJSON()), person:person, acctBase:base, acct:acctNow, edApplied:ed}); }
+    var disk=lsGet(LS_KEY), base0=l.base, pend0=l.pend;
+    if(!whole() && !(syncSlim(l) && writeStateRaw() && whole())){   // the sync notes make room before anyone is turned away
+      if(base0) l.base=base0;                                       // that was not enough, so they are put back
+      if(pend0) l.pend=pend0;
+      try{ if(disk && lsGet(LS_KEY)!==disk){ localStorage.setItem(LS_KEY, disk); LAST_LS_WRITE=disk; } }catch(e){}
       // No room for the whole copy. Only a copy its account already holds may be kept as its follows alone.
       if(!(l.rev>0 && !l.dirty)) return false;
       if(!writeStash(out, {v:1, at:at, email:out, state:null, alerts:STATE.alerts||null, person:person, acctBase:base, acct:acctNow, edApplied:ed})) return false;
@@ -23442,7 +23826,7 @@ label.acctsetrow { align-items:center; }
       var st=readStash(em), sp=null;
       if(st && plainObj(st.state) && plainObj(st.state._local) && st.state._local.dirty===true){ sp=st.state; delete sp._local; delete sp._acct; if(!Array.isArray(sp.cols)) sp.cols=[]; cleanCols(sp);
         var mg=mergeStates(sp, STATE); mg._local=l; STATE=mg; cleanCols(STATE); normTop(STATE); own=activeCol().own; addBaseline(); }
-      l.email=em; l.rev=0; l.dirty=true;
+      l.email=em; l.rev=0; l.dirty=true; syncForget(STATE);
       if(writeStateRaw() && st){ try{ localStorage.removeItem(STASH_PRE+em); }catch(e){} }
       setAcctBase(null);
       if(st && st.person){ try{ applyPerson(st.person); }catch(e){} }
@@ -23507,7 +23891,7 @@ label.acctsetrow { align-items:center; }
   function deleteAccountDone(){
     clearTimeout(pushTimer); pushTimer=null;
     absorbOtherTab(); var l=loc(), em=l.email;
-    l.email=""; l.rev=0; l.dirty=true; writeStateRaw();
+    l.email=""; l.rev=0; l.dirty=true; syncForget(STATE); writeStateRaw();
     if(em){ try{ localStorage.removeItem(STASH_PRE+em); }catch(e){} }
     setAcctBase(null);
     var keep=AUTH.lastBackupAt;

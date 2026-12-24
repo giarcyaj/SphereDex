@@ -47,13 +47,17 @@ function es5(code, label) {
   assert.doesNotMatch(code, /`/, label + ': no template literals');
   assert.doesNotMatch(code, /\?\.|\?\?|\.includes\(|\.\.\.|\.startsWith\(|\.endsWith\(|\.find\(|\.findIndex\(|Array\.from|Object\.values|Object\.entries/, label + ': no ES2015+ syntax or library calls');
 }
+// What the account and this device last agreed on: the merge that can tell a removal from an addition.
+const SYNC_FUNCS = ['syncSlim', 'putState', 'syncKey', 'syncNone', 'syncAny', 'syncSame', 'syncPick', 'syncMap', 'syncUnion', 'syncPut', 'syncFetched', 'syncHolding', 'syncHoldings', 'syncView', 'syncSettleMap',
+  'syncSettleRows', 'syncSettleSlabs', 'syncSettleCounts', 'syncSettleHolding', 'syncSettleHoldings', 'syncSettleIds', 'syncSettle', 'syncMark', 'syncStamp', 'syncSnap',
+  'syncPend', 'syncBaseFor', 'mergeSynced', 'syncForget', 'syncNote'];
 const NEW_FUNCS = ['hasOwn', 'alertAt', 'alertEntOk', 'canonEnt', 'alertWins', 'mergeAlertMap', 'mergeAlerts', 'canonAlerts',
   'sameAlerts', 'alertGC', 'alertRec', 'alertStamp', 'paKey', 'stockOnList', 'priceOnList', 'sentPriceAlerts', 'priceAlertByKey',
   'notifPairs', 'paintNotifSwitches', 'alertsChanged', 'migrateDeviceAlerts', 'removePriceAlertKey', 'acctBase', 'setAcctBase',
   'mergeAcct', 'sameAcct', 'colHasCards', 'localHasData', 'colHolds', 'repaintAll', 'sessionStarted', 'whenSynced',
   'finishSignOut', 'localOk', 'deriveLocal', 'loc', 'writeStateRaw', 'freshState', 'readStash', 'writeStash', 'stashKeys',
   'trimStashes', 'personPart', 'applyPerson', 'maskEmail', 'switchOwner', 'beginSession', 'bootAccounts', 'joinLegacyIfOurs',
-  'joinLegacy', 'deleteAccountDone', 'absorbOtherTab', 'acctDefaults', 'milestoneKey', 'stockOfficialHtml'];
+  'joinLegacy', 'deleteAccountDone', 'absorbOtherTab', 'acctDefaults', 'milestoneKey', 'stockOfficialHtml'].concat(SYNC_FUNCS);
 const CHANGED_FUNCS = ['normTop', 'save', 'syncPushPrefs', 'stockAlertOn', 'toggleStockAlert', 'stockAlertBtn', 'priceWatch',
   'addPriceAlert', 'removePriceAlertAt', 'renderPriceAlertList', 'openPriceAlert', 'accountSettingsBlob', 'saveAuth', 'api',
   'localHasCards', 'mergeCol', 'mergeStates', 'adoptRemote', 'pullState', 'pushCloud', 'doAuth', 'signOut',
@@ -523,7 +527,7 @@ class FakeServer {
 const REAL = ['plainObj', 'hasOwn', 'has', 'lsGet', 'lsSet', 'activeCol', 'cleanCols', 'normTop', 'isEmptyOwn', 'stateReplacer', 'stateJSON',
   'tradeQty', 'tradeMap', 'tradeDraftNorm', 'tradeLinesNorm', 'tradeRecordNorm', 'tradeNewer', 'normTrades', 'mergeTradeLists',
   'save', 'entCount', 'baseCol', 'addBaseline', 'stampAdds', 'rawCount', 'rawEditionKey', 'rawCounts', 'rawKnownTotal', 'setRawCounts',
-  'copyNoteClean', 'mergeRawCounts', 'cloneSlab', 'cardMap', 'sealedMap', 'saveSettings', 'nativePushIface', 'syncPushPrefs',
+  'photoIdsClean', 'copyNoteClean', 'mergeRawCounts', 'cloneSlab', 'cardMap', 'sealedMap', 'saveSettings', 'nativePushIface', 'syncPushPrefs',
   'stockAlertOn', 'toggleStockAlert', 'stockAlertBtn', 'alertAt', 'alertEntOk', 'canonEnt', 'alertWins', 'mergeAlertMap', 'mergeAlerts',
   'canonAlerts', 'sameAlerts', 'alertGC', 'alertRec', 'alertStamp', 'paKey', 'stockOnList', 'priceOnList', 'sentPriceAlerts',
   'priceAlertByKey', 'notifPairs', 'paintNotifSwitches', 'alertsChanged', 'migrateDeviceAlerts', 'normPriceAlert', 'priceWatch',
@@ -533,13 +537,14 @@ const REAL = ['plainObj', 'hasOwn', 'has', 'lsGet', 'lsSet', 'activeCol', 'clean
   'sessionStarted', 'doAuth', 'signOut', 'whenSynced', 'finishSignOut', 'handleSessionExpired', 'localOk', 'deriveLocal', 'loc',
   'writeStateRaw', 'freshState', 'readStash', 'writeStash', 'stashKeys', 'trimStashes', 'personPart', 'applyPerson', 'maskEmail',
   'switchOwner', 'beginSession', 'bootAccounts', 'joinLegacyIfOurs', 'joinLegacy', 'deleteAccountDone',
-  'absorbOtherTab', 'acctDefaults', 'milestoneKey'];
+  'absorbOtherTab', 'acctDefaults', 'milestoneKey', 'awayDate', 'awayClean'].concat(SYNC_FUNCS);
 const REAL_CODE = REAL.map(appFunction).join('\n');
 const LITERALS = /\n  (var ALERT_AT_MAX=[\s\S]*?;)\n/.exec(source)[1];
 const BOOT_LINE = BOOT_CALL.exec(source)[0];
 const PA_LINE = /var PRICE_ALERT_MAX=30, PA_KINDS=[^\n]*/.exec(source)[0];
 const ACCT_LINE = /var ACCT_SETTING_KEYS=\[[^\]]*\];/.exec(source)[0];
 const PUSH_LINE = /var pushTimer=null, pushing=false[^;]*;/.exec(source)[0];   // the real declaration, so the sandbox never drifts from it
+const SYNC_LINE = /var SYNC_SEQ=0, SYNC_DEV=[^;]*;/.exec(source)[0];
 const CARDS = ['EBP01-001', 'EBP01-002', 'EBP01-003', 'EBP01-004', 'EBP01-005', 'EBP01-006', 'EBP01-009', 'EBP01-023SP'].map((id) => ({ id, name: id, rare: 'C' }));
 
 // One device. reboot() starts the app again on the same storage, the way a relaunch does.
@@ -561,6 +566,7 @@ function device(server, storage, opts) {
       Date: VDate, Math, JSON, Object, Array, String, Number, isFinite, Error, TypeError, Promise,
       CARDS, cardById: (id) => CARDS.find((c) => c.id === id),
       REGION_CUR: { 'co.uk': 'GBP', com: 'USD', de: 'EUR' }, CURRENCIES: [{ code: 'GBP' }, { code: 'USD' }, { code: 'EUR' }],
+      GRADERS: ['PSA', 'BGS', 'CGC', 'Other'], PHOTO_MAX: 3,
       RAW_KNOWN: ['1', '2', 'jp', 'cn'], RAW_LANGS: { jp: 1, cn: 1 },
       detectRegion: () => 'co.uk',
       STOCK_TRACKED: { 'co.uk': ['box-bp02', 'ss-vol1', 'box-ebp01'], de: ['box-bp02', 'ss-vol1', 'box-ebp01'] },
@@ -599,7 +605,7 @@ function device(server, storage, opts) {
       'if(AUTH.serverRev==null) AUTH.serverRev=0;',
       DIRTY_LINE,
       BOOT_LINE,
-      PUSH_LINE,
+      PUSH_LINE, SYNC_LINE,
       'function addCard(id, n){ var s=own[id]; if(!s) s=own[id]={qty:0,wish:false,cond:"Near Mint",notes:"",mkt:0,last:0,avg:0,graded:[]}; s.qty=Math.max(0,s.qty+n); save(); }',
       'function wish(id){ STATE.wishlist[id]=true; STATE.wishlistAt[id]=Date.now(); save(); }',
       // the startup pull
@@ -1316,4 +1322,445 @@ test('a currency clash does not bring the other device\'s budget back, and a cle
   assert.equal(cleared.wishCur, 'USD');
   assert.equal(cleared.wishBudget, 50);
   assert.equal(cleared.wishTarget.B, 12);
+});
+
+// ==== 4. a card removed on one device stays removed ==========================================================
+// The union merge brought it back, because the app saves by itself on every device: the day's graph point,
+// fetched prices, a Home setting. Each device now keeps the copy it last agreed on with the account.
+const inApp = (d, code) => vm.runInContext(code, d.ctx);
+const edit = async (d, code) => { inApp(d, code + '; save();'); await run(3000); };
+const val = (d, code) => { const v = inApp(d, code); return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
+const drop = (id, n) => 'own["' + id + '"].qty=' + (n || 0) + '; delete own["' + id + '"].rawEditions';
+const AUTO_SAVE = 'if(own["EBP01-001"]) own["EBP01-001"].sold=9.5; activeCol().hist={"2026-12-24":{v:1}}; save();';   // what the app does on its own
+const MAIN = () => ({ cols: [{ id: 'cA', name: 'Main', own: {
+  'EBP01-001': { qty: 1, cond: 'Near Mint', graded: [] },
+  'EBP01-002': { qty: 3, cond: 'Near Mint', graded: [{ grader: 'PSA', grade: '10', value: 50 }] },
+  'EBP01-003': { qty: 1, notes: 'binder', graded: [] } }, sealed: { 'box-ebp01': { qty: 2, rrp: 90, mkt: 0, last: 0, avg: 0 } } },
+{ id: 'cB', name: 'Trades', own: { 'EBP01-005': { qty: 1, graded: [] } } }], active: 'cA',
+wishlist: { 'EBP01-009': true }, wishlistAt: { 'EBP01-009': 5 }, fav: { 'EBP01-004': true },
+decks: [{ id: 'd1', name: 'Red', cards: { 'EBP01-001': 4 } }], events: [{ id: 'ev1', name: 'Store cup' }] });
+async function twoPhones(blob) {
+  const server = new FakeServer(); server.account('a@x.com', null, blob || MAIN(), 5);
+  const a = device(server), b = device(server);
+  await a.signIn('a@x.com'); await b.signIn('a@x.com');
+  return { server, a, b };
+}
+async function settle(...ds) { for (let i = 0; i < 2; i++) for (const d of ds) { d.reboot(); await run(4000); } }
+
+flow('a removed card does not come back from a device whose own save was automatic', async () => {
+  const { server, a, b } = await twoPhones();
+  await edit(a, drop('EBP01-001'));
+  await edit(a, 'own["EBP01-002"].graded=[]; delete STATE.wishlist["EBP01-009"]; delete STATE.wishlistAt["EBP01-009"]; delete STATE.fav["EBP01-004"];'
+    + 'STATE.decks=[]; delete STATE.events; activeCol().sealed["box-ebp01"].qty=1; own["EBP01-003"].notes=""');
+  await edit(a, 'STATE.cols=STATE.cols.filter(function(c){ return c.id!=="cB"; })');
+  inApp(b, AUTO_SAVE); await run(4000);
+  assert.ok(b.toasts.some((t) => /Merged newer data/.test(t)), 'the other phone really did merge, not adopt');
+  assert.deepEqual(b.cards(), { 'EBP01-002': 3, 'EBP01-003': 1 }, 'the card and the deleted collection are gone there too');
+  await settle(a, b);
+  for (const d of [a, b]) {
+    assert.deepEqual(d.cards(), { 'EBP01-002': 3, 'EBP01-003': 1 });
+    assert.deepEqual(val(d, 'own["EBP01-002"].graded'), [], 'the slab stays gone');
+    assert.deepEqual(val(d, 'Object.keys(STATE.wishlist).concat(Object.keys(STATE.fav))'), [], 'the wish and the favourite too');
+    assert.equal(val(d, '(STATE.decks||[]).length+(STATE.events||[]).length'), 0, 'the deck and the event result too');
+    assert.equal(val(d, 'activeCol().sealed["box-ebp01"].qty'), 1, 'one box, not two');
+    assert.ok(!val(d, 'own["EBP01-003"].notes'), 'a cleared note stays cleared');
+    assert.ok(val(d, 'activeCol().hist["2026-12-24"].v') === 1, 'the graph point the phone saved is kept');
+  }
+  assert.deepEqual(serverCards(server, 'a@x.com'), { 'EBP01-002': 3, 'EBP01-003': 1 });
+  noErrors(a, b);
+});
+
+flow('a removal holds against a real edit elsewhere, and that edit is kept', async () => {
+  const { server, a, b } = await twoPhones();
+  b.ctx.navigator.onLine = false;
+  await edit(b, 'own["EBP01-004"]={qty:2,cond:"Near Mint",graded:[]}; own["EBP01-002"].notes="signed"');
+  await edit(a, drop('EBP01-001') + '; ' + drop('EBP01-002', 1));
+  await settle(b, a);
+  const want = { 'EBP01-002': 1, 'EBP01-003': 1, 'EBP01-004': 2, 'EBP01-005': 1 };
+  for (const d of [a, b]) { assert.deepEqual(d.cards(), want); assert.equal(val(d, 'own["EBP01-002"].notes'), 'signed'); }
+  assert.deepEqual(serverCards(server, 'a@x.com'), want);
+  noErrors(a, b);
+});
+
+flow('a removal made offline reaches the account, even when it empties the device', async () => {
+  const { server, a, b } = await twoPhones({ cols: [{ id: 'cA', name: 'Main', own: { 'EBP01-001': { qty: 1, graded: [] } } }], active: 'cA' });
+  a.ctx.navigator.onLine = false;
+  await edit(a, 'delete own["EBP01-001"]');
+  await edit(b, 'activeCol().name="Renamed"');
+  await settle(a, b);
+  assert.deepEqual(serverCards(server, 'a@x.com'), {}, 'the only card is gone from the account');
+  assert.deepEqual([a.cards(), b.cards()], [{}, {}]);
+  assert.equal(server.accounts['a@x.com'].blob.cols[0].name, 'Renamed', 'and the other phone\'s change is kept');
+  noErrors(a, b);
+});
+
+flow('when both devices changed the same thing the addition wins', async () => {
+  const { a, b } = await twoPhones();
+  b.ctx.navigator.onLine = false;
+  await edit(b, drop('EBP01-001', 2) + '; STATE.cols[1].own["EBP01-006"]={qty:1,graded:[]}');
+  await edit(a, drop('EBP01-001') + '; STATE.cols=[STATE.cols[0]]');
+  await settle(b, a);
+  for (const d of [a, b]) assert.deepEqual(d.cards(), { 'EBP01-001': 2, 'EBP01-002': 3, 'EBP01-003': 1, 'EBP01-005': 1, 'EBP01-006': 1 },
+    'the raised count stays, and a collection someone just added to is not deleted');
+  b.ctx.navigator.onLine = false;
+  await edit(b, 'own["EBP01-003"].notes="binder page 4, top row"; own["EBP01-002"].cond="Played"');
+  await edit(a, 'own["EBP01-003"].notes="box"');
+  await settle(b, a);
+  for (const d of [a, b]) { assert.equal(val(d, 'own["EBP01-003"].notes'), 'binder page 4, top row', 'the longer note, as before'); assert.equal(val(d, 'own["EBP01-002"].cond'), 'Played'); }
+  noErrors(a, b);
+});
+
+flow('a push whose answer was lost: a card removed in it and then added again is kept', async () => {
+  const { server, a, b } = await twoPhones();
+  server.hold('PUT', '/api/state', true);                       // the server takes the removal, the answer never arrives
+  inApp(a, drop('EBP01-001') + '; save();'); await run(1500);
+  assert.equal(serverCards(server, 'a@x.com')['EBP01-001'], undefined);
+  server.hold('GET', '/api/state');                             // and the app was closed, then used with no signal
+  a.reboot(); a.ctx.navigator.onLine = false; await run(500); server.held.length = 0;
+  assert.equal(a.cards()['EBP01-001'], undefined);
+  inApp(a, 'own["EBP01-001"]={qty:1,graded:[]}; save();'); await run(3000);
+  await edit(b, 'own["EBP01-006"]={qty:1,graded:[]}');           // another device synced meanwhile
+  await settle(a, b);
+  for (const d of [a, b]) { assert.equal(d.cards()['EBP01-001'], 1, 'added back, so it is there'); assert.equal(d.cards()['EBP01-006'], 1); }
+  noErrors(a, b);
+});
+
+flow('after a push whose answer was lost, a later removal still holds', async () => {
+  const { server, a, b } = await twoPhones();
+  server.hold('PUT', '/api/state', true);
+  inApp(a, 'own["EBP01-004"]={qty:1,graded:[]}; save();'); await run(1500);
+  a.ctx.navigator.onLine = false; inApp(a, 'pushing=false'); server.held.length = 0;
+  await edit(a, drop('EBP01-001'));
+  await settle(a, b);
+  const want = { 'EBP01-002': 3, 'EBP01-003': 1, 'EBP01-004': 1, 'EBP01-005': 1 };
+  for (const d of [a, b]) assert.deepEqual(d.cards(), want);
+  assert.deepEqual(serverCards(server, 'a@x.com'), want);
+  noErrors(a, b);
+});
+
+for (const signal of ['none', 'poor']) flow('after a push whose answer was lost and six more tries with ' + (signal === 'none' ? 'no signal' : 'a poor signal') + ', changes made elsewhere are still taken', async () => {
+  const deck = [{ id: 'd1', name: 'Deck', cards: { 'EBP01-001': 2 } }], blob = MAIN(); blob.decks = deck;
+  const { server, a, b } = await twoPhones(blob);
+  server.hold('PUT', '/api/state', true);
+  inApp(a, 'own["EBP01-004"]={qty:1,graded:[]}; save();'); await run(1500);
+  if (signal === 'none') { a.ctx.navigator.onLine = false; inApp(a, 'pushing=false'); server.held.length = 0; }
+  for (let i = 0; i < 6; i++) { inApp(a, 'own["EBP01-003"].notes="n' + i + '"; pushing=false; save();'); if (signal === 'poor') server.hold('PUT', '/api/state'); await run(2000); server.held.length = 0; }
+  await edit(b, 'STATE.decks[0].cards["EBP01-001"]=4;' + drop('EBP01-001')); a.ctx.navigator.onLine = true; inApp(a, 'pushing=false');
+  await settle(a, b);
+  for (const d of [a, b]) { assert.deepEqual(val(d, 'STATE.decks[0].cards'), { 'EBP01-001': 4 }); assert.equal(d.cards()['EBP01-001'], undefined); assert.equal(d.cards()['EBP01-004'], 1); assert.equal(val(d, 'own["EBP01-003"].notes'), 'n5'); }
+  noErrors(a, b);
+});
+
+flow('tries with no signal do not push out the note of a copy that did arrive', async () => {
+  const { server, a, b } = await twoPhones();
+  server.hold('PUT', '/api/state'); inApp(a, 'own["EBP01-003"].notes="one"; save();'); await run(2000); server.held.length = 0;       // never arrived
+  server.hold('PUT', '/api/state', true); inApp(a, 'pushing=false; own["EBP01-004"]={qty:1,graded:[]}; save();'); await run(2000);     // arrived, answer lost
+  a.ctx.navigator.onLine = false; server.held.length = 0; inApp(a, 'pushing=false');
+  for (let i = 0; i < 5; i++) { inApp(a, 'own["EBP01-003"].notes="n' + i + '"; save();'); await run(2000); }
+  await edit(b, drop('EBP01-001')); await settle(a, b);
+  for (const d of [a, b]) { assert.equal(d.cards()['EBP01-001'], undefined); assert.equal(d.cards()['EBP01-004'], 1); }
+  noErrors(a, b);
+});
+
+flow('one save that did not fit costs the open app nothing: the next merge still knows what was removed', async () => {
+  const { a, b } = await twoPhones();
+  a.ctx.navigator.onLine = false;
+  a.ls.quota = a.ls.size() + 60;                                // the note fits, but not beside the sync notes
+  inApp(a, 'own["EBP01-003"].notes=Array(200).join("x"); save();'); await run(3000);
+  assert.equal(a.ls.json('palvault-v1').cols[0].own['EBP01-003'].notes.length, 199); assert.equal(a.ls.json('palvault-v1')._local.base, undefined);
+  a.ls.quota = Infinity; await edit(b, drop('EBP01-001'));
+  a.ctx.navigator.onLine = true; await edit(a, 'STATE.fav["EBP01-003"]=true'); await settle(a, b);
+  for (const d of [a, b]) assert.equal(d.cards()['EBP01-001'], undefined);
+  noErrors(a, b);
+});
+
+flow('nothing is read as a removal without proof: an older app, a restarted account, a copy that lost its data', async () => {
+  const { server, a } = await twoPhones();
+  const acc = server.accounts['a@x.com'];
+  await edit(a, 'own["EBP01-003"].notes="x"');
+  const base = (rev, blob) => { a.ctx.__r = blob; return val(a, 'syncBaseFor(__r,' + rev + ')'); };
+  const now = () => JSON.parse(J(acc.blob));
+  assert.ok(base(acc.rev + 1, now()), 'a copy that descends from ours is proven');
+  const older = now(); older._sync = { v: 1, l: 'dother', d: { dother: 3 } };
+  assert.equal(base(acc.rev + 1, older), null, 'a copy without our last push in it is not');
+  assert.equal(base(1, now()), null, 'nor is one from before');
+  const lost = now(); lost.cols = [{ id: 'cNew', name: 'My Collection', own: {} }];
+  assert.equal(base(acc.rev + 1, lost), null, 'nor one with none of the same collections');
+  a.ctx.AUTH.serverRev = acc.rev + 4;
+  assert.equal(base(acc.rev + 9, now()), null, 'nor is our own, when an app that keeps no base synced here since');
+  a.ctx.AUTH.serverRev = acc.rev;
+  acc.blob = lost; acc.rev += 3;                                 // with no proof it is the union, so nothing goes missing
+  await edit(a, 'own["EBP01-004"]={qty:1,graded:[]}');
+  const want = { 'EBP01-001': 1, 'EBP01-002': 3, 'EBP01-003': 1, 'EBP01-004': 1, 'EBP01-005': 1 };
+  assert.deepEqual(a.cards(), want); assert.deepEqual(serverCards(server, 'a@x.com'), want);
+  noErrors(a);
+});
+
+flow('a device that is nearly full drops its sync notes before the person\'s cards', async () => {
+  const { a } = await twoPhones();
+  a.ls.removeItem('palvault-v1-prepull');
+  a.ls.quota = a.ls.size() - a.ls.getItem('palvault-v1').length + JSON.stringify(val(a, 'STATE')).length - JSON.stringify(val(a, 'STATE._local.base')).length + 200;
+  inApp(a, 'own["EBP01-004"]={qty:1,graded:[]}; save();');
+  assert.equal(a.ls.json('palvault-v1').cols[0].own['EBP01-004'].qty, 1, 'the card is on the disk');
+  assert.equal(a.ls.json('palvault-v1')._local.base, undefined);
+  noErrors(a);
+});
+
+flow('a deleted collection stays deleted, whatever the app filled in by itself', async () => {
+  const blob = MAIN(); const B = blob.cols[1];
+  B.own['EBP01-006'] = { qty: 0, cond: 'Near Mint', graded: [{ grader: 'PSA', grade: '10', value: 50 }] };   // owned only as a slab
+  B.own['EBP01-009'] = { qty: 0, cond: 'Near Mint', graded: [], addAt: 1780000000000 };                      // taken out with minus
+  B.sealed = { 'box-ebp01': { qty: 1, rrp: 90, mkt: 0, last: 0, avg: 0 } };                                  // its RRP typed in an older app
+  const { server, a, b } = await twoPhones(blob);
+  await edit(a, 'STATE.cols=[STATE.cols[0]]');
+  // The other phone only opened a card and the box: prices, sales and a grade guide were fetched and saved.
+  inApp(b, 'var c=STATE.cols[1], x=c.sealed["box-ebp01"], g=c.own["EBP01-006"]; x.ed={en:{rrp:90,mkt:0,last:88,avg:87,sold:87,list:95,pAt:7,sales:[{p:88}],listings:[{p:95}],fbUS:false},jp:{rrp:0,mkt:0,last:0,avg:0,sold:0,list:0,pAt:0}};'
+    + 'c.sealed["ss-vol1"]={qty:0,rrp:0,mkt:0,last:0,avg:0,ed:{en:{list:30,sales:[{p:29}],fbUS:true}}}; g.sales=[{p:12,url:"u"}]; g.gradeGuide={"10":60}; g.mkt=12; save();'); await run(4000);
+  assert.ok(b.toasts.some((t) => /Merged newer data/.test(t)), 'the other phone really did merge');
+  await settle(a, b);
+  for (const d of [a, b]) assert.deepEqual(val(d, 'STATE.cols.map(function(c){ return c.name; })'), ['Main']);
+  assert.deepEqual(server.accounts['a@x.com'].blob.cols.map((c) => c.name), ['Main']);
+  noErrors(a, b);
+});
+
+// The card sheet saves slabs as whole rows, and nothing on a row is an id.
+const SLABS = 'own["EBP01-002"].graded';
+const slabs = (d) => val(d, SLABS).map((g) => { const x = {}; ['value', 'paid', 'cert', 'grade', 'photos'].forEach((k) => { if (g[k] && g[k].length !== 0) x[k] = g[k]; }); return x; });
+for (const first of ['phone', 'tablet']) flow('one slab edited on two devices is one slab with both edits, ' + first + ' first', async () => {
+  const cases = [
+    ['paid=40', 'value=65', { grade: '10', value: 65, paid: 40 }],
+    ['photos=["pabcdef1"]', 'cert="123"', { grade: '10', value: 50, cert: '123', photos: ['pabcdef1'] }],
+    ['paid=40', 'photos=["pabcdef1"]', { grade: '10', value: 50, paid: 40, photos: ['pabcdef1'] }],
+    ['photos=["pabcdef1"]', 'photos=["pabcdef2"]', { grade: '10', value: 50, photos: ['pabcdef1', 'pabcdef2'] }]];
+  for (const [x, y, want] of cases) {
+    const { a, b } = await twoPhones();
+    const go = { phone: () => edit(a, SLABS + '[0].' + x), tablet: () => edit(b, SLABS + '[0].' + y) };
+    await go[first](); await go[first === 'phone' ? 'tablet' : 'phone'](); await settle(a, b);
+    for (const d of [a, b]) { const got = slabs(d); assert.equal(got.length, 1, x + ' and ' + y); if (got[0].photos) got[0].photos.sort(); assert.deepEqual(got[0], want, x + ' and ' + y); }
+    noErrors(a, b);
+  }
+});
+
+flow('a slab taken out stays out, unless the other device was still editing it', async () => {
+  const two = MAIN(); two.cols[0].own['EBP01-002'].graded.push({ grader: 'PSA', grade: '9', value: 20 });
+  let { a, b } = await twoPhones(two);
+  await edit(a, SLABS + '.shift()'); inApp(b, AUTO_SAVE); await run(3000); await settle(a, b);
+  for (const d of [a, b]) assert.deepEqual(slabs(d), [{ grade: '9', value: 20 }]);
+  await edit(a, SLABS + '=[]'); await edit(b, SLABS + '[0].paid=15'); await settle(a, b);
+  for (const d of [a, b]) assert.deepEqual(slabs(d), [{ grade: '9', value: 20, paid: 15 }], 'kept with what was typed on it');
+  await edit(a, SLABS + '.push({grader:"BGS",grade:"9.5",value:80})'); await edit(b, SLABS + '.push({grader:"CGC",grade:"8",value:9})'); await settle(a, b);
+  for (const d of [a, b]) assert.deepEqual(val(d, SLABS + '.map(function(g){ return g.grader; })').sort(), ['BGS', 'CGC', 'PSA'], 'new ones from both sides');
+  noErrors(a, b);
+});
+
+const psa = (cert, more) => Object.assign({ grader: 'PSA', grade: '10', value: 50 }, cert ? { cert } : {}, more);
+async function bothOrders(start, onPhone, onTablet, want, msg) {
+  for (const first of ['phone', 'tablet']) {
+    const blob = MAIN(); blob.cols[0].own['EBP01-002'].graded = start;
+    const { a, b } = await twoPhones(blob);
+    if (first === 'phone') { await edit(a, onPhone); await edit(b, onTablet); } else { await edit(b, onTablet); await edit(a, onPhone); }
+    await settle(a, b);
+    const order = (l) => l.map((g) => JSON.stringify(g, Object.keys(g).sort())).sort();
+    for (const d of [a, b]) assert.deepEqual(order(slabs(d)), order(want), msg + ', ' + first + ' first');
+    noErrors(a, b);
+  }
+}
+const FILL = SLABS + '.forEach(function(g){ g.value=80; })';     // Fill values from sold
+
+flow('two slabs with different cert numbers are never taken for one', async () => {
+  const was111 = { grade: '10', value: 50, cert: '111' }, is222 = { grade: '10', value: 50, cert: '222' };
+  await bothOrders([psa('111')], SLABS + '=[' + JSON.stringify(psa('222', { paid: 90 })) + ']', SLABS + '[0].paid=40',
+    [{ ...was111, paid: 40 }, { ...is222, paid: 90 }], 'one swapped for another while the first was priced');
+  await bothOrders([psa('111')], SLABS + '=[' + JSON.stringify(psa('222')) + ']', SLABS + '[0].photos=["pabcdef1"]',
+    [{ ...was111, photos: ['pabcdef1'] }, is222], 'and while it was photographed');
+  const pair = [psa('111', { paid: 30 }), psa('222', { paid: 60 })];
+  await bothOrders(pair, SLABS + '.shift(); ' + FILL, FILL,
+    [{ ...was111, value: 80, paid: 30 }, { ...is222, value: 80, paid: 60 }], 'one removed and both given new values');
+  await bothOrders([psa('111'), psa('222')], SLABS + '.shift(); ' + SLABS + '[0].value=70', SLABS + '[0].paid=40',
+    [{ ...was111, paid: 40 }, { ...is222, value: 70 }], 'the price typed on one stays on that one');
+  await bothOrders([psa('', { scanId: 's1', paid: 30 }), psa('', { scanId: 's2', paid: 60 })], SLABS + '.shift(); ' + FILL, FILL,
+    [{ grade: '10', value: 80, paid: 30 }, { grade: '10', value: 80, paid: 60 }], 'scanned slabs with no cert typed');
+  await bothOrders([psa('', { scanId: 's1' })], SLABS + '=[' + JSON.stringify(psa('', { scanId: 's2', paid: 90 })) + ']', SLABS + '[0].paid=40',
+    [{ grade: '10', value: 50, paid: 40 }, { grade: '10', value: 50, paid: 90 }], 'and one of those swapped for another');
+  for (const id of [{ cert: '111' }, { scanId: 's1' }]) await bothOrders([psa('', id)], SLABS + '[0].grade="9"; ' + SLABS + '[0].value=20', SLABS + '[0].paid=40',
+    [{ grade: '9', value: 20, paid: 40, ...(id.cert ? id : {}) }], 'and one is still one after its grade is corrected');
+});
+
+flow('a slab whose grade was corrected and a new one that looks the same are two slabs', async () => {
+  await bothOrders([{ grader: 'PSA', grade: '9', value: 0, paid: 25, photos: ['pabcdef1'] }], SLABS + '[0].grade="10"',
+    SLABS + '.push({grader:"PSA",grade:"10",value:0,paid:90})',
+    // The tablet never touched the first slab, so its grade is the corrected one.
+    [{ grade: '10', paid: 25, photos: ['pabcdef1'] }, { grade: '10', paid: 90 }], 'both keep their price');
+  await bothOrders([], SLABS + '=[{grader:"PSA",grade:"10",value:50,paid:100}]', SLABS + '=[{grader:"PSA",grade:"10",value:50,paid:100},{grader:"PSA",grade:"10",value:50,paid:150}]',
+    [{ grade: '10', value: 50, paid: 100 }, { grade: '10', value: 50, paid: 150 }], 'new on both');
+  await bothOrders([], SLABS + '=[{grader:"PSA",grade:"10",value:50,cert:"333",scanId:"s1"}]', SLABS + '=[{grader:"PSA",grade:"10",value:50,cert:"333",scanId:"s2"}]',
+    [{ grade: '10', value: 50, cert: '333' }], 'the same slab scanned on both is one');
+});
+
+flow('a price typed on one slab stays on it when the other is corrected to the same grade', async () => {
+  await bothOrders([{ grader: 'PSA', grade: '9', value: 20, paid: 20 }, psa('')], SLABS + '[0].grade="10"; ' + FILL, SLABS + '[1].paid=75',
+    [{ grade: '10', value: 80, paid: 20 }, { grade: '10', value: 80, paid: 75 }], 'no cert on either');
+});
+
+test('two slabs that look alike keep both prices when a phone that has only one joins', () => {
+  const sb = pureSandbox(), slab = (paid, more) => psa('', { paid, ...more });
+  const go = (x, y) => JSON.parse(JSON.stringify(sb.mergeEntry({ qty: 0, graded: x }, { qty: 0, graded: y }).graded));
+  const paid = (l) => l.map((g) => g.paid).sort((x, y) => x - y);
+  for (const mine of [100, 150]) {
+    assert.deepEqual(paid(go([slab(mine)], [slab(100), slab(150)])), [100, 150], 'this device holds the ' + mine);
+    assert.deepEqual(paid(go([slab(100), slab(150)], [slab(mine)])), [100, 150], 'the other holds the ' + mine);
+  }
+  const kept = go([slab(150, { photos: ['pabcdef1'] })], [slab(100), slab(150)]);
+  assert.deepEqual(kept.find((g) => g.paid === 150).photos, ['pabcdef1'], 'and the photo only this device has');
+  const pics = go([slab(150, { photos: ['pabcdef2'] })], [slab(150, { photos: ['pabcdef1'] }), slab(150, { photos: ['pabcdef2'] })]);
+  assert.deepEqual(pics.map((g) => g.photos[0]).sort(), ['pabcdef1', 'pabcdef2'], 'same price: the photo tells them apart');
+  assert.equal(go([slab(1)], [slab(2)]).length, 1, 'still the higher count, not the sum');
+});
+
+flow('two slabs that look alike keep their own paid price and photo in any merge', async () => {
+  const pair = [{ grader: 'PSA', grade: '10', value: 50, paid: 100, photos: ['pabcdef1'] }, { grader: 'PSA', grade: '10', value: 50, paid: 150, photos: ['pabcdef2'] }];
+  const blob = MAIN(); blob.cols[0].own['EBP01-002'].graded = pair;
+  const { a, b } = await twoPhones(blob);
+  await edit(a, 'STATE.fav["EBP01-001"]=true'); inApp(b, AUTO_SAVE); await run(3000); await settle(a, b);
+  for (const d of [a, b]) assert.deepEqual(val(d, SLABS), pair);
+  assert.deepEqual(val(a, 'mergeStates(STATE, JSON.parse(stateJSON())).cols[0].own["EBP01-002"].graded'), pair, 'and in the plain union');
+  noErrors(a, b);
+});
+
+flow('a paid price that was cleared on a box is not recorded, never free', async () => {
+  const blob = MAIN(); blob.cols[0].sealed['box-ebp01'].paid = 90;
+  const { a, b } = await twoPhones(blob);
+  await edit(a, 'delete activeCol().sealed["box-ebp01"].paid'); inApp(b, AUTO_SAVE); await run(3000); await settle(a, b);
+  for (const d of [a, b]) assert.equal(val(d, 'hasOwn(activeCol().sealed["box-ebp01"],"paid")'), false);
+  await edit(a, 'activeCol().sealed["box-ebp01"].paid=0'); inApp(b, AUTO_SAVE); await run(3000); await settle(a, b);
+  for (const d of [a, b]) assert.equal(val(d, 'activeCol().sealed["box-ebp01"].paid'), 0, 'a real 0 is kept');
+  noErrors(a, b);
+});
+
+flow('a wish taken off stays off when the other device only filled in its date or changed currency', async () => {
+  const blob = MAIN(); blob.wishlist = { 'EBP01-009': true, 'EBP01-004': true, 'EBP01-006': true }; blob.wishlistAt = { 'EBP01-004': 6, 'EBP01-006': 7 };
+  blob.wishTarget = { 'EBP01-006': 5 }; blob.wishCur = 'GBP';
+  const { a, b } = await twoPhones(blob);
+  await edit(a, '["EBP01-009","EBP01-006"].forEach(function(id){ delete STATE.wishlist[id]; delete STATE.wishlistAt[id]; delete STATE.wishTarget[id]; }); delete STATE.wishCur');
+  await edit(b, 'own["EBP01-009"]={qty:1,graded:[],addAt:1780000000000}; STATE.wishTarget={"EBP01-004":7}; STATE.wishCur="USD"');
+  await settle(a, b);
+  for (const d of [a, b]) { assert.deepEqual(val(d, 'STATE.wishlist'), { 'EBP01-004': true }); assert.deepEqual(val(d, '[STATE.wishTarget,STATE.wishCur]'), [{ 'EBP01-004': 7 }, 'USD']); }
+  noErrors(a, b);
+});
+
+for (const restart of [false, true]) flow('a lost answer and then 70 edits with no signal' + (restart ? ', with a restart between' : '') + ': a card added back is kept', async () => {
+  const { server, a } = await twoPhones();
+  server.hold('PUT', '/api/state', true);                       // the server takes the removal, the answer never arrives
+  inApp(a, drop('EBP01-001') + '; save();'); await run(1500);
+  a.ctx.navigator.onLine = false; server.held.length = 0;
+  if (restart) { server.hold('GET', '/api/state'); a.reboot(); a.ctx.navigator.onLine = false; await run(500); server.held.length = 0; }
+  else inApp(a, 'pushing=false');                               // the request timed out
+  inApp(a, 'own["EBP01-001"]={qty:1,graded:[]}; save();'); await run(3000);
+  for (let i = 0; i < 70; i++) { inApp(a, 'own["EBP01-003"].notes="n' + i + '"; save();'); await run(1500); }
+  assert.ok(val(a, 'loc().pend.length') <= 6, 'and the list of unanswered pushes stays short');
+  await settle(a);
+  assert.equal(a.cards()['EBP01-001'], 1); assert.equal(serverCards(server, 'a@x.com')['EBP01-001'], 1);
+  noErrors(a);
+});
+
+flow('storage that went back to an earlier moment does not repeat a removal the account has moved past', async () => {
+  const { server, a } = await twoPhones();
+  a.ctx.navigator.onLine = false;
+  await edit(a, drop('EBP01-001'));
+  const then = a.ls.snapshot();                                 // a backup, or a crash that loses the last writes
+  a.ctx.navigator.onLine = true;
+  await edit(a, 'own["EBP01-001"]={qty:1,graded:[]}');
+  a.ls.m = new Map(Object.entries(then)); await settle(a);
+  assert.equal(a.cards()['EBP01-001'], 1); assert.equal(serverCards(server, 'a@x.com')['EBP01-001'], 1);
+  noErrors(a);
+});
+
+flow('an account made again that reaches the same rev is merged, not written over', async () => {
+  const { server, a, b } = await twoPhones();
+  b.ctx.navigator.onLine = false; await edit(b, 'own["EBP01-004"]={qty:1,graded:[]}');
+  const rev = server.accounts['a@x.com'].rev, fresh = val(a, 'STATE'); delete fresh._local; delete fresh._sync;
+  fresh.cols[0].own['EBP01-006'] = { qty: 5, graded: [] }; fresh._sync = { v: 1, l: 'dnew', d: { dnew: rev } };
+  server.account('a@x.com', null, fresh, rev);
+  await settle(b, a);
+  for (const d of [a, b]) { assert.equal(d.cards()['EBP01-006'], 5); assert.equal(d.cards()['EBP01-004'], 1); }
+  noErrors(a, b);
+});
+
+flow('the safety copy and the copy set aside for another account leave the sync notes out when space is short', async () => {
+  const { server, a, b } = await twoPhones();
+  server.account('b@x.com');
+  await edit(b, 'own["EBP01-006"]={qty:1,graded:[]}'); await edit(a, 'own["EBP01-004"]={qty:1,graded:[]}');
+  const pre = a.ls.json('palvault-v1-prepull');
+  assert.equal(pre.cols[0].own['EBP01-004'].qty, 1); assert.equal(pre._local.base, undefined); assert.ok(a.ls.json('palvault-v1')._local.base);
+  for (const n of ['x', 'y', 'z']) { server.hold('PUT', '/api/state'); inApp(a, 'pushing=false; own["EBP01-003"].notes="' + n + '"; save();'); await run(2000); server.held.length = 0; }
+  server.revoke('a@x.com'); a.reboot(); await run(3000);         // the session ended with those edits unsent
+  assert.equal(a.signedIn(), null);
+  const full = JSON.stringify(a.ls.json('palvault-v1')), slim = JSON.parse(full); delete slim._local.base; slim._local.pend = [];
+  a.ls.quota = a.ls.size() - full.length + 2 * JSON.stringify(slim).length + 2500;   // room for two copies, not for their notes as well
+  assert.ok(a.ls.quota - a.ls.size() < full.length, 'the whole copy would not fit');
+  await a.signIn('b@x.com');
+  assert.equal(a.signedIn(), 'b@x.com');
+  assert.equal(a.ls.json('palvault-stash:a@x.com').state.cols[0].own['EBP01-003'].notes, 'z', 'the unsent edits were set aside');
+  noErrors(a, b);
+});
+
+flow('switching to Japanese prices with little room left does not swap them twice', async () => {
+  const { a } = await twoPhones();
+  inApp(a, /var EDPRICE_FIELDS=[^;]*;/.exec(source)[0] + appFunction('swapCardEdition') + '\n' + appFunction('reconcileEdition') + '\nown["EBP01-001"].sold=13; save();'); await run(3000);
+  a.ls.removeItem('palvault-v1-prepull'); a.ctx.navigator.onLine = false;
+  a.ls.quota = a.ls.size() + 100;                               // the prices of both editions fit, but not beside the notes
+  const before = a.ls.getItem('palvault-v1');
+  inApp(a, 'SEAL_ED="jp"; reconcileEdition();');
+  assert.notEqual(a.ls.getItem('palvault-v1'), before);
+  assert.equal(a.ls.json('palvault-v1').cols[0].own['EBP01-001'].ed.en.sold, 13);
+  assert.equal(a.ls.getItem('palvault-ed-applied'), 'jp', 'the flag is saved with the prices it describes');
+  assert.equal(a.ls.json('palvault-v1')._local.base, undefined, 'the notes made room');
+  noErrors(a);
+});
+
+test('raw copies per printing: a correction is one card, and independent changes both count', () => {
+  const sb = { GRADERS: ['PSA', 'Other'], PHOTO_MAX: 3, RAW_KNOWN: ['1', '2', 'jp', 'cn'], RAW_LANGS: { jp: 1, cn: 1 }, Date, Math, JSON, Object, Array, isFinite, Number, String };
+  vm.createContext(sb); vm.runInContext(REAL_CODE, sb);
+  const go = (b, l, r) => {
+    const e = (c) => { const o = { graded: [] }; sb.setRawCounts(o, c); return o; }, L = e(l), R = e(r), o = sb.mergeEntry(L, R);
+    sb.syncSettleHolding(o, sb.syncHolding(e(b), true), sb.syncHolding(L, true), sb.syncHolding(R, true), true);
+    const c = sb.rawCounts(o), x = {}; Object.keys(c).forEach((k) => { if (c[k]) x[k] = c[k]; });
+    assert.equal(o.qty, Object.keys(x).reduce((n, k) => n + x[k], 0)); return x;
+  };
+  assert.deepEqual(go({ unknown: 1 }, { 1: 1 }, { unknown: 1 }), { 1: 1 }, 'marked as 1st Edition here');
+  assert.equal(Object.values(go({ unknown: 1 }, { 1: 1 }, { 2: 1 })).reduce((p, q) => p + q, 0), 1, 'two different corrections are still one card');
+  assert.deepEqual(go({ 1: 2 }, { 1: 1 }, { 1: 2, 2: 1 }), { 1: 1, 2: 1 }, 'one sold here, a 2nd Edition added there');
+  assert.deepEqual(go({ unknown: 3 }, { unknown: 2 }, { 1: 1, unknown: 2 }), { 1: 1, unknown: 1 }, 'one sold here, one marked there');
+  assert.deepEqual(go({ unknown: 3 }, {}, { unknown: 3 }), {}, 'all removed here');
+  assert.deepEqual(go({ unknown: 1 }, { unknown: 3 }, { unknown: 2 }), { unknown: 3 }, 'both added: the larger');
+});
+
+flow('a removal holds after months of app starts on the other device', async () => {
+  const { server, a, b } = await twoPhones();
+  b.ctx.navigator.onLine = false; await edit(b, 'STATE.fav["EBP01-001"]=true');      // put away with an unsent change
+  await edit(a, drop('EBP01-001'));
+  for (let i = 0; i < 70; i++) { a.reboot(); await run(1500); await edit(a, 'own["EBP01-003"].notes="n' + i + '"'); }
+  assert.ok(Object.keys(server.accounts['a@x.com'].blob._sync.d).length > 60);
+  b.ctx.navigator.onLine = true; b.reboot(); await settle(b, a);
+  for (const d of [a, b]) { assert.equal(d.cards()['EBP01-001'] || 0, 0); assert.equal(val(d, 'STATE.fav["EBP01-001"]'), true); }
+  noErrors(a, b);
+});
+
+flow('nothing counts as removed once the list of app starts may have dropped one of ours, or an older app has synced here', async () => {
+  const { server, a } = await twoPhones();
+  await edit(a, 'own["EBP01-004"]={qty:1,graded:[]}');
+  const acct = server.accounts['a@x.com'];
+  a.ctx.TEST_REMOTE = JSON.parse(JSON.stringify(acct.blob)); a.ctx.TEST_REV = acct.rev + 1;
+  const base = () => inApp(a, '!!syncBaseFor(TEST_REMOTE, TEST_REV)');
+  const starts = (n, from) => { const d = {}; for (let i = 0; i < n; i++) d['dx' + i] = from; return d; };
+  const mine = val(a, 'loc().base.t');
+  inApp(a, 'loc().pend=[{t:["dlost",1]}]; STATE._sync.d.dold=4');
+  a.ctx.TEST_REMOTE._sync.d = { ...starts(298, 1), dold: 4, [mine[0]]: mine[1] };
+  assert.equal(base(), true, 'full, but one start has not moved since: nothing newer than it was dropped');
+  a.ctx.TEST_REMOTE._sync.d = { ...starts(299, 1), [mine[0]]: mine[1] + 1 };
+  assert.equal(base(), false, 'every start has pushed since, so ours may be among the dropped');
+  inApp(a, 'loc().pend=[]'); assert.equal(base(), true, 'with nothing unanswered there is nothing to have dropped');
+  inApp(a, 'loc().pend=[{t:["dlost",1],s:loc().base.s}]'); a.ctx.TEST_REMOTE._sync.d = { dlost: 1, [mine[0]]: mine[1] };
+  assert.equal(base(), true);
+  inApp(a, 'AUTH.serverRev=loc().base.rev+1'); assert.equal(base(), false, 'synced here without these notes since');
 });
