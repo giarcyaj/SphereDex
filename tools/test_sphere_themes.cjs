@@ -16,6 +16,15 @@ function app(rank = 0, wins = 0) {
   return scope;
 }
 
+test('Both header Spheres briefly turn between long pauses when motion is enabled', () => {
+  const motion = src.match(/@media \(prefers-reduced-motion:no-preference\)\{\s*#brandClassic, #brandSphere \{([^}]+)\}\s*@keyframes sphereTurn \{([\s\S]*?)\n    \}/);
+  assert.ok(motion);
+  const timing = motion[1].match(/animation:sphereTurn (\d+)s .*? (\d+)s infinite/);
+  assert.ok(timing && +timing[1] >= 20 && +timing[2] > 0);
+  const rest = motion[2].match(/(\d+)%, 100% \{ transform:rotate\(360deg\)/);
+  assert.ok(rest && +rest[1] * +timing[1] / 100 <= 1.5);
+});
+
 test('Collection progress and daily wins unlock separate sets of Spheres', () => {
   for (const [rank, wins, count] of [[0,0,1], [5,0,6], [0,14,5], [5,14,10]]) {
     const s = app(rank, wins);

@@ -814,11 +814,17 @@ test('a product still on pre order follows the newest dated news, as before', ()
     'the flag is brought up to date before the news is read');
 });
 
-test('"is out now" opens Sealed, which still lists the product after its day', () => {
-  // Releases only lists a product until its release day, so the old View releases button led nowhere.
-  const away = appFunction('awayRows');
-  assert.match(away, /rows\.push\(\{ line:esc\(nm\)\+" is out now", go:"sealed" \}\)/);
-  assert.match(source, /var AWAY_GO = \{[^}]*sealed:"View sealed"/);
+test('a released product is announced inline in the Home digest', () => {
+  const sb = vm.createContext({
+    PREVIOUS_VISIT: 10, APP_OPENED_AT: 20,
+    SEALED: [{set:'Pack & Box', day:15}, {set:'Pack & Box', day:15}, {set:'Soon', day:21}],
+    sealDate: p => p.day, sealPreRaw: () => true, sealDayKnown: () => true, monDateTime: d => d,
+    esc: text => text.replace(/&/g, '&amp;'), SETTINGS: {mode:'collector'},
+    lsGet: () => null, RELNEWS_KEY: 'news', _upcomingEntries: []
+  });
+  vm.runInContext(['awayRows', 'releaseName'].map(appFunction).join('\n'), sb);
+  assert.deepEqual(Array.from(sb.awayRows(), row => row.line), ['Pack &amp; Box is out now']);
+  assert.doesNotMatch(appFunction('renderHome'), /AWAY_GO|data-go=|showPage\(/);
 });
 
 test('the 2nd Edition box is announced as the 2nd Edition, not as the July set', () => {

@@ -122,7 +122,7 @@ test('every new top level var is a literal declared before STATE', () => {
       ALERTS_MOVED: sb.ALERTS_MOVED, STASH_PRE: sb.STASH_PRE, ACCT_BASE_KEY: sb.ACCT_BASE_KEY },
     { ALERT_AT_MAX: 4102444800000, ALERT_OFF_KEEP: 200, PUSH_GEN: 0, OTHER_TAB: false, SIGNING_OUT: false, ALERTS_MOVED: false,
       STASH_PRE: 'palvault-stash:', ACCT_BASE_KEY: 'palvault-acct-base' });
-  assert.deepEqual(Array.from(sb.PERSON_KEYS), ['displayName', 'defaultAddCol', 'sphere', 'sphereSeen', 'homeGoals', 'ringPals', 'homePalPicks']);
+  assert.deepEqual(Array.from(sb.PERSON_KEYS), ['displayName', 'defaultAddCol', 'sphere', 'sphereSeen', 'homeGoals', 'ringPals', 'homePalPicks', 'homeIcons']);
   assert.deepEqual(Array.from(sb.PERSON_NOTIF), ['weeklyDigest', 'milestones', 'availability']);
   assert.doesNotMatch(m[1], /\(/, 'no call of any kind in the initialisers');
   ['ALERT_AT_MAX', 'PUSH_GEN', 'OTHER_TAB', 'SIGNING_OUT', 'ALERTS_MOVED', 'STASH_PRE', 'ACCT_BASE_KEY', 'PERSON_KEYS', 'PERSON_NOTIF']
@@ -1166,18 +1166,22 @@ flow('the Home goal and ring Pal stay with the local owner when two accounts sha
   await p.signIn('a@x.com'); await p.add('EBP01-001');
   p.ctx.SETTINGS.homeGoals = { 'col:c1': { kind: 'pal', target: 'Chillet' } };
   p.ctx.SETTINGS.ringPals = { 'col:c1': 'Foxparks' };
+  p.ctx.SETTINGS.homeIcons = { 'col:c1': 'book' };
   p.ctx.SETTINGS.homePalPicks = { 'col:c1': ['Chillet','Foxparks'] };
   p.ctx.saveSettings(); await run(3000);
   assert.equal(server.accounts['a@x.com'].blob._acct.homeGoals, undefined);
   assert.equal(server.accounts['a@x.com'].blob._acct.ringPals, undefined);
+  assert.equal(server.accounts['a@x.com'].blob._acct.homeIcons, undefined);
   assert.equal(server.accounts['a@x.com'].blob._acct.homePalPicks, undefined);
   await p.signOut(); await p.signIn('b@x.com'); await run(3000);
   assert.equal(p.ctx.SETTINGS.homeGoals, undefined);
   assert.equal(p.ctx.SETTINGS.ringPals, undefined);
+  assert.equal(p.ctx.SETTINGS.homeIcons, undefined);
   assert.equal(p.ctx.SETTINGS.homePalPicks, undefined);
   await p.signOut(); await p.signIn('a@x.com'); await run(3000);
   assert.equal(p.ctx.SETTINGS.homeGoals['col:c1'].target, 'Chillet');
   assert.equal(p.ctx.SETTINGS.ringPals['col:c1'], 'Foxparks');
+  assert.equal(p.ctx.SETTINGS.homeIcons['col:c1'], 'book');
   assert.deepEqual(Array.from(p.ctx.SETTINGS.homePalPicks['col:c1']), ['Chillet','Foxparks']);
   noErrors(p);
 });

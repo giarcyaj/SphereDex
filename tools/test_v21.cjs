@@ -462,30 +462,69 @@ test('home bars only measure a goal that has a total', () => {
   assert.match(box.homeTrack(0, true), /width:0%/);
   assert.match(box.homeTrack(140, true), /width:100%/);
   assert.match(box.homeTrack(-5, true), /width:0%/);
-  assert.match(source, /homeCards\(deck\.items\.length\?deck\.items:deckOwnCards\(deck\.deck\)\)/, 'the deck row draws its deck');
   assert.match(appFunction('renderHomeBinder'), /homeTrack\(data\.percent,data\.total>0\)/);
   assert.match(appFunction('homeSetRows'), /homeTrack\(pctOf\(set\.owned,set\.total\),true\)/);
-  assert.match(source, /pct:sphere.percent,art:homeSphereArt\(sphere.track\)/, 'the Sphere has a linear progress reading and real artwork');
-  assert.match(source, /homeCards\(closest\.items\)/, 'the closest set draws the cards it is missing');
-  assert.match(source, /\(face\?"":homeValueChart\(\)\)/, 'and the market draws its own line, on the face that owns it');
+  const home = appFunction('renderHome');
+  assert.match(home, /pct:sphere\.percent/, 'the Sphere shows earned progress');
+  assert.match(home, /pct:closest\.percent/, 'the closest set shows collection progress');
+  assert.match(home, /pct:hasDeck && deck\.total\?deck\.percent:null/, 'an empty deck has no progress');
+  assert.match(home, /pct:wish\.total\?wish\.percent:null/, 'an empty wishlist has no progress');
   assert.doesNotMatch(source, /homeTrack\(pct, total>0\)/);
-  assert.match(appFunction('homeFeature'), /homeTrack\(opts.pct,typeof opts.pct==="number"/);
-  assert.match(appFunction('renderHome'), /pct:hasDeck && deck.total\?deck.percent:null,art:hasDeck\?homeCards/, 'an empty deck has no progress or placeholder cards');
-  assert.match(source, /homeCards\(wish\.items\.length\?wish\.items:/, 'the wishlist draws the cards on it');
   assert.match(box.homeTrack(100, true), /width:100%/, 'a finished set still fills a bar');
-  assert.doesNotMatch(source, /homeSlots/, 'the dashed holes gave way to the cards themselves');
+  assert.doesNotMatch(source, /homeSlots/, 'Home never adds placeholder slots');
   const market = appFunction('renderHomeMarket');
-  assert.match(market, /homeValueChart\(\)/);
   assert.equal(market.includes('hctrack'), false);
   assert.equal(market.includes('pricedPct'), false);
-  // The market tile is the only one with more than one button: two face dots, two arrows and the
-  // action. Picking by tag hands the first DOT the open Market handler, so the dot that should
-  // switch the reading navigates away instead. Every other tile may pick by tag; this one may not.
-  const wiring = market;
-  assert.doesNotMatch(wiring, /querySelector\("button"\)/, 'the market tile picks its action by class');
-  assert.match(wiring, /querySelector\("\.homeaction"\)/);
-  assert.match(wiring, /querySelectorAll\("\.hcface"\)/, 'and the dots keep their own handler');
-  assert.match(wiring, /querySelectorAll\("\.hcarrow"\)/, 'and so do the arrows');
+});
+
+test('the market card switches readings in place with dots, arrows and swipes', () => {
+  const dots = [0, 1].map(i => ({ getAttribute: key => key === 'data-face' ? String(i) : null }));
+  const arrows = [{}, {}];
+  const el = {
+    insertAdjacentHTML(_, text) { this.controls = text; },
+    querySelectorAll(selector) { return {'.hcface': dots, '.hcarrow': arrows}[selector]; },
+  };
+  const box = vm.createContext({
+    $: () => el, SETTINGS: { mode: 'trader' }, _mktFace: 0, icon: key => key,
+    priceMode: () => 'live', priceBasisLabel: () => 'Live', trackPaidOn: () => false,
+    priceCoverage: (_, cards) => cards ? {priced:1, total:1} : {priced:2, total:2},
+    money: value => '£' + value, cardsValue: () => 10, homeValueChart: () => '<svg/>',
+    homeFeature: (id, opts) => { assert.equal(id, 'homeMarket'); el.reading = opts; },
+    setMktFace: face => { box._mktFace = face; box.renderHomeMarket(25, 0, 0); }
+  });
+  vm.runInContext(['renderHomeMarket', 'homeExtraPricesOff'].map(appFunction).join('\n'), box);
+  box.renderHomeMarket(25, 0, 0);
+  assert.equal(el.reading.title, '£25');
+  assert.equal(el.reading.chart, '<svg/>');
+  assert.match(el.controls, /data-face="1"/);
+  assert.match(el.controls, /hcarrow/);
+  assert.ok(!el.onclick && !el.reading.click, 'the value itself is a reading, never a link');
+  const tap = {stopPropagation() {}};
+  dots[1].onclick(tap);
+  assert.equal(el.reading.title, '£10');
+  assert.ok(!el.reading.chart, 'cards alone have no collection chart');
+  arrows[0].onclick(tap);
+  assert.equal(el.reading.title, '£25');
+  arrows[1].onclick(tap);
+  assert.equal(el.reading.title, '£10');
+  dots[0].onclick(tap);
+  function swipe(dx, dy) {
+    el.ontouchstart({touches: [{clientX: 100, clientY: 100}]});
+    el.ontouchend({changedTouches: [{clientX: 100 + dx, clientY: 100 + dy}]});
+  }
+  swipe(-70, 80);
+  assert.equal(el.reading.title, '£25', 'scrolling leaves the reading alone');
+  swipe(-70, 0);
+  assert.equal(el.reading.title, '£10');
+  swipe(70, 0);
+  assert.equal(el.reading.title, '£25');
+  box.priceCoverage = () => ({priced:1, total:2});
+  box.renderHomeMarket(25, 0, 0);
+  assert.ok(!el.reading.chart, 'no misleading chart with partial prices');
+  box.SETTINGS.mode = 'collector';
+  box.renderHomeMarket(25, 0, 0);
+  assert.ok(!el.reading.chart && !el.reading.click && !el.ontouchend);
+  assert.doesNotMatch(el.reading.title, /£/);
 });
 
 function binom(n, k) {
@@ -1352,7 +1391,31 @@ test('collector mode never opens a page whose every section is hidden', () => {
   assert.ok(guard > 0 && paint > 0 && guard < paint, 'the redirect runs before the page is shown');
 });
 
-test('the Home tiles draw their own object, and draw nothing when there is nothing to draw', () => {
+test('Home summaries show icons and the actual reading without links, artwork or placeholder buttons', () => {
+  const el = {};
+  const box = vm.createContext({
+    $: () => el, homeSections: () => ({homeWishlist:{icon:'star', label:'Wishlist'}}),
+    esc: t => String(t).replace(/</g, '&lt;'), icon: key => '<svg data-icon="' + key + '"/>'
+  });
+  vm.runInContext(['homeIcon', 'homeFeature', 'homeReading', 'homeTrack'].map(appFunction).join('\n'), box);
+  box.homeFeature('homeWishlist', {title:'3 wanted cards', sub:'1 price drop', pct:40});
+  assert.match(el.innerHTML, /data-icon="star"/);
+  assert.match(el.innerHTML, /Wishlist/);
+  assert.match(el.innerHTML, /3 wanted cards/);
+  assert.match(el.innerHTML, /1 price drop/);
+  assert.match(el.innerHTML, /width:40%/);
+  assert.doesNotMatch(el.innerHTML, /<(?:img|a|button)\b|role="(?:link|button)"|onclick=/i);
+  assert.ok(!el.onclick);
+  box.homeFeature('homeWishlist', {title:'No wanted cards', icon:'heart', pct:null});
+  assert.match(el.innerHTML, /data-icon="heart"/);
+  assert.match(el.innerHTML, /No wanted cards/);
+  assert.doesNotMatch(el.innerHTML, /hctrack|<img /);
+  box.homeFeature('homeWishlist', {title:'One <two>', pct:NaN});
+  assert.match(el.innerHTML, /One &lt;two/);
+  assert.doesNotMatch(el.innerHTML, /hctrack/);
+});
+
+test('Home shows optional collection colours and the value line when there are enough readings', () => {
   const box = {};
   vm.createContext(box);
   box.CARDS = [
@@ -1363,16 +1426,16 @@ test('the Home tiles draw their own object, and draw nothing when there is nothi
   box.o = (id) => (id === 'A1' || id === 'B1' ? { qty: 1 } : {});
   box.Math = Math;
   box.esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  box.imgSrc = (c) => (c.pic === false ? '' : 'img/' + c.id + '.jpg');
   box.todayKey = () => '2026-10-20';
   box.priceCoverage = () => ({ priced: 1, total: 1 });
-  vm.runInContext(['comparableReading', 'homeWeave', 'homeSetRows', 'homeCards', 'homeValueChart', 'homeTrack', 'pctOf'].map(appFunction).join('\n') + '\nvar WEAVE_CLASS={ Red:"r", Blue:"b", Green:"g", Purple:"p", Colorless:"n" };', box);
+  vm.runInContext(['comparableReading', 'homeWeave', 'homeSetRows', 'homeValueChart', 'homeTrack', 'pctOf'].map(appFunction).join('\n') + '\nvar WEAVE_CLASS={ Red:"r", Blue:"b", Green:"g", Purple:"p", Colorless:"n" };', box);
   box.cardsForSetView = id => box.CARDS.filter(c => c.set === id);
   box.foldedCards = cards => cards;
   const sets = ['S1','S2'].map(id => ({ id, name:id, total:2, owned:1 }));
   const plain = box.homeSetRows(sets, false);
   assert.equal((plain.match(/width:50%/g) || []).length, 2);
   assert.doesNotMatch(plain, /sdx-weave|<i /, 'the default shows simple progress without any colour grid');
+  assert.doesNotMatch(plain, /<(?:a|button|img)\b|data-open-set/, 'the breakdown keeps the reader on Home');
 
   // The weave: one cell per card, one block per set, lit for what is owned, and a colour the app does
   // not know falls back to colourless rather than drawing nothing.
@@ -1383,28 +1446,6 @@ test('the Home tiles draw their own object, and draw nothing when there is nothi
   assert.match(weave, /class="n"/, 'an unknown colour is colourless, not missing');
   box.CARDS = [];
   assert.equal(box.homeWeave([]), '', 'and an empty catalogue draws nothing at all');
-
-  // Preview at most two cards in the compact rows, each with its own artwork.
-  const cards = (n) => Array.from({ length: n }, (_, i) => ({ card: { id: 'C' + i } }));
-  const fan = box.homeCards(cards(3));
-  assert.match(fan, /class="home-cards"/);
-  assert.equal((fan.match(/<img /g) || []).length, 2);
-  assert.match(fan, /src="img\/C1\.jpg"/);
-  assert.match(fan, /src="img\/C0\.jpg"/, 'and it is that card\u2019s picture');
-  assert.equal((box.homeCards(cards(5)).match(/<img /g) || []).length, 2);
-  assert.equal((box.homeCards(cards(89)).match(/<img /g) || []).length, 2, 'capped, never a wall');
-
-  // Skip unavailable art so the row can use its own icon.
-  const noPic = box.homeCards([{ card: { id: 'X', pic: false } }]);
-  assert.equal(noPic, '');
-  assert.doesNotMatch(noPic, /<img /);
-
-  // Plain cards work as well as {card} rows, because the wishlist passes them straight through.
-  assert.equal((box.homeCards([{ id: 'W1' }, { id: 'W2' }]).match(/<img /g) || []).length, 2);
-
-  assert.equal(box.homeCards([]), '', 'no placeholders on an empty row');
-  assert.equal(box.homeCards(null), '', 'a row with no list is not an error');
-  assert.equal(box.homeCards([null, undefined]), '', 'nor is a list of nothing');
 
   // The value line: one reading is not a line.
   box.activeCol = () => ({ hist: { '2026-10-18': { v: 10, vLive: 10 } } });

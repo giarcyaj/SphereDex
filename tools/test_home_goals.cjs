@@ -18,8 +18,8 @@ function appFunction(name) {
 }
 function app(mocks = {}) {
   const ctx = vm.createContext({ SETTINGS: {}, priceLeadQuote: () => null, ...mocks });
-  const names = ['homeCollectionKey', 'savedHomeGoal', 'homeTarget', 'homePicks', 'goalAmount', 'goalChoices',
-    'chosenSphereGoal', 'recentSetSphere', 'goalCardPrice', 'priceGoalReading', 'resetCardQuery', 'openHomeGoal', 'saveMenuOrder', 'clampMoney'];
+  const names = ['homeCollectionKey', 'savedHomeGoal', 'homeTarget', 'goalAmount', 'goalChoices',
+    'chosenSphereGoal', 'recentSetSphere', 'goalCardPrice', 'priceGoalReading', 'resetCardQuery', 'saveMenuOrder', 'clampMoney'];
   vm.runInContext(names.map(appFunction).join('\n'), ctx);
   return ctx;
 }
@@ -51,30 +51,44 @@ test('the goal picker lists real Pals once, filters by printing and excludes fut
   assert.equal(ctx.goalChoices('pal', 'Item').length, 0);
   assert.equal(ctx.goalChoices('price', 'a2')[0][0], 'A2');
   assert.equal(ctx.goalChoices('sphere', '').length, 1);
-  assert.deepEqual(Array.from(ctx.homePicks([a,b,c,a].map(card => ({card})), 3), x => x.id), ['A2','A3','A1']);
 });
 
-test('the Home link opens the chosen checklist even after a staples filter was used', () => {
-  let page;
-  const field = { value: 'Suzaku' };
-  const ctx = app({ missingChoice: {}, missingGoal: 'master', missingStaples: true, filters: { q: 'Suzaku' },
-    $: id => id === 'search' ? field : null, showPage: k => { page = k; } });
-  ctx.openHomeGoal('pal', {name:'Chillet'});
-  assert.equal(ctx.missingStaples, false);
-  assert.equal(ctx.missingChoice.pal, 'Chillet');
-  assert.equal(ctx.missingGoal, 'pal');
-  assert.equal(ctx.filters.q, '');
-  assert.equal(field.value, '');
-  assert.equal(page, 'missing');
-  ctx.filters.q = 'Suzaku'; field.value = 'Suzaku';
-  ctx.openHomeGoal('sphere', {set:'A'});
-  assert.equal(ctx.missingChoice.sphere, 'A');
-  assert.equal(ctx.filters.q, '');
-  ctx.filters.q = 'Suzaku'; field.value = 'Suzaku';
-  ctx.openHomeGoal('set', {set:'B'});
-  assert.equal(ctx.missingChoice.set, 'B');
-  assert.equal(ctx.filters.q, '');
-  assert.equal(field.value, '');
+test('Home shows goal counts, including missing cards and completion, with only a local editor', () => {
+  const nodes = {homeGoal:{},homeChoose:{},homeGoalSummary:{},homeGoalChoice:{},homeFocus:{}};
+  let edited = false;
+  const goal = {name:'Chillet',total:4,owned:3,remaining:1,percent:75};
+  const ctx = app({ $:id => nodes[id], esc:String, icon:key=>'<svg>'+key+'</svg>',
+    currentHomeProfiles:()=>['collector'], activeCol:()=>({name:'My collection',id:'A'}),
+    selectedPalMissingGoal:()=>goal, openGoalPicker:()=>{ edited=true; },
+    SETTINGS:{homeGoals:{'col:A':{kind:'pal', target:'Chillet'}}} });
+  vm.runInContext(['homeIcon','homeReading','homeTrack','renderHomeFocus'].map(appFunction).join('\n'),ctx);
+  function draw() {
+    ctx.renderHomeFocus(3,null,null,null,null,['homeGoal']);
+    assert.equal(nodes.homeFocus.hidden,false);
+    return nodes.homeGoal.innerHTML;
+  }
+  const text=draw();
+  assert.match(text,/Pal goal.*Chillet.*3 \/ 4 cards · 1 left.*75%/);
+  assert.match(text,/<svg>heart/);
+  assert.equal((text.match(/<button/g)||[]).length,1);
+  assert.doesNotMatch(text,/<img|<a |View |data-home-id/);
+  assert.equal(edited,false);
+  nodes.homeChoose.onclick();
+  assert.equal(edited,true);
+  Object.assign(goal,{owned:4,remaining:0,percent:100});
+  assert.match(draw(),/Goal complete.*4 \/ 4 cards.*width:100%/);
+});
+
+test('Home card renderers cannot route to other pages or render Pal or card art', () => {
+  const renderers=['renderHome','homeSetRows','renderHomeBinder','homeFeature','homeExtraList','homePickItems',
+    'renderHomeFavouritePals','renderHomeQuick','homeExtraPricesOff','homeAlertRows','renderHomeMoney',
+    'renderHomeExtras','renderHomeFocus','renderHomeUpdates','renderHomeMarket'];
+  for(const name of renderers){
+    assert.doesNotMatch(appFunction(name), /<img\b|<a\b|<picture\b|openAllCards|openSet\(|openDetail\(|openPalGoal|openHomeGoal|showPage\(|revealSettings\(|palImgSrc|imgSrc\(/, name);
+  }
+  assert.doesNotMatch(appFunction('homeSetRows'), /<button|data-open-set/);
+  assert.doesNotMatch(source,/ringPalButton|ringPalChoice|homeMainAction/);
+  assert.match(source,/<section id="homeRelease" hidden>/);
 });
 
 test('a completed Sphere is celebrated briefly and a removed printing reopens progress', () => {
@@ -431,48 +445,30 @@ test('movers use both directions, top cards compare single copies, and an unpric
   assert.equal(summary.title,'Waiting for prices');
 });
 
-test('the collection Pal prefers owned favourites and its progress uses a bar at every count', () => {
-  const ctx = app({
-    activeCol: () => ({id:'A'}),
-    CARDS: ['old','recent','missing'].map(id => ({id,kind:'Pal'})),
-    PAL_ART: {old:'old.webp',recent:'recent.webp',missing:'missing.webp',Chillet:'default.webp'},
-    palKey: c => c.id, ownsForCompletion: c => c.id !== 'missing', isFav: () => false,
-    addedAt: id => ({old:1,recent:5,missing:6})[id], esc: String
-  });
-  vm.runInContext(['savedRingPal','homeBinderPal','homePalArt','homeTrack'].map(appFunction).join('\n'), ctx);
-  assert.equal(ctx.homeBinderPal(), 'recent');
-  ctx.isFav = id => id === 'old' || id === 'missing';
-  assert.equal(ctx.homeBinderPal(), 'old');
-  ctx.ownsForCompletion = () => false;
-  assert.equal(ctx.homeBinderPal(), 'Chillet');
-  assert.match(ctx.homePalArt('recent'), /img\/recent.webp/);
-  assert.doesNotMatch(ctx.homePalArt('old'), /svg|circle|ring/);
-  for (const pct of [0,50,100]) assert.ok(ctx.homeTrack(pct,true).includes('width:'+pct+'%'));
-  assert.match(appFunction('renderHomeBinder'), /homeTrack\(data.percent,data.total>0\)/);
+test('collection icon choices are scoped to their collection and independent of old Pals or goals', () => {
+  let id='A';
+  const ctx = app({activeCol:()=>({id}), SETTINGS:{
+    homeIcons:{'col:A':'heart','col:B':'award','col:C':'constructor','col:D':'Foxparks'},
+    ringPals:{'col:A':'Chillet'}, homeGoals:{'col:A':{kind:'pal', target:'Foxparks'}}
+  }});
+  vm.runInContext(source.match(/var HOME_ICONS=\{[^}]+\};/)[0]+'\n'+appFunction('collectionIcon'),ctx);
+  assert.equal(ctx.collectionIcon(),'heart');
+  assert.equal(ctx.savedHomeGoal().target,'Foxparks');
+  assert.equal(ctx.SETTINGS.ringPals['col:A'],'Chillet');
+  id='B';
+  assert.equal(ctx.collectionIcon(),'award');
+  for (id of ['C','D','E']) assert.equal(ctx.collectionIcon(),'grid');
+  assert.match(appFunction('renderHomeBinder'),/homeTrack\(data.percent,data.total>0\)/);
+  assert.match(appFunction('renderHomeBinder'),/expand\.onclick/);
   assert.doesNotMatch(source, /homeBinderRing|homeSphereOrb|binder-ring/);
 });
 
-test('the progress ring Pal picker loads bundled thumbs without lazy loading', () => {
-  assert.match(appFunction('openRingPalPicker'), /<img alt="" src="img\/'\+esc\(PAL_ART\[name\]\)\+'" decoding="async">/);
-  assert.doesNotMatch(appFunction('openRingPalPicker'), /loading="lazy"/);
-});
-
-test('a ring Pal can be unowned, stays with its collection and is independent of its goal', () => {
-  let id = 'A';
-  const ctx = app({activeCol: () => ({id}), CARDS: [],
-    PAL_ART: {Chillet:'chillet.webp', Foxparks:'foxparks.webp', Lamball:'lamball.webp'},
-    SETTINGS: {homeGoals: {'col:A':{kind:'pal',target:'Chillet'}},
-      ringPals: {'col:A':'Foxparks','col:B':'Lamball','col:C':'unknown','col:D':'constructor'}}});
-  vm.runInContext(['savedRingPal','homeBinderPal'].map(appFunction).join('\n'), ctx);
-  assert.equal(ctx.homeBinderPal(), 'Foxparks');
-  assert.equal(ctx.savedHomeGoal().target, 'Chillet');
-  ctx.SETTINGS.homeGoals['col:A'] = {kind:'master'};
-  assert.equal(ctx.homeBinderPal(), 'Foxparks');
-  id = 'B';
-  assert.equal(ctx.homeBinderPal(), 'Lamball');
-  delete ctx.SETTINGS.ringPals['col:B'];
-  for (id of ['B','C','D']) {
-    assert.equal(ctx.savedRingPal(), '');
-    assert.equal(ctx.homeBinderPal(), 'Chillet');
-  }
+test('inline lists keep expanded details visible during a refresh and escape imported data', () => {
+  const node={querySelector:()=>true,insertAdjacentHTML:(_,html)=>{node.html=html;}};
+  const ctx=app({$:()=>node,homeFeature:()=>{},icon:()=>'<svg></svg>'});
+  vm.runInContext(['esc','homeExtraList'].map(appFunction).join('\n'),ctx);
+  ctx.homeExtraList('homeTrades',{details:'History'},[{title:'<test>',sub:'A & B',value:'<img>'}]);
+  assert.match(node.html,/<details class="hx-list" open>/);
+  assert.match(node.html,/&lt;test&gt;.*A &amp; B.*&lt;img&gt;/);
+  assert.doesNotMatch(node.html,/<button|<img|<a /);
 });
