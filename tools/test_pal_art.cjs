@@ -88,7 +88,7 @@ test('palImgSrc uses the render and only then the card', () => {
   assert.equal(sandbox.palImgSrc({ name: 'Kitsun Noct', hero: { id: 'EBP02-078' } }), 'img/PAL_Kitsun_Noct.webp');
   assert.equal(sandbox.palImgSrc({ name: 'Vixy' }), '');
   // The suggestion row used to say "no cards yet" whenever the 3D file was missing, including
-  // printed Pals. That label belongs to a Pal with no printings.
-  assert.match(source, /palsugno">'\+\(g\.total\?"":"no cards yet"\)/);
+  // printed Pals. That label belongs to a Pal with no printings or pending reveals.
+  assert.match(source, /palsugno">'\+\(g\.total \|\| sugUp \? "" : "no cards yet"\)/);
   assert.doesNotMatch(source, /hasArt\?"":"no cards yet"/);
 });

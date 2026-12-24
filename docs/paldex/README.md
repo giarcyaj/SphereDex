@@ -1,6 +1,6 @@
 # Upcoming PalDex cards
 
-This file is the contract for PalDex tiles that have no printed card yet. The app reads it live, so a daily reveal update is a pull request that changes the JSON only. Do not rebuild the app, and do not edit the Android, iOS, or web bundles, for a reveal-only change.
+This file is the contract for upcoming PalDex printings, including new cards for Pals with older prints. The app reads it live, so a daily reveal update is a pull request that changes the JSON only. Do not rebuild the app, and do not edit the Android, iOS, or web bundles, for a reveal-only change. Publishing an X post to News does not add it here. Verify each Pal against the official announcement before adding a record.
 
 ## Location and live URL
 
@@ -11,7 +11,7 @@ This file is the contract for PalDex tiles that have no printed card yet. The ap
 
 `docs/` is the GitHub Pages site for spheredex.app. A file at `docs/paldex/upcoming-cards.json` is served at `https://spheredex.app/paldex/upcoming-cards.json` once it is on `main`. Pages sends `Access-Control-Allow-Origin: *`, so the web app and the store WebViews can read it.
 
-The app also ships a copy inside `src/paldeck.html` (`UPCOMING_CARDS_FALLBACK`) for offline use. That copy updates only when the app is rebuilt. Until then, a device that can reach the live URL uses the file. A device that cannot uses the last saved copy, then the bundled one.
+The app also ships a snapshot inside `src/paldeck.html` (`UPCOMING_CARDS_FALLBACK`) for offline use. Refresh this snapshot from the JSON when preparing a new app release. At launch and on resume the app checks the live feed. It compares `updated_at` across the bundle, the saved copy and the live feed so older data cannot overwrite a newer snapshot.
 
 ## Document
 
@@ -41,7 +41,9 @@ Leave out anything that is not a Pal. Do not add rumours. The app ignores a row 
 
 ## How the tile uses it
 
-The phrase `Card upcoming in <set>` is shown only when that Pal has no cards in the app catalogue and `release_date` is today or later. The soonest such set is the one named on the tile. After the date, or once a real card for that Pal is in the card data, the tile goes back to the ordinary "not printed yet" wording. Pals that already have cards are unchanged, even if this file mentions them.
+The Upcoming filter lists Pals with a reveal whose `release_date` is today or later in UTC. The label `Card upcoming in <set>` names the soonest set. If the Pal has older cards, tapping this label opens its reveals while tapping the tile still opens missing cards. A Pal with no older cards opens its reveals directly. The sheet includes each matching announcement and links to its source.
+
+The app retires the reveal after its release date or when that specific number enters the catalogue. If the number is unknown, it checks for the Pal in that set. A reveal never adds to catalogue, wishlist, ownership or completion totals.
 
 # Winning tournament decks
 

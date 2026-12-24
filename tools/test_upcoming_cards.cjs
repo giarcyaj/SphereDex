@@ -120,25 +120,68 @@ test('a Pal with no cards names the soonest unreleased set', function() {
   const ctx = loadApp();
   const entries = ctx.upcomingNormalise(published()).entries;
   const now = Date.parse('2026-09-28T12:00:00Z');
-  const anubis = ctx.upcomingMatch('Anubis', false, entries, now);
+  const anubis = ctx.upcomingMatch('Anubis', [], entries, now);
   assert.equal(ctx.upcomingPhrase(anubis.set), 'Card upcoming in Legends Awaken');
   assert.equal(anubis.release_date, '2026-10-30');
   assert.equal(anubis.entries.length, 2);
-  const quivern = ctx.upcomingMatch('Quivern', false, entries, now);
+  const quivern = ctx.upcomingMatch('Quivern', [], entries, now);
   assert.equal(ctx.upcomingPhrase(quivern.set), 'Card upcoming in Sleeve & Card Set Vol.1');
-  assert.equal(ctx.upcomingMatch('Lamball', false, entries, now), null);
-  assert.equal(ctx.upcomingMatch('Cattiva', true, entries, now), null);
-  assert.equal(ctx.upcomingMatch('Anubis', true, entries, now), null);
-  assert.ok(ctx.upcomingMatch('Anubis', false, entries, Date.parse('2026-10-30T23:00:00Z')));
-  assert.equal(ctx.upcomingMatch('Anubis', false, entries, Date.parse('2026-10-31T00:00:00Z')), null);
-  assert.equal(ctx.upcomingMatch('Quivern', false, entries, Date.parse('2026-10-17T00:00:00Z')), null);
+  assert.equal(ctx.upcomingMatch('Lamball', [], entries, now), null);
+  assert.equal(ctx.upcomingMatch('Anubis', [{set:'EBP02', id:'EBP02-049'}], entries, now), null);
+  assert.ok(ctx.upcomingMatch('Anubis', [], entries, Date.parse('2026-10-30T23:00:00Z')));
+  assert.equal(ctx.upcomingMatch('Anubis', [], entries, Date.parse('2026-10-31T00:00:00Z')), null);
+  assert.equal(ctx.upcomingMatch('Quivern', [], entries, Date.parse('2026-10-17T00:00:00Z')), null);
+});
+
+test('the eight December booster reveals include four Pals with existing printings, without adding to ownership', function() {
+  const ctx = loadApp();
+  const entries = ctx._upcomingEntries.filter(e => e.revealed_at <= '2026-12-24T02:00:01Z');
+  const now = Date.parse('2026-12-24T11:00:00Z');
+  const names = [...new Set(entries.map(e => e.pal))];
+  const active = names.filter(name => ctx.upcomingMatch(name, [], entries, now));
+  for (const name of ['Knocklem','Lunaris','Lyleen','Necromus','Orserk','Paladius','Selyne','Shadowbeak']) {
+    assert.ok(active.includes(name), name + ' has an upcoming print');
+  }
+  const prints = [{set:'EBP01',id:'EBP01-074'}, {set:'EBP01',id:'EBP01-074OSR'}, {set:'EBP01',id:'EBP01-074SP'}];
+  const shadow = ctx.upcomingMatch('Shadowbeak', prints, entries, now);
+  assert.equal(shadow.set, 'Eternal Ascent');
+  assert.equal(shadow.entries[0].card_number, 'EBP03-023');
+  assert.match(ctx.upcomingSheetHtml('Shadowbeak', shadow), /2135918387318739001/);
+  assert.equal(prints.length, 3);
+  assert.equal(ctx.upcomingMatch('Shadowbeak', prints.concat({set:'EBP03',id:'EBP03-023'}), entries, now), null);
+  assert.equal(ctx.upcomingMatch('Shadowbeak', prints, entries, Date.parse('2027-01-31')), null);
+  const orserk = ctx.upcomingMatch('Orserk', [{set:'EBP02',id:'EBP02-001'}], entries, now);
+  assert.equal(orserk.entries.length, 1);
+  assert.equal(orserk.entries[0].card_number, 'EBP03-002');
+  assert.ok(ctx.upcomingMatch('Lyleen', [{set:'EBP01',id:'EBP01-049'}], entries, now));
+  assert.ok(ctx.upcomingMatch('Selyne', [{set:'EBP02',id:'EBP02-074'}], entries, now));
+  ctx.BROWSE_EXPANSIONS=[{sets:['EBP03'],logo:'LOGO_BP03'}];
+  ctx.browseLogoSrc=key=>'img/'+key+'.webp';
+  const lunaris = ctx.upcomingPreviewHtml('Lunaris', ctx.upcomingMatch('Lunaris', [], entries, now));
+  assert.match(lunaris, /30 Jan 2027/);
+  assert.match(lunaris, /LOGO_BP03\.webp/);
+  assert.match(lunaris, /Enthralling Eyes/);
+  assert.match(lunaris, /EBP03-098/);
+});
+
+test('the PalDex upcoming filter retains both unprinted and reprinted Pals without changing completion', function() {
+  const ctx = loadApp();
+  vm.runInContext(source.slice(source.indexOf('function paldexGroupVisible('), source.indexOf('function paldexFiltered(')), ctx);
+  const visible = (group, status) => ctx.paldexGroupVisible(group, '', status, 'all', [], []);
+  const owned = { owned:3, total:3, upcoming:{} };
+  assert.equal(visible(owned, 'complete'), true);
+  assert.equal(visible(owned, 'upcoming'), true);
+  assert.equal(visible({ owned:0, total:0, upcoming:{} }, 'upcoming'), true);
+  assert.equal(visible({ owned:3, total:3, upcoming:null }, 'upcoming'), false);
+  assert.match(source, /reveal\.onclick=function\(\)\{ openUpcomingPal\(g.name, up\)/);
+  assert.match(source, /\.querySelector\("\.palname"\).onclick=openThisPal/);
 });
 
 test('the sheet shows a revealed name and source, and never invents one', function() {
   const ctx = loadApp();
   const entries = ctx.upcomingNormalise(published()).entries;
   const now = Date.parse('2026-09-28T12:00:00Z');
-  const anubis = ctx.upcomingSheetHtml('Anubis', ctx.upcomingMatch('Anubis', false, entries, now));
+  const anubis = ctx.upcomingSheetHtml('Anubis', ctx.upcomingMatch('Anubis', [], entries, now));
   assert.match(anubis, /Card upcoming in Legends Awaken/);
   assert.match(anubis, /30 Oct 2026/);
   const names = anubis.match(/class="upname">([^<]*)</g) || [];
@@ -152,7 +195,7 @@ test('the sheet shows a revealed name and source, and never invents one', functi
   const early = published();
   early.entries = early.entries.filter(function(e) { return !(e.pal === 'Orserk' && e.card_name); });
   const earlyEntries = ctx.upcomingNormalise(early).entries;
-  const orserk = ctx.upcomingSheetHtml('Orserk', ctx.upcomingMatch('Orserk', false, earlyEntries, now));
+  const orserk = ctx.upcomingSheetHtml('Orserk', ctx.upcomingMatch('Orserk', [], earlyEntries, now));
   assert.equal(orserk.includes('upname'), false);
   assert.equal(orserk.includes('upnum'), false);
   assert.match(orserk, /href="https:\/\/x\.com\/PalworldOCG_EN\/status\/2093503912149950892"/);
@@ -179,11 +222,11 @@ test('offline load keeps the bundled copy, and a live file replaces it', async f
   await flush();
   const bundled = offline.upcomingNormalise(offline.UPCOMING_CARDS_FALLBACK).entries;
   assert.ok(bundled.length > 0);
-  const still = offline.upcomingMatch('Anubis', false, offline._upcomingEntries, Date.parse('2026-09-28T12:00:00Z'));
+  const still = offline.upcomingMatch('Anubis', [], offline._upcomingEntries, Date.parse('2026-09-28T12:00:00Z'));
   assert.equal(offline.upcomingPhrase(still.set), 'Card upcoming in Legends Awaken');
 
   const live = {
-    updated_at: '2026-09-29T00:00:00Z',
+    updated_at: new Date(Date.parse(offline.UPCOMING_CARDS_FALLBACK.updated_at) + 86400000).toISOString(),
     entries: [{
       pal: 'Lamball',
       set: 'Example Set',
@@ -233,6 +276,19 @@ test('a bad live payload leaves the bundled copy in place', async function() {
   await flush();
   assert.equal(ctx._upcomingEntries.length, before);
   assert.equal(ctx.store['palvault-upcoming-cards'], undefined);
+});
+
+test('stale device or network copies never downgrade an updated bundle', async function() {
+  const old = {updated_at:'2026-09-28T10:49:15Z', entries:[]};
+  const ctx = loadApp({ store: { 'palvault-upcoming-cards': JSON.stringify({at:Date.now(), feed:old}) },
+    fetch: () => Promise.resolve({ok:true, json:() => Promise.resolve(old)}) });
+  const snapshot = ctx.UPCOMING_CARDS_FALLBACK;
+  assert.ok(Date.parse(snapshot.updated_at) >= Date.parse('2026-12-24T10:48:11Z'));
+  if (snapshot.updated_at === published().updated_at) assert.deepEqual(JSON.parse(JSON.stringify(snapshot)), published());
+  ctx.upcomingLoad();
+  await flush();
+  assert.equal(ctx._upcomingEntries.length, snapshot.entries.length);
+  assert.ok(ctx._upcomingEntries.some(e => e.card_number === 'EBP03-023'));
 });
 
 test('Eternal Ascent lists the booster and both trial decks', function() {

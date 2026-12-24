@@ -477,65 +477,60 @@ test('home bars only measure a goal that has a total', () => {
   assert.equal(market.includes('pricedPct'), false);
 });
 
-test('the market card opens the portfolio but dots, arrows and swipes switch readings in place', () => {
-  const dots = [0, 1].map(i => ({ getAttribute: key => key === 'data-face' ? String(i) : null }));
-  const arrows = [{}, {}];
-  const pages = [];
-  const el = {
-    insertAdjacentHTML(_, text) { this.controls = text; },
-    querySelectorAll(selector) { return {'.hcface': dots, '.hcarrow': arrows}[selector]; },
-  };
-  const box = vm.createContext({
-    $: () => el, SETTINGS: { mode: 'trader' }, _mktFace: 0, icon: key => key,
-    showPage: page => pages.push(page), pdMode: 'sold',
-    priceMode: () => 'live', priceBasisLabel: () => 'Live', trackPaidOn: () => false,
-    priceCoverage: (_, cards) => cards ? {priced:1, total:1} : {priced:2, total:2},
-    money: value => '£' + value, cardsValue: () => 10, homeValueChart: () => '<svg/>',
-    homeFeature: (id, opts) => { assert.equal(id, 'homeMarket'); el.reading = opts; },
-    setMktFace: face => { box._mktFace = face; box.renderHomeMarket(25, 0, 0); }
-  });
-  vm.runInContext(['renderHomeMarket', 'homeExtraPricesOff', 'homeDestination', 'homeMarketPage'].map(appFunction).join('\n'), box);
-  box.renderHomeMarket(25, 0, 0);
-  assert.equal(el.reading.title, 'Collection value');
-  assert.equal(el.reading.metric, '£25');
-  assert.equal(el.reading.chart, '<svg/>');
-  assert.match(el.controls, /data-face="1"/);
-  assert.match(el.controls, /hcarrow/);
-  const target = box.homeDestination('homeMarket',el.reading);
-  assert.ok(!el.onclick, 'navigation belongs to the summary, not its sibling controls');
-  target.click();
-  assert.deepEqual(pages.splice(0),['portfolio']);
-  assert.equal(box.pdMode,'live','the destination uses the same price basis as Home');
-  const tap = {stopPropagation() {}};
-  dots[1].onclick(tap);
-  assert.equal(el.reading.title, 'Cards only');
-  assert.equal(el.reading.metric, '£10');
-  assert.ok(!el.reading.chart, 'cards alone have no collection chart');
-  arrows[0].onclick(tap);
-  assert.equal(el.reading.metric, '£25');
-  arrows[1].onclick(tap);
-  assert.equal(el.reading.metric, '£10');
-  dots[0].onclick(tap);
-  function swipe(dx, dy) {
-    el.ontouchstart({touches: [{clientX: 100, clientY: 100}]});
-    el.ontouchend({changedTouches: [{clientX: 100 + dx, clientY: 100 + dy}]});
+test('each market graph starts on sold and switches in place without changing settings or its neighbour', () => {
+  function tile() {
+    const modes = ['sold','live'].map(mode=>({getAttribute:()=>mode,setAttribute(k,v){this[k]=v;}}));
+    const chart = {setAttribute(k,v){this[k]=v;}}, link = {};
+    return {chart,link,modes,
+      querySelector(sel){return this.innerHTML && (sel==='.market-tap'?chart:link);},
+      querySelectorAll(){return modes;}};
   }
-  swipe(-70, 80);
-  assert.equal(el.reading.metric, '£25', 'scrolling leaves the reading alone');
-  swipe(-70, 0);
-  assert.equal(el.reading.metric, '£10');
-  swipe(70, 0);
-  assert.equal(el.reading.metric, '£25');
-  assert.deepEqual(pages,[], 'switching readings never routes to the market page');
-  box.priceCoverage = () => ({priced:1, total:2});
-  box.renderHomeMarket(25, 0, 0);
-  assert.ok(!el.reading.chart, 'no misleading chart with partial prices');
-  box.SETTINGS.mode = 'collector';
-  box.renderHomeMarket(25, 0, 0);
-  assert.ok(!el.reading.chart && !el.ontouchend);
-  assert.ok(el.reading.disabled, 'the price tile cannot open the hidden market');
-  assert.equal(el.reading.metric, undefined);
-  assert.doesNotMatch(el.reading.title, /£/);
+  const pages=[], cards=tile(), sealed=tile(), nodes={homeMarketCards:cards,homeMarketSealed:sealed};
+  let coverage={priced:1,total:1};
+  const ctx = vm.createContext({
+    $:key=>nodes[key], SETTINGS:{mode:'trader'}, homeIcon:key=>key, esc:String,
+    showPage:page=>pages.push([page,ctx.pdMode]), pdMode:null, priceMode:()=>'live',
+    money:n=>'£'+n, priceCoverage:()=>coverage, homeMarketEstimated:()=>false, todayKey:()=>'2026-10-20', activeCol:()=>({}),
+    cardsValueMode:mode=>mode==='sold'?12:15, sealedValueMode:mode=>mode==='sold'?45:50,
+    homeFeature:(id,opts)=>{nodes[id].reading=opts;nodes[id].innerHTML='';}
+  });
+  vm.runInContext(source.match(/var homeMarketModes=.*?;/)[0]+'\n'+
+    ['renderHomeMarket','homeExtraPricesOff','homeMarketPage','homeMarketPoints','homeValueChart','clampMoney','pxDayNum'].map(appFunction).join('\n'),ctx);
+  function render(){
+    ctx.renderHomeMarket('homeMarketCards','cards');
+    ctx.renderHomeMarket('homeMarketSealed','sealed');
+  }
+  render();
+  for(const tile of [cards,sealed]){
+    assert.match(tile.chart.innerHTML,/<svg/);
+    assert.match(tile.chart.innerHTML,/First reading today/);
+    assert.equal(tile.modes[0]['aria-pressed'],'true');
+    assert.equal(tile.modes[1]['aria-pressed'],'false');
+  }
+  assert.match(cards.chart.innerHTML,/£12/);
+  assert.match(sealed.chart.innerHTML,/£45/);
+  cards.chart.onclick();
+  render();
+  assert.match(cards.chart.innerHTML,/£15/);
+  assert.equal(cards.modes[1]['aria-pressed'],'true');
+  assert.match(sealed.chart.innerHTML,/£45/);
+  sealed.modes[1].onclick();
+  assert.match(sealed.chart.innerHTML,/£50/);
+  cards.chart.onclick();
+  assert.match(cards.chart.innerHTML,/£12/);
+  assert.deepEqual(pages,[]);
+  cards.link.onclick();
+  sealed.link.onclick();
+  assert.deepEqual(pages,[['portfolio','sold'],['portfolio','live']]);
+  assert.deepEqual(ctx.SETTINGS,{mode:'trader'});
+  coverage={priced:1,total:2};
+  render();
+  assert.match(cards.chart.innerHTML,/1 of 2 priced/);
+  assert.doesNotMatch(cards.chart.innerHTML,/market-dot|linearGradient/);
+  ctx.SETTINGS.mode='collector';
+  render();
+  assert.ok(cards.reading.disabled && sealed.reading.disabled);
+  assert.equal(cards.reading.metric,undefined);
 });
 
 function binom(n, k) {
@@ -604,7 +599,8 @@ test('TCGplayer Mass Entry uses quantity, name, and a set code only when one is 
 });
 
 test('JSON import clamps bad quantities and never records a negative value', () => {
-  const box = { recordDayPrices() {} };
+  const box = { recordDayPrices() {}, CUR:{code:'GBP'}, SEAL_ED:'en', priceMode:()=> 'live',
+    priceCoverage:()=>({priced:0,total:0}) };
   vm.createContext(box);
   vm.runInContext(['plainObj', 'rawCount', 'cardMap', 'sealedMap', 'cardValue', 'clampMoney', 'snapshot'].map(appFunction).join('\n'), box);
   const src = { 'EBP01-002': { qty: -4, mkt: 2.84, addAt: 5 } };
@@ -1480,24 +1476,18 @@ test('the collection breakdown links each set and keeps a single bar per set', (
   assert.equal(box.homeSetRows([]),'');
 });
 
-test('the Home value line needs at least two readings', () => {
-  const box = vm.createContext({todayKey:()=>'2026-10-20',priceCoverage:()=>({priced:1,total:1})});
-  vm.runInContext(['comparableReading','homeValueChart'].map(appFunction).join('\n'), box);
-
-  // The value line: one reading is not a line.
-  box.activeCol = () => ({ hist: { '2026-10-18': { v: 10, vLive: 10 } } });
-  box.priceMode = () => 'live';
-  assert.equal(box.homeValueChart(), '', 'one day is not a line');
-  box.activeCol = () => ({ hist: {} });
-  assert.equal(box.homeValueChart(), '', 'and neither is no day at all');
-  box.activeCol = () => ({
-    hist: { '2026-10-17': { v: 10, vLive: 10 }, '2026-10-18': { v: 12, vLive: 12 }, '2026-10-19': { v: 11, vLive: 11 } },
-  });
-  const chart = box.homeValueChart();
-  assert.match(chart, /<svg viewBox="0 0 300 46"/);
-  assert.equal((chart.match(/ L\d/g) || []).length >= 2, true, 'the line joins every day it has');
-  assert.match(chart, /var\(--up\)/, 'ending above where it started reads as a rise');
-  // A collection worth the same every day still draws a line rather than dividing by zero.
-  box.activeCol = () => ({ hist: { a: { v: 5, vLive: 5 }, b: { v: 5, vLive: 5 } } });
-  assert.match(box.homeValueChart(), /<path/);
+test('the Home value line needs two real readings and puts gaps on the calendar scale', () => {
+  const ctx = vm.createContext({absShort:String,esc:String,money:v=>'£'+v});
+  vm.runInContext(['homeValueChart','pxDayNum'].map(appFunction).join('\n'),ctx);
+  const chart=points=>ctx.homeValueChart(points,'cards',{priced:2,total:2});
+  const a={d:'2026-10-14',v:10}, b={d:'2026-10-15',v:15}, c={d:'2026-10-18',v:12};
+  assert.doesNotMatch(chart([]),/market-dot|linearGradient/);
+  assert.match(chart([a]),/market-dot/);
+  assert.doesNotMatch(chart([a]),/linearGradient/);
+  const three=chart([a,b,c]);
+  assert.match(three,/M0.00 71.00 L80.00 9.00 L320.00/);
+  assert.match(three,/marketFillcards/);
+  const flat=chart([a,{...b,v:10}]);
+  assert.match(flat,/M0.00 40.00 L320.00 40.00/);
+  assert.doesNotMatch(flat,/NaN|Infinity/);
 });

@@ -170,7 +170,8 @@ test('Home shortcuts open the matching collection views, trade tools, rewards an
     ['homeTopCards',{card:{id:'C1'}},['C1']],
     ['homeAlerts',{},['wishlist','clearFilters']],
     ['homeMovers',{},['today']],
-    ['homeMarket',{disabled:true},[['settingsMarket','setPrices']]],
+    ['homeMarketCards',{disabled:true},[['settingsMarket','setPrices']]],
+    ['homeMarketSealed',{disabled:true},[['settingsMarket','setPrices']]],
     ['homeDeck',{disabled:true},[['settingsDecks',undefined]]]
   ]) {
     const dest = ctx.homeDestination(id,opts);
@@ -369,26 +370,27 @@ test('saved Home sections can be reordered, removed, restored or reset without c
 test('ignore unknown and duplicate Home sections and retain temporarily disabled tools', () => {
   const {ctx,order} = homeLayout({mode:'collector',homeOrder:['constructor',null,'homeMarket','homeDeck','homeDeck','homeGoal','unknown']});
   ctx.playerToolsOn=()=>false;
-  assert.deepEqual(order(),['homeMarket','homeDeck','homeGoal']);
-  assert.equal(ctx.homeSections().homeMarket.off,true);
+  assert.deepEqual(order(),['homeMarketCards','homeMarketSealed','homeDeck','homeGoal']);
+  assert.equal(ctx.homeSections().homeMarketCards.off,true);
+  assert.equal(ctx.homeSections().homeMarketSealed.off,true);
   assert.equal(ctx.homeSections().homeDeck.off,true);
   ctx.SETTINGS.homeOrder = ['unknown'];
   assert.deepEqual(order(),['homeGoal','homeCollection']);
 });
 
-test('older installs keep their first valid interest and all twenty sections remain available', () => {
+test('older installs keep their first valid interest and both market graphs can be arranged', () => {
   const starts = {
     collector: ['homeGoal','homeCollection'],
     trader: ['homeTrade','homeSpares','homeWishlist'],
-    seller: ['homeInventory','homeSpares','homeMarket'],
+    seller: ['homeInventory','homeSpares','homeMarketCards','homeMarketSealed'],
     player: ['homeDeck','homeWishlist','homeCollection'],
-    market: ['homeMarket','homeGoal','homeRecent']
+    market: ['homeMarketCards','homeMarketSealed','homeGoal','homeRecent']
   };
   for (const [role,start] of Object.entries(starts)) {
     const {ctx,order} = homeLayout({onboardIntents:['constructor',role,'player']});
     assert.deepEqual(order(), start);
     const sections = ctx.homeSections();
-    assert.equal(Object.keys(sections).length,20);
+    assert.equal(Object.keys(sections).length,21);
     const markup = source.slice(source.indexOf('id="page-home"'),source.indexOf('id="page-missing"'));
     for (const [id, section] of Object.entries(sections)) {
       assert.equal(markup.split('id="' + (section.id || id) + '"').length,2, id);
@@ -412,7 +414,7 @@ test('new profiles combine their sections once in selection order, including aft
   assert.equal(ctx.SETTINGS.playerTools,true);
   assert.equal(ctx.SETTINGS.trackPaid,true);
   assert.equal(ctx.SETTINGS.mode,'trader');
-  assert.deepEqual(order(),['homeTrade','homeSpares','homeWishlist','homeInventory','homeMarket',
+  assert.deepEqual(order(),['homeTrade','homeSpares','homeWishlist','homeInventory','homeMarketCards','homeMarketSealed',
     'homeDeck','homeCollection','homeGoal','homeRecent']);
   assert.deepEqual(homeLayout(JSON.parse(JSON.stringify(ctx.SETTINGS))).order(),order());
   assert.equal(ctx.homeProfileName(ctx.currentHomeProfiles()),'Trader, Seller, Player, Collector, Tracker');
@@ -431,9 +433,9 @@ test('combined layouts remember edits separately from solo profiles and keep cus
   ctx.saveHomeOrder(draft,false,pair);
   assert.deepEqual(order(),draft);
   assert.deepEqual(Array.from(ctx.homeSectionOrder(sections,triple,{},pair)),
-    draft.concat('homeInventory','homeMarket'));
+    draft.concat('homeInventory','homeMarketCards','homeMarketSealed'));
   assert.deepEqual(Array.from(ctx.homeSectionOrder(sections,['trader','seller','collector'],{},pair)),
-    draft.concat('homeInventory','homeMarket'), 'reselecting a template preserves the original combination');
+    draft.concat('homeInventory','homeMarketCards','homeMarketSealed'), 'reselecting a template preserves the original combination');
   ctx.saveHomeOrder([],false,triple);
   ctx.saveHomeOrder(['homeDeck'],false,'player');
   const next = homeLayout(JSON.parse(JSON.stringify(prefs)));
@@ -472,20 +474,20 @@ test('Switch templates saves multiple choices directly or lets the user review t
   assert.equal($('homeTemplatesSave').disabled,true);
   assert.equal($('homeProfilesApply').disabled,true);
   toggle('collector');toggle('trader');toggle('seller');
-  assert.equal($('homeProfilesCount').textContent,'3 selected · 7 sections');
+  assert.equal($('homeProfilesCount').textContent,'3 selected · 8 sections');
   assert.equal(saves,0);
   $('homeTemplatesSave').onclick();
   assert.equal(saves,1);
   assert.equal($('homeLayoutScrim').hidden,true);
   assert.deepEqual(Array.from(settings.homeProfiles),['collector','trader','seller']);
-  assert.deepEqual(order(),['homeGoal','homeCollection','homeTrade','homeSpares','homeWishlist','homeInventory','homeMarket']);
+  assert.deepEqual(order(),['homeGoal','homeCollection','homeTrade','homeSpares','homeWishlist','homeInventory','homeMarketCards','homeMarketSealed']);
   open();
   toggle('seller');
   $('homeProfilesApply').onclick();
   assert.equal($('homeEditor').hidden,false);
   $('homeLayoutCancel').onclick();
   assert.equal(saves,1);
-  assert.equal(order().length,7);
+  assert.equal(order().length,8);
 });
 
 test('profile changes discard invalid keys and do not mutate saved layouts while previewing', () => {
@@ -502,6 +504,17 @@ test('profile changes discard invalid keys and do not mutate saved layouts while
   assert.equal(JSON.stringify(prefs),before);
   assert.deepEqual(homeLayout({homeProfiles:[null,'__proto__'],homeTemplate:'player'}).order(),
     ['homeDeck','homeWishlist','homeCollection']);
+});
+
+test('a saved combined market tile splits in place and either graph can stay hidden across reloads', () => {
+  const prefs={homeTemplate:'market', homeLayouts:{market:['homeQuick','homeMarket','homeGoal']}};
+  const {ctx,order}=homeLayout(prefs);
+  assert.deepEqual(order(),['homeQuick','homeMarketCards','homeMarketSealed','homeGoal']);
+  for (const id of ['homeMarketSealed','homeMarketCards']) {
+    ctx.saveHomeOrder(['homeGoal',id],false);
+    assert.deepEqual(homeLayout(JSON.parse(JSON.stringify(prefs))).order(),['homeGoal',id]);
+    assert.deepEqual(Array.from(prefs.homeOrder),['homeGoal','homeMarket']);
+  }
 });
 
 test('switching templates keeps separate layouts including an empty one and leaves visibility settings alone', () => {
@@ -536,7 +549,7 @@ test('unselected sections stay parked and the first visible section leads even i
     ctx.applyHomeOrder(sections,order);
     const expected=order.filter(k=>k!=='homeRelease').map(k=>sections[k].id||k);
     assert.deepEqual(nodes.homeContent.children.map(x=>x.id),expected);
-    assert.equal(nodes.homeLinks.children.length,20-expected.length);
+    assert.equal(nodes.homeLinks.children.length,Object.keys(sections).length-expected.length);
     assert.equal(nodes.homeEmpty.hidden,!!expected.length);
     for(const node of nodes.homeContent.children) assert.equal(node['home-lead'],node.id===expected[0]);
     assert.equal(nodes.homeFeatured,undefined);

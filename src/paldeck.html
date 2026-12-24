@@ -25,26 +25,27 @@
     --sphere-gold:#e3a63a; --shadow-sm:0 2px 6px rgba(0,0,0,.3); --shadow-md:0 4px 14px rgba(0,0,0,.3);
 
     /* Classic. Sphere themes replace this shared palette on the document root. */
-    --bg:#faf9f4; --surface:#fff; --surface-2:#eff4ef; --ink:#123d38; --ink-soft:#516965;
-    --ink-faint:#546c64; --line:#d9e3de; --line-strong:#b4cfc4; --accent:#006d61; --accent-ink:#006d61;
-    --on-accent:#fff; --banner-rgb:18,61,56; --banner-text:#d1f3e4;
+    --bg:#f3f6fb; --surface:#fff; --surface-2:#eaf0f8; --ink:#142644; --ink-soft:#465b77;
+    --ink-faint:#536783; --line:#d9e2ee; --line-strong:#b8c9df; --accent:#1458b1; --accent-ink:#1458b1;
+    --progress-end:#3197df; --on-accent:#fff; --banner-rgb:17,41,78; --banner-text:#d5e8ff;
     --shadow:24px 32px 60px -30px rgba(12,40,55,.24); --dim:.4;
     --gold:#c98a12; --gold-deep:#8f6109; --edge:rgba(255,255,255,.8); --warn-ink:#8f6109;
     --kb:0px; /* on-screen keyboard height; native (Android) sets this so the modal can sit above it */
   }
   @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-    --bg:#0d201f; --surface:#152e2c; --surface-2:#1c3734; --ink:#edf7f3; --ink-soft:#adc5be;
-    --ink-faint:#9bb6ad; --line:#294944; --line-strong:#436961; --accent:#71dcc6; --accent-ink:#71dcc6; --on-accent:#092b25;
+    --bg:#0c1424; --surface:#141f34; --surface-2:#1e2c46; --ink:#eef5ff; --ink-soft:#b1c4df;
+    --ink-faint:#9eb2d0; --line:#293b57; --line-strong:#415a7c; --accent:#83c5ff; --accent-ink:#83c5ff; --on-accent:#0b203b;
     --shadow:24px 34px 70px -34px rgba(0,6,12,.85); --dim:.3;
     --gold:#ffb020; --gold-deep:#b8791a; --edge:rgba(120,220,240,.10); --warn-ink:#f3c31c;
   }}
   :root[data-theme="light"]{ --warn-ink:#8f6109; }
   :root[data-theme="dark"]{
-    --bg:#0d201f; --surface:#152e2c; --surface-2:#1c3734; --ink:#edf7f3; --ink-soft:#adc5be;
-    --ink-faint:#9bb6ad; --line:#294944; --line-strong:#436961; --accent:#71dcc6; --accent-ink:#71dcc6; --on-accent:#092b25;
+    --bg:#0c1424; --surface:#141f34; --surface-2:#1e2c46; --ink:#eef5ff; --ink-soft:#b1c4df;
+    --ink-faint:#9eb2d0; --line:#293b57; --line-strong:#415a7c; --accent:#83c5ff; --accent-ink:#83c5ff; --on-accent:#0b203b;
     --shadow:24px 34px 70px -34px rgba(0,6,12,.85); --dim:.3;
     --gold:#ffb020; --gold-deep:#b8791a; --edge:rgba(120,220,240,.10); --warn-ink:#f3c31c; }
 
+  :root.sphere-theme { --progress-end:var(--up); }
   * { box-sizing: border-box; }
   html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   [hidden] { display: none !important; }
@@ -717,7 +718,7 @@
   .homecard .hcvalue { font-family:var(--font-display); font-size:1.65rem; font-weight:850; line-height:1; text-align:right; white-space:nowrap; }
   .homecard .hcvalue small { display:block; color:var(--ink-faint); font-family:var(--font-body); font-size:.64rem; font-weight:650; margin-top:4px; }
   .homecard .hctrack { height:9px; border-radius:6px; overflow:hidden; background:var(--surface-2); margin:14px 0 10px; }
-  .homecard .hctrack span { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--up)); transition:width .35s ease; }
+  .homecard .hctrack span { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--progress-end)); transition:width .35s ease; }
   .homecard.sphere .hctrack span { background:linear-gradient(90deg,var(--r-SSP),var(--gold)); }
   .homecard .hcfoot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--ink-soft); font-size:.76rem; }
   .homecard .hchint { color:var(--ink-faint); font-size:.68rem; line-height:1.2; }
@@ -729,19 +730,6 @@
   .no-flexgap #homeAway .awaylist li { gap:0; }
   .no-flexgap #homeAway .awaylist li > span { margin-left:8px; }
   #homeAway .awaylist li::before { content:"•"; color:var(--accent); font-weight:800; flex:none; }
-  .sdx-band { position:relative; display:block; }
-  .sdx-chart { display:block; width:100%; max-width:380px; height:46px; margin-top:10px; pointer-events:none; }
-  .sdx-chart svg { display:block; width:100%; height:100%; }
-  /* Market face controls */
-  #homeMarket .market-faces { display:grid; grid-template-columns:44px auto 44px; align-items:center; justify-content:center; }
-  .hcarrow,.hcface { padding:0; background:none; border:none; color:var(--ink-soft); cursor:pointer; display:grid; place-items:center; min-height:44px; }
-  .hcarrow:hover { color:var(--accent-ink); }
-  .hcarrow svg { width:18px; height:18px; }
-  .hcarrow.prev svg { transform:rotate(90deg); }
-  .hcarrow.next svg { transform:rotate(-90deg); }
-  .hcfaces { display:grid; grid-template-columns:repeat(2,32px); }
-  .hcface::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ink-faint); }
-  .hcface.on::before { background:var(--accent-ink); width:16px; border-radius:5px; }
   @media (max-width:390px){ .homecard { padding:14px; } .homecard .hcvalue { font-size:1.4rem; } }
   .rankcard { display:flex; flex-direction:column; gap:8px; align-items:flex-start; background:var(--surface); border:1.5px solid var(--line-strong); border-radius:16px; padding:16px 18px; }
   .rankcard .rankbadge { margin-top:0; font-size:1rem; padding:8px 16px 8px 11px; }
@@ -884,7 +872,7 @@
   .missingcount { text-align:right; color:var(--ink-soft); font-size:.72rem; white-space:nowrap; }
   .missingcount b { display:block; font-family:var(--font-display); font-size:1.65rem; line-height:1; color:var(--ink); }
   .missingtrack { height:9px; border-radius:6px; overflow:hidden; background:var(--surface-2); margin:14px 0 10px; }
-  .missingtrack span { display:block; height:100%; min-width:3px; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--up)); transition:width .35s ease; }
+  .missingtrack span { display:block; height:100%; min-width:3px; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--progress-end)); transition:width .35s ease; }
   .missingfoot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--ink-soft); font-size:.8rem; }
   .missingcontrols { display:flex; align-items:center; gap:9px; margin-top:13px; padding-top:12px; border-top:1px solid var(--line); color:var(--ink-soft); font-size:.76rem; font-weight:700; }
   .missingcontrols select { min-width:0; flex:1; border:1.5px solid var(--line-strong); background:var(--bg); color:var(--ink); border-radius:8px; padding:7px 9px; font:inherit; }
@@ -922,19 +910,26 @@
   .palgrid.compact { gap:9px; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); }
   .palgrid.compact .palname { font-size:.8rem; }
   .palgrid.list { display:flex; flex-direction:column; gap:8px; }
-  .palgrid.list .paltile { display:grid; grid-template-columns:78px minmax(0,1fr) auto; align-items:center; padding:0; min-height:92px; }
-  .palgrid.list .paltile .palart { width:78px; height:92px; aspect-ratio:auto; }
+  .palgrid.list .paltile { display:grid; grid-template-columns:78px minmax(0,1fr); align-items:center; padding:0; min-height:92px; }
+  .palgrid.list .paltile > :last-child { margin-bottom:10px; }
+  .palgrid.list .paltile .palart { grid-column:1; grid-row:1/7; width:78px; height:100%; min-height:92px; aspect-ratio:auto; }
+  .palgrid.list .paltile > :not(.palart) { grid-column:2; }
   .palgrid.list .paltile .palname, .palgrid.list .paltile .palsub, .palgrid.list .paltile .palprog, .palgrid.list .paltile .palcount { margin-left:12px; margin-right:12px; }
   .palgrid.list .paltile .palpips { justify-content:flex-start; margin-right:12px; }
-  .paltile { border:1px solid var(--line); border-radius:14px; background:var(--surface); overflow:hidden; padding:0 0 11px;
+  .paltile { position:relative; border:1px solid var(--line); border-radius:14px; background:var(--surface); overflow:hidden; padding:0 0 11px;
     cursor:pointer; text-align:left; display:block; }
-  .paltile:hover, .paltile:focus-visible { border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
+  .paltile:hover, .paltile:focus-within { border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
   .palart { position:relative; aspect-ratio:1 / 1; overflow:hidden; background:#0d1117; }
   .palart img { width:100%; height:100%; object-fit:cover; display:block; }
   .palart .palpct { position:absolute; right:8px; top:8px; background:rgba(0,0,0,.62); color:#fff; border-radius:999px;
     padding:3px 8px; font-family:var(--font-mono); font-size:.68rem; }
   .palart .paldone { position:absolute; left:8px; top:8px; color:#ffd76a; }
+  .palname, .palreveal { display:block; background:none; border:0; padding:0; text-align:left; color:inherit; cursor:pointer; }
   .palname { font-family:var(--font-display); font-weight:800; font-size:.85rem; margin:9px 10px 3px; line-height:1.2; }
+  .palname::after { content:""; position:absolute; inset:0; }
+  .palreveal, button.palpip { position:relative; }
+  .palreveal { margin:8px 10px 0; padding:5px 0; font-size:.74rem; line-height:1.3; font-weight:700; color:var(--accent-ink); }
+  .palreveal:hover, .palreveal:focus-visible { text-decoration:underline; }
   .palsub { margin:0 10px 8px; color:var(--ink-faint); font-size:.68rem; font-family:var(--font-mono); }
   .palpips { display:flex; gap:6px; margin:0 10px; flex-wrap:wrap; }
   .palpip { width:15px; height:15px; border-radius:50%; border:2px solid var(--line); background:transparent; padding:0;
@@ -955,9 +950,20 @@
   .palart.palart-pal .palpct { background:rgba(0,0,0,.5); }
   /* How many of this Pal's printings the collection holds, on the tile itself. */
   .palprog { height:5px; border-radius:4px; overflow:hidden; background:var(--surface-2); margin:0 10px 5px; }
-  .palprog span { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,var(--accent),var(--up)); transition:width .3s ease; }
+  .palprog span { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,var(--accent),var(--progress-end)); transition:width .3s ease; }
   .palcount { margin:0 10px 9px; color:var(--ink-faint); font-size:.64rem; font-family:var(--font-mono); }
   .paltile.soon .palcount { color:var(--accent-ink); font-weight:650; }
+  .palpreview { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; padding:8px;
+    text-align:center; font-size:.74rem; font-weight:650; line-height:1.3; color:#f2f6ff; overflow-wrap:anywhere; }
+  .palart.palart-pal .palpreview img { width:94%; height:31%; flex:none; padding:0; margin-bottom:6px; }
+  .palgrid.list .palpreview img, .palgrid.compact .palpreview img { display:none; }
+  .paltile.soon .palprog, .paltile.soon .palpips { display:none; }
+  .paltile.soon .palcount { font:700 .74rem/1.3 var(--font-body); margin-top:11px; }
+  .palpreview time { color:#a0c7ff; font-family:var(--font-mono); font-size:.74rem; }
+  .palpreview b { display:block; font-family:var(--font-display); margin:6px 0; font-size:.89rem; }
+  .palpreview small { color:#bdcbe1; }
+  .palgrid.list .palpreview b, .palgrid.list .palpreview small { display:none; }
+  #upScrim .askbox { max-height:calc(100vh - 40px); overflow-y:auto; }
   .uplead { color:var(--ink); font-weight:650; margin:8px 0 2px; }
   .update { color:var(--ink-soft); margin:0 0 14px; font-size:.85rem; }
   .uprow { margin:0 0 12px; }
@@ -1151,41 +1157,67 @@
   @media (max-width:420px){ .missinghero { padding:15px; } .missingrow { grid-template-columns:43px minmax(0,1fr) auto; gap:9px; } .missingrow img { width:43px; height:60px; } .missingside { min-width:64px; } }
 
   .timeline { display:flex; flex-direction:column; gap:14px; }
-  .releasehero { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:16px; padding:22px 24px; margin-bottom:4px; border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line-strong)); border-radius:20px; background:radial-gradient(ellipse at 88% 0,color-mix(in srgb,var(--r-SSP) 24%,transparent),transparent 48%),linear-gradient(135deg,color-mix(in srgb,var(--accent) 15%,var(--surface)),var(--surface)); box-shadow:var(--shadow); }
-  .releasehero:after { content:""; position:absolute; width:140px; height:140px; right:13%; top:-90px; border:1px solid color-mix(in srgb,var(--gold) 46%,transparent); border-radius:50%; box-shadow:0 0 0 14px color-mix(in srgb,var(--gold) 5%,transparent),0 0 0 28px color-mix(in srgb,var(--gold) 4%,transparent); pointer-events:none; }
-  .releaseeyebrow { display:flex; align-items:center; gap:7px; color:var(--accent-ink); font-size:.68rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
-  .releasehero h3 { margin:6px 0 4px; font:850 clamp(1.35rem,4vw,1.8rem)/1.08 var(--font-display); letter-spacing:-.02em; }
-  .releasehero p { margin:0; max-width:54ch; color:var(--ink-soft); font-size:.85rem; line-height:1.45; }
-  .releasecount { position:relative; z-index:1; min-width:110px; padding:10px 13px; text-align:center; border:1px solid var(--line-strong); border-radius:14px; background:color-mix(in srgb,var(--surface) 76%,transparent); }
-  .releasecount b { display:block; font:850 1.45rem/1 var(--font-display); color:var(--accent-ink); }
-  .releasecount span { display:block; margin-top:5px; color:var(--ink-faint); font-size:.64rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
+  .release-tools { display:flex; align-items:center; flex-wrap:wrap; }
+  .release-tools .sech { flex:1; margin:0 12px 0 0; white-space:nowrap; }
+  .release-tools button { display:inline-flex; align-items:center; justify-content:center; padding:0 11px; min-height:44px; min-width:44px; margin-left:6px; font-weight:700; color:var(--accent-ink); border:1px solid var(--line-strong); background:var(--surface); border-radius:12px; }
+  .release-tools button:disabled { color:var(--ink-faint); opacity:.55; cursor:default; }
+  .release-tools button:hover:enabled { border-color:var(--accent); }
+  .release-tools button svg { margin:0; width:18px; height:18px; }
+  #releasePrev svg { transform:rotate(90deg); }
+  #releaseNext svg { transform:rotate(-90deg); }
+  #releaseJump { margin-left:auto; }
+  #releaseJump svg { margin-right:7px; }
+  .release-track { display:grid; grid-auto-flow:column; grid-auto-columns:270px; grid-auto-columns:min(88%,280px); position:relative; margin:0; padding:14px 0; list-style:none; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-color:var(--line-strong) transparent; }
+  .release-stop { scroll-snap-align:start; min-width:0; text-align:center; }
+  @media (min-width:1080px){ .release-track { grid-auto-columns:25%; } }
+  .release-date { font:700 1.22rem/1.35 var(--font-display); color:var(--ink); font-variant-numeric:tabular-nums; }
+  .release-date span { color:var(--ink-soft); font-weight:500; }
+  /* Each segment reaches exactly to the next stop. Draw minor ticks above the line, with a pin to the artwork. */
+  .release-rail { position:relative; height:38px; background:repeating-linear-gradient(90deg,var(--line-strong) 0 1px,transparent 1px 14px) left 11px / 100% 6px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) left 17px / 100% 3px no-repeat; }
+  .release-rail:before { content:""; position:absolute; top:17px; bottom:0; left:calc(50% - 1px); width:2px; background:var(--line-strong); }
+  .release-rail:after { content:""; position:absolute; left:50%; top:18px; transform:translate(-50%,-50%); width:10px; height:10px; border:3px solid var(--accent); border-radius:50%; background:var(--surface); }
+  .release-stop.live .release-rail:after { background:var(--accent); }
+  .release-stop.next .release-rail:after { background:var(--accent); box-shadow:0 0 0 5px var(--surface),0 0 0 7px var(--accent); }
+  .release-stop.next .release-date { color:var(--accent-ink); }
+  .release-stop .trow { display:flex; flex-direction:column; align-items:stretch; gap:0; margin:0 7px; padding:14px; min-height:370px; box-shadow:none; background:var(--surface); }
+  .release-stop.next .trow { border-color:var(--accent); }
+  .release-stop .trow .tbox { display:grid; place-items:center; height:142px; width:100%; padding:0; border:0; background:transparent; box-shadow:none; }
+  .release-stop .trow .tbox img { object-fit:contain; min-height:0; min-width:0; max-height:142px; border-radius:8px; filter:drop-shadow(0 4px 4px #071b2d24); transition:transform .2s ease; }
+  .release-stop .tbox:hover img { transform:translateY(-3px); }
+  .release-stop .tinfo { flex:1; display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere; }
+  .release-status { margin:13px 0 5px; font:700 .69rem/1.4 var(--font-body); color:var(--accent-ink); letter-spacing:.08em; text-transform:uppercase; }
+  .release-stop.live .release-status { color:var(--ink-soft); }
+  .release-stop h3 button { padding:0; border:0; background:none; color:inherit; font:inherit; letter-spacing:inherit; }
+  .release-stop h3 button:hover { color:var(--accent-ink); }
+  .release-stop .tsub { color:var(--ink-soft); font-size:.8rem; }
+  .release-stop .trow .tprog { margin-top:auto; padding-top:12px; color:var(--ink-soft); }
+  .release-stop .treleaseactions { margin-top:0; padding-top:14px; justify-content:center; }
+  .release-stop .tsub + .treleaseactions { margin-top:auto; }
+  .release-stop .treleaseactions button { min-height:40px; font-size:.74rem; }
+  .no-flexgap .treleaseactions { gap:0; }
+  .no-flexgap .treleaseactions button { margin:3px; }
+  @media (max-width:510px){ .release-tools .sech { flex-basis:100%; margin:0 0 12px; } #releaseJump { margin-left:0; margin-right:auto; } }
+  @media (max-width:360px){ .release-stop .trow { padding:10px; } .release-stop .treleaseactions button { padding:6px; font-size:.7rem; } }
   .releasegroup-label { display:flex; align-items:center; gap:9px; margin:16px 2px 1px; color:var(--ink-faint); font-size:.68rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
   .releasegroup-label:after { content:""; height:1px; flex:1; background:var(--line); }
   .trow { display:grid; grid-template-columns:150px minmax(0,1fr); gap:18px; align-items:center; background:linear-gradient(145deg,color-mix(in srgb,var(--surface-2) 42%,var(--surface)),var(--surface)); border:1.5px solid var(--line);
     border-radius:16px; padding:13px; box-shadow:var(--shadow); }
-  .trow.tupcoming { border-color:color-mix(in srgb,var(--r-SSP) 32%,var(--line)); background:linear-gradient(115deg,color-mix(in srgb,var(--r-SSP) 7%,var(--surface)),var(--surface) 58%); }
   .trow .tbox { aspect-ratio:16/10; border-radius:12px; overflow:hidden; background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--accent) 17%,var(--surface-2)),var(--surface-2)); display:grid; place-items:center; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line-strong) 68%,transparent); }
   .trow .tbox img { width:100%; height:100%; object-fit:cover; }
   /* The generic timeline cover crops portrait card faces; promo collages must retain their full cards. */
   .trow .tbox.collagebox .collage img { width:auto; height:74%; object-fit:contain; }
   .trow .tbox.collagebox .collage.n1 img { height:84%; }
-  .trow .tbox.contain { background:radial-gradient(120% 120% at 50% 0,color-mix(in srgb,var(--accent) 14%,var(--surface-2)),var(--surface-2)); }
-  .trow .tbox.contain img { object-fit:contain; padding:6px; }
-  .trow .tbox .ph { font-family:var(--font-display); font-weight:800; color:var(--ink-faint); font-size:.9rem; }
   .trow .tinfo h3 { font-family:var(--font-display); margin:0 0 5px; font-size:1.1rem; letter-spacing:-.01em; }
   .treleasetop { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px; }
   .tbadge { display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border:1px solid var(--line-strong); border-radius:999px; background:var(--surface-2); color:var(--ink-soft); font-size:.64rem; font-weight:750; letter-spacing:.04em; }
   .tbadge.live { color:var(--up); border-color:color-mix(in srgb,var(--up) 40%,var(--line-strong)); background:color-mix(in srgb,var(--up) 9%,var(--surface)); }
-  .tbadge.soon { color:var(--r-SSP); border-color:color-mix(in srgb,var(--r-SSP) 38%,var(--line-strong)); background:color-mix(in srgb,var(--r-SSP) 9%,var(--surface)); }
   .trow .tdate { font-family:var(--font-mono); font-size:.76rem; color:var(--accent-ink); font-weight:650; }
-  .trow .tcountdown { display:flex; align-items:center; margin-top:6px; font-size:.8rem; font-weight:700; color:var(--ink); overflow-wrap:anywhere; }
   .trow .tcalbtn { display:inline-flex; align-items:center; gap:5px; }
   .trow .tcalbtn svg { width:14px; height:14px; flex:none; }
   .no-flexgap .trow .tcalbtn{gap:0}.no-flexgap .trow .tcalbtn>*+*{margin-left:5px}
-  .trow .tcountdown svg { width:14px; height:14px; flex:none; margin-right:5px; color:var(--accent-ink); }
   .trow .tprog { font-family:var(--font-mono); font-size:.76rem; color:var(--ink-faint); margin-top:8px; }
   .treleasebar { height:6px; max-width:360px; margin-top:6px; overflow:hidden; border-radius:999px; background:var(--surface-2); }
-  .treleasebar span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--accent),var(--up)); }
+  .treleasebar span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--accent),var(--progress-end)); }
   .trow.promorow { border-color:color-mix(in srgb,var(--gold) 30%,var(--line)); background:linear-gradient(115deg,color-mix(in srgb,var(--gold) 6%,var(--surface)),var(--surface) 58%); }
   .promo-release-art { display:flex!important; align-items:center; justify-content:center; gap:4px; padding:8px; }
   .trow .promo-release-art img { width:31%; height:88%; object-fit:contain; border-radius:6px; border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line)); background:var(--surface-2); box-shadow:var(--shadow-md); }
@@ -1206,7 +1238,6 @@
   .gsempty { padding:18px 10px; text-align:center; color:var(--ink-faint); font-size:.85rem; }
   @media(max-width:560px){ .globalsearchbox{max-height:calc(100vh - 32px - var(--kb,0px));padding:17px;}.gsrow{gap:8px;padding:7px}.gsrow img,.gsicon{width:32px;height:42px}.gstype{font-size:.56rem} }
   .treleaseactions { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }.treleaseactions button { border:1px solid var(--line-strong); border-radius:8px; background:var(--surface-2); color:var(--accent-ink); padding:6px 8px; font:700 .68rem var(--font-body); cursor:pointer; }.treleaseactions button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
-  .tupcoming { opacity:.92; }
 
   .sealedbar { display:flex; gap:24px; margin-bottom:14px; flex-wrap:wrap; }
   .sealedbar .hs { display:flex; flex-direction:column; gap:2px; }
@@ -1392,8 +1423,7 @@
   .qsg .qschev .qschevi{ width:1.15rem; height:1.15rem; margin:0; transform:rotate(-90deg); }
   .qsg:hover .qschev, .qsg.hi .qschev{ color:var(--accent-ink); }
   .qsempty{ padding:14px 12px; color:var(--ink-faint); font-size:.85rem; }
-  @media (max-width:560px){ .releasehero{ grid-template-columns:minmax(0,1fr) auto; padding:17px; gap:8px; }.releasecount{ min-width:76px; padding:8px; }.trow{ grid-template-columns:92px minmax(0,1fr); gap:12px; padding:10px; }.trow .tinfo h3{ font-size:1rem; }.herotitle{ font-size:2.2rem; } }
-  @media (max-width:380px){ .releasehero{ grid-template-columns:1fr; }.releasecount{ position:absolute; right:14px; top:14px; min-width:56px; }.releasehero>div:first-child{ padding-right:66px; } }
+  @media (max-width:560px){ .trow{ grid-template-columns:92px minmax(0,1fr); gap:12px; padding:10px; }.trow .tinfo h3{ font-size:1rem; }.herotitle{ font-size:2.2rem; } }
 
   /* filters popup */
   .fcount { margin-left:7px; background:var(--accent); color:var(--on-accent); border-radius:20px; padding:1px 7px; font-family:var(--font-mono); font-size:.72rem; font-weight:700; }
@@ -2202,7 +2232,7 @@ label.acctsetrow { align-items:center; }
   .sthorb { display:block; position:relative; width:48px; height:48px; margin:0 auto 5px; }
   .sthorb .rsvg { width:100%; height:100%; display:block; }
   .sth.locked .sthorb .rsvg { filter:saturate(.68) opacity(.63); }
-  .sthorb.classic { display:flex; align-items:center; justify-content:center; border-radius:50%; background:#006d61; color:#fff; }
+  .sthorb.classic { display:flex; align-items:center; justify-content:center; border-radius:50%; background:#1458b1; color:#fff; }
   .sthorb.classic svg { width:26px; height:26px; }
   .sthlock { position:absolute; right:-2px; bottom:-2px; width:22px; height:22px; border-radius:50%; background:var(--surface-2); border:1.5px solid var(--line-strong); color:var(--ink-faint); display:flex; align-items:center; justify-content:center; }
   .sthlock svg { width:12px; height:12px; }
@@ -3361,8 +3391,8 @@ label.acctsetrow { align-items:center; }
   #homeContent>#homeFocus,#homeContent>#homeSphere { --tone:var(--r-SSP); }
   #homeContent>#homeClosest,#homeContent>#homeDeck,#homeContent>#homeProfit { --tone:var(--el-Grass); }
   #homeContent>#homeWishlist,#homeContent>#homeAlerts,#homeContent>#homeTopCards { --tone:var(--el-Electric); }
-  #homeContent>#homeMarket,#homeContent>#homeMovers,#homeContent>#homeRelease { --tone:var(--el-Ice); }
-  #homeContent>#homeTrade,#homeContent>#homeTrades,#homeContent>#homeFavouritePals { --tone:var(--r-SR); }
+  #homeContent>#homeMarketCards,#homeContent>#homeMovers,#homeContent>#homeRelease { --tone:var(--el-Ice); }
+  #homeContent>#homeMarketSealed,#homeContent>#homeTrade,#homeContent>#homeTrades,#homeContent>#homeFavouritePals { --tone:var(--r-SR); }
   #homeContent .ic { margin:0; }
   #homeGoal,#homeCollection { position:relative; display:flex; flex:1; flex-direction:column; }
   .home-feature {
@@ -3383,8 +3413,6 @@ label.acctsetrow { align-items:center; }
   .home-metric small { display:block; color:var(--ink-soft); font:550 .8rem/1.3 var(--font-body); letter-spacing:0; margin-top:3px; }
   .home-reading { font:400 .87rem/1.4 var(--font-body); color:var(--ink-soft); display:block; margin-top:7px; }
   .home-stage { flex:auto; display:grid; place-items:center; align-content:center; padding:13px 0; min-width:0; }
-  .home-stage>.sdx-band { width:100%; }
-  .home-stage .sdx-chart { margin:0 auto; height:58px; }
   .home-cards { height:var(--preview); display:flex; align-items:center; justify-content:center; }
   .home-print,.hx-pal img,.hx-row img {
     display:block; width:calc(var(--preview) * 63 / 88); height:var(--preview); object-fit:cover; border-radius:6%;
@@ -3422,7 +3450,40 @@ label.acctsetrow { align-items:center; }
   #homeChoose .ic { margin-right:7px; width:15px; height:15px; }
   #homeOverviewBtn .ic { margin-right:5px; width:17px; height:17px; }
   #homeOverviewBtn[aria-expanded=true] .ic { transform:rotate(180deg); }
-  #homeMarket .market-faces { position:absolute; bottom:6px; left:calc(var(--tile-pad) - 12px); }
+  /* Each graph switches its own basis. The footer keeps both choices and the portfolio one tap away. */
+  .market-tap { width:100%; flex:1; display:flex; flex-direction:column; align-items:stretch; color:var(--ink);
+    min-height:calc(var(--tile-min) - 52px); border:0; background:none; text-align:left; font:inherit;
+    border-radius:18px 18px 0 0; padding:var(--tile-pad) var(--tile-pad) 0; }
+  .market-estimate { font-size:.79rem; color:var(--ink-soft); margin-top:4px; }
+  .market-plot { display:grid; grid-template-rows:minmax(64px,1fr) auto; flex:1; position:relative;
+    margin:10px 3px 0; color:var(--accent-ink); color:color-mix(in srgb,var(--tint) 45%,var(--accent-ink)); }
+  .market-grid { display:block; position:relative; }
+  .market-grid svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .market-dot { position:absolute; right:0; transform:translate(50%,-50%); width:9px; height:9px;
+    background:currentColor; border:1.5px solid var(--surface); border-radius:50%;
+    box-shadow:0 0 0 4px color-mix(in srgb,currentColor 15%,transparent); }
+  .market-dates,.market-note { color:var(--ink-soft); font-size:.77rem; display:flex; justify-content:space-between; }
+  .market-note { position:absolute; top:50%; left:0; right:0; text-align:center; justify-content:center;
+    transform:translateY(-50%); color:var(--caption); font-size:.87rem; background:var(--surface); padding:5px 10px;
+    background:linear-gradient(90deg,transparent,var(--surface) 15% 85%,transparent); }
+  .market-tap+.home-foot { padding:4px var(--tile-pad) 6px; flex-wrap:wrap; }
+  .market-tap+.home-foot button { border:0; min-height:44px; background:none; padding:0; font:inherit; font-weight:650; }
+  .market-options { display:grid; grid-auto-flow:column; position:relative; margin-left:-7px; }
+  .market-options button { position:relative; color:var(--ink-soft); isolation:isolate; }
+  .market-tap+.home-foot .market-options button { padding:0 8px; }
+  .market-options button[aria-pressed=true] { color:var(--accent-ink); }
+  .market-options button[aria-pressed=true]::before { content:""; position:absolute; inset:7px 0; border-radius:8px;
+    z-index:-1; background:var(--surface-2); background:color-mix(in srgb,var(--tint) 16%,var(--surface)); }
+  .market-tap+.home-foot .home-action { padding-left:5px; }
+  @media(hover:hover){
+    .market-options button:hover,.market-tap+.home-foot .home-action:hover { text-decoration:underline; }
+    .market-tap:hover .market-dot { box-shadow:0 0 0 6px color-mix(in srgb,currentColor 25%,transparent); }
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .market-dot { transition:box-shadow .18s; }
+    .market-grid svg { animation:marketIn .22s ease-out; }
+    @keyframes marketIn { from { opacity:.25; } }
+  }
   #homeEmpty { text-align:center; margin:24px auto 0; color:var(--ink-soft); font-size:.92rem; }
   #homeEdit { display:flex; align-items:center; margin:14px auto 0; padding:0 12px; font-weight:550; font-size:.92rem; min-height:44px; color:var(--accent-ink); }
   #homeEdit .ic { margin:0 8px 0 0; width:17px; height:17px; }
@@ -3456,8 +3517,8 @@ label.acctsetrow { align-items:center; }
     .home-metric { font-size:1.45rem; margin-left:8px; }
     .home-label,.hx-cap h2 { font-size:.72rem; }
     .home-foot,#homeChoose,#homeOverviewBtn,.hx-list summary { font-size:.78rem; }
-    #homeMarket .market-faces { grid-template-columns:38px auto 38px; }
-    #homeMarket .hcfaces { grid-template-columns:repeat(2,24px); }
+    .market-tap+.home-foot .market-options button { padding:0 5px; }
+    .market-options { margin-left:-4px; }
   }
   @media(hover:hover){
     #homeEdit:hover,#homeChoose:hover,#homeOverviewBtn:hover,.hx-list summary:hover,
@@ -3749,7 +3810,8 @@ label.acctsetrow { align-items:center; }
       <section id="homeRecent" aria-label="Your cards" hidden></section>
       <section id="homeRelease" hidden></section>
       <section id="homeAway" hidden></section>
-      <section id="homeMarket"></section>
+      <section id="homeMarketCards"></section>
+      <section id="homeMarketSealed"></section>
       <section id="homeSphere"></section>
       <section id="homeClosest"></section>
       <section id="homeDeck"></section>
@@ -4160,7 +4222,13 @@ label.acctsetrow { align-items:center; }
   </section>
 
   <section class="page" id="page-releases">
-    <h2 class="sech">Release timeline</h2>
+    <div class="release-tools">
+      <h2 class="sech" id="releaseHeading">Release timeline</h2>
+      <button type="button" id="releaseJump" aria-controls="releaseTrack" data-icon="calendar">Next release</button>
+      <button type="button" id="releasePrev" aria-controls="releaseTrack" data-icon="chev" aria-label="Earlier releases"></button>
+      <button type="button" id="releaseNext" aria-controls="releaseTrack" data-icon="chev" aria-label="Later releases"></button>
+    </div>
+    <ol class="release-track" id="releaseTrack" tabindex="0" aria-labelledby="releaseHeading"></ol>
     <div class="timeline" id="timeline"></div>
   </section>
 
@@ -5614,7 +5682,7 @@ label.acctsetrow { align-items:center; }
       "Price a list, print what you are missing, and filter cards by what a Pal is good at"
     ],
     "2.4.6": [
-      "Legends Awaken in full · all 164 cards with official art",
+      "Legends Awaken · all 164 printings from the official card list",
       "Trades · price what you give against what you get, and keep the history",
       "Decks · check a deck is legal for an event, and log how you placed"
     ]
@@ -5881,19 +5949,44 @@ label.acctsetrow { align-items:center; }
   // Record vSold DAILY too, so the last-sold line has a point every day (flat between the backend's weekly
   // sold refreshes, but pinpointable per day). stampSoldMark still stamps it on an explicit refresh.
   function clampMoney(n){ n=+n; if(!isFinite(n) || n<0) n=0; return Math.round(n*100)/100; }
-  function snapshot(){ var c=activeCol(); if(!c.hist) c.hist={}; var d=todayKey();
-    var v=clampMoney(cardsValue()+sealedValue()),
-        vLive=clampMoney(cardsValueMode("live")+sealedValueMode("live")),
-        vSold=clampMoney(cardsValueMode("sold")+sealedValueMode("sold")), ct=collCounts();
+  function snapshot(){
+    var c=activeCol(), d=todayKey(), ct=collCounts();
+    if(!c.hist) c.hist={};
     var cards=rawCount(ct&&ct.cards), graded=rawCount(ct&&ct.graded), sealed=rawCount(ct&&ct.sealed);
-    if(v>0 || vLive>0 || vSold>0 || cards || graded || sealed){ var pt=c.hist[d]||{}; pt.v=v; pt.vLive=vLive; if(vSold>0) pt.vSold=vSold; pt.cards=cards; pt.graded=graded; pt.sealed=sealed;
-      // Record coverage so a later day does not treat a partial subtotal as a full total.
-      if(typeof priceCoverage==="function"){
-        var liveCov=priceCoverage("live"), soldCov=priceCoverage("sold");
-        pt.pricedLive=liveCov.priced; pt.totalLive=liveCov.total;
-        pt.pricedSold=soldCov.priced; pt.totalSold=soldCov.total;
-      }
-      c.hist[d]=pt; recordDayPrices(); } }
+    if(!(cards || graded || sealed)) return;
+    var pt=c.hist[d];
+    if(!pt || typeof pt!=="object") pt={};
+    pt.cards=cards; pt.graded=graded; pt.sealed=sealed;
+    pt.currency=CUR.code; pt.edition=SEAL_ED;
+    // Save a category reading only when every holding in that category has a price.
+    // The portfolio still retains its subtotal and coverage, including on partial days.
+    ["live","sold"].forEach(function(mode){
+      var key=mode==="sold"?"Sold":"Live", a=priceCoverage(mode,"cards"), b=priceCoverage(mode,"sealed");
+      var cv=cardsValueMode(mode), sv=sealedValueMode(mode), total=clampMoney(cv+sv);
+      pt["cards"+key]=a.total && a.priced===a.total ? clampMoney(cv) : null;
+      pt["sealed"+key]=b.total && b.priced===b.total ? clampMoney(sv) : null;
+      pt["priced"+key]=a.priced+b.priced;
+      pt["total"+key]=a.total+b.total;
+      if(mode==="live" || total>0) pt["v"+key]=total;
+      else delete pt.vSold;
+      if(priceMode()===mode) pt.v=total;
+    });
+    c.hist[d]=pt;
+    recordDayPrices();
+  }
+  // Visiting Home should grow the graph even when there is no edit and the sold book
+  // has not changed. Wait for the initial account pull before writing to this collection.
+  var marketHistoryReady=false;
+  function recordMarketDay(){
+    if(!marketHistoryReady || OTHER_TAB || SETTINGS.mode==="collector") return false;
+    var order=homeSectionOrder(homeSections());
+    if(order.indexOf("homeMarketCards")<0 && order.indexOf("homeMarketSealed")<0) return false;
+    var col=activeCol(), today=todayKey(), before=JSON.stringify((col.hist||{})[today]);
+    snapshot();
+    if(before===JSON.stringify(col.hist[today])) return false;
+    save();
+    return true;
+  }
   // Stamp today's (or a given day's) last-sold value as a blue graph mark; called on a last-sold refresh.
   function stampSoldMark(dayKey){ var c=activeCol(); if(!c.hist) c.hist={}; var d=dayKey||todayKey();
     var vSold=Math.round((cardsValueMode("sold")+sealedValueMode("sold"))*100)/100;
@@ -9462,7 +9555,7 @@ label.acctsetrow { align-items:center; }
     var i=rewardThemeIndex(), tier=sphereThemes()[i], root=document.documentElement;
     var dark=SETTINGS.theme==="dark" || ((!SETTINGS.theme || SETTINGS.theme==="system") &&
       window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var palette=spherePalette(tier?tier.c:"#006d61",dark);
+    var palette=spherePalette(tier?tier.c:"#1458b1",dark);
     Object.keys(palette).forEach(function(prop){
       if(tier) root.style.setProperty(prop,palette[prop]);
       else root.style.removeProperty(prop);
@@ -9473,7 +9566,7 @@ label.acctsetrow { align-items:center; }
       orb.innerHTML=tier?sphereSVG(tier.c,"header"):"";
       orb.setAttribute("data-sphere",String(i));
     }
-    var background=tier?palette["--bg"]:(dark?"#0d201f":"#faf9f4");
+    var background=tier?palette["--bg"]:(dark?"#0c1424":"#f3f6fb");
     applyWebIcon(tier?SPHERE_ICON_KEYS[i]:"",background);
     var bridge=nativeIcon();
     if(bridge && typeof bridge.setAppearance==="function"){
@@ -10017,7 +10110,7 @@ label.acctsetrow { align-items:center; }
     ETD02: { release:"Jul 30, 2026", box:"BOX_BANNER_ETD02", logo:DOP_LOGO, art:TD02_ART, blurb:"Ready to play Green · Purple starter deck." },
     PR2026:{ release:"2026", box:"EPR-001", blurb:"Promotional cards from events & campaigns." },
     ESS01: { release:"Oct 16, 2026", box:"BOX_SS01", blurb:"Five cards and 75 sleeves. Every set holds two parallel rares." },
-    EBP02: { release:"Oct 30, 2026", box:"BOX_BANNER_BP02", blurb:"Revealed cards from official posts. The full list is still coming." },
+    EBP02: { release:"Oct 30, 2026", box:"BOX_BANNER_BP02", blurb:"100 base cards, their parallels and the gold Soul." },
     ETD03: { release:"Dec 18, 2026", box:"BOX_BANNER_TD03", blurb:"Ready to play Red · Green starter deck." },
     ETD04: { release:"Dec 18, 2026", box:"BOX_BANNER_TD04", blurb:"Ready to play Blue · Purple starter deck." }
   };
@@ -11007,15 +11100,15 @@ label.acctsetrow { align-items:center; }
   function cardsValue(){ return cardsValueMode(priceMode()); }
   // Count copies on the same basis as cardsValueMode and sealedValueMode.
   // One raw price covers every raw copy. A graded copy needs its own valuation.
-  function priceCoverage(mode, cardsOnly){
+  function priceCoverage(mode, group){
     var priced=0, total=0;
-    CARDS.forEach(function(c){
+    if(group!=="sealed") CARDS.forEach(function(c){
       var e=own[c.id]; if(!e) return;
       var n=rawCount(e.qty);
       total+=n; if(n && unitOf(c.id,mode)>0) priced+=n;
       (e.graded||[]).forEach(function(g){ total++; if(g && +g.value>0) priced++; });
     });
-    if(!cardsOnly){
+    if(!group || group==="sealed"){
       var sealed=activeCol().sealed||{};
       SEALED.forEach(function(p){
         var s=sealed[p.id]; if(p.pre || !s) return;
@@ -11838,7 +11931,13 @@ label.acctsetrow { align-items:center; }
   }
 
   // ---- Portfolio value-over-time chart ----
-  function portfolioSeries(){ var h=activeCol().hist||{}; return Object.keys(h).sort().map(function(d){ var e=h[d];
+  function marketHistoryMatches(pt){
+    // Old snapshots did not record a market. Keep them available in the portfolio.
+    return pt!=null && (!pt.currency || pt.currency===CUR.code) && (!pt.edition || pt.edition===SEAL_ED);
+  }
+  function portfolioSeries(){ var h=activeCol().hist||{}; return Object.keys(h).filter(function(d){
+    return marketHistoryMatches(h[d]);
+  }).sort().map(function(d){ var e=h[d];
     if(e && typeof e==="object") return {d:d, v:+e.v||0, vLive:(e.vLive!=null?+e.vLive:(+e.v||0)), vSold:(e.vSold!=null?+e.vSold:null), cards:e.cards, graded:e.graded, sealed:e.sealed, pricedLive:e.pricedLive, totalLive:e.totalLive, pricedSold:e.pricedSold, totalSold:e.totalSold};
     return {d:d, v:+e||0, vLive:+e||0, vSold:null}; }); }
   function fmtDate(iso){ var p=iso.split("-");
@@ -16063,7 +16162,8 @@ label.acctsetrow { align-items:center; }
     var closed=false;
     var cs=$("celebScrim"); if(cs && !cs.hidden){ $("celebCancel").click(); closed=true; }
     if(!closed){ var es=$("eventScrim"); if(es && !es.hidden){ closeEventSheet(); closed=true; } }
-    if(!closed){ var found=["shareViewScrim","upScrim","globalSearchScrim","paScrim","askScrim","deckIOScrim","plScrim","whereScrim","fileIOScrim","csvPrevScrim"].some(function(id){ var e=$(id); if(e && !e.hidden){ e.hidden=true; return true; } return false; }); if(found) closed=true; }
+    if(!closed && $("upScrim") && !$("upScrim").hidden){ $("upClose").click(); closed=true; }
+    if(!closed){ var found=["shareViewScrim","globalSearchScrim","paScrim","askScrim","deckIOScrim","plScrim","whereScrim","fileIOScrim","csvPrevScrim"].some(function(id){ var e=$(id); if(e && !e.hidden){ e.hidden=true; return true; } return false; }); if(found) closed=true; }
     if(!closed){ var nl=$("navList"); if(nl && !nl.hidden){ closeNavMenu(); closed=true; } }
     if(!closed){ var cm=$("colMenu"); if(cm && !cm.hidden){ cm.hidden=true; closed=true; } }
     return closed;
@@ -16479,16 +16579,20 @@ label.acctsetrow { align-items:center; }
     { min:80,  name:"Ultra Sphere",     c:"#ec4f9e" },
     { min:100, name:"Legendary Sphere", c:"#9b5fd6" }
   ];
-  // Only main sets appear on the permanent completion shelf. A track id matches its set code.
-  // It stays unavailable until the official card list is in the catalogue, so a partial reveal cannot earn the sphere.
+  // Recheck the box date and catalogue on every read. Either can change while the app is open.
+  // Leave the printing count unset until the complete booster list is known. Reveals and trial
+  // decks alone must never award a permanent Sphere. Legends Awaken includes the gold ESOUL-011.
+  function setSphereTrack(id,name,tier,box,printings){
+    return {id:id,name:name,sphere:SPHERE_TIERS[tier],printings:printings,get available(){
+      return !!this.printings && SET_TOTAL[id]>=this.printings && SEALED.some(function(p){ return p.id===box && sealShipped(p); });
+    }};
+  }
   var SET_SPHERE_TRACKS = [
-    {id:"EBP01", name:"Dawn of Palpagos", sphere:SPHERE_TIERS[0], available:true},
-    {id:"EBP02", name:"Legends Awaken", sphere:SPHERE_TIERS[1], available:false},
-    {id:"EAR01", name:"Eternal Ascent Red", sphere:SPHERE_TIERS[2], available:false}
+    setSphereTrack("EBP01","Dawn of Palpagos",0,"box-ebp01",162),
+    setSphereTrack("EBP02","Legends Awaken",1,"box-bp02",165),
+    setSphereTrack("EBP03","Eternal Ascent",2,"box-bp03")
   ];
-  // A Set Sphere is earned from the official card list for that main expansion only. Trial decks,
-  // promos and future sets cannot change an earned Sphere; an upcoming set has no eligible cards until
-  // its official list is added and its track is marked available.
+  // Only the booster set's own printings count. Promos and reprints are separate.
   function setSphereCards(track){ return track&&track.available ? CARDS.filter(function(c){ return c.set===track.id; }) : []; }
   function sphereRank(pct){
     var t=SPHERE_TIERS[0];
@@ -16631,7 +16735,7 @@ label.acctsetrow { align-items:center; }
   var UPCOMING_CARDS_URL = "https://spheredex.app/paldex/upcoming-cards.json";
   var UPCOMING_CARDS_LS = "palvault-upcoming-cards";
   var UPCOMING_CARDS_TTL = 30*24*60*60*1000;
-  var UPCOMING_CARDS_FALLBACK = {"updated_at":"2026-09-28T10:49:15Z","entries":[{"pal":"Jetragon","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Jetragon – Legendary Guardian Dragon","card_number":"EBP02-097","source_url":"https://x.com/PalworldOCG_EN/status/2101352941034865035","revealed_at":"2026-09-19T16:49:17Z"},{"pal":"Frostallion","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Frostallion – Everlasting Rime","card_number":"EBP02-025","source_url":"https://x.com/PalworldOCG_EN/status/2102246510952100189","revealed_at":"2026-09-22T04:00:00Z"},{"pal":"Frostallion Noct","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Frostallion Noct – Eternal Darkness","card_number":"EBP02-073","source_url":"https://x.com/PalworldOCG_EN/status/2102261612023521310","revealed_at":"2026-09-22T05:00:01Z"},{"pal":"Anubis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Anubis – Noble Reaper","card_number":"EBP02-049","source_url":"https://x.com/PalworldOCG_EN/status/2103423638800339279","revealed_at":"2026-09-25T09:57:29Z"},{"pal":"Selyne","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Selyne – Saya's Moonlit Beacon","card_number":"EBP02-074","source_url":"https://x.com/PalworldOCG_EN/status/2104390642336137721","revealed_at":"2026-09-28T02:00:01Z"},{"pal":"Orserk","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2093503912149950892","revealed_at":"2026-08-29T01:00:02Z"},{"pal":"Anubis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2094862864377069701","revealed_at":"2026-09-01T19:00:02Z"},{"pal":"Tombat","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2095225245527683465","revealed_at":"2026-09-02T19:00:00Z"},{"pal":"Leezpunk Ignis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2095587634655666465","revealed_at":"2026-09-03T19:00:00Z"},{"pal":"Chillet Ignis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2095950025016656028","revealed_at":"2026-09-04T19:00:01Z"},{"pal":"Chillet Ignis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG/status/2094349483056234687","revealed_at":"2026-08-31T09:00:02Z"},{"pal":"Relaxaurus Lux","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2096765394363244864","revealed_at":"2026-09-07T01:00:00Z"},{"pal":"Quivern Botan","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2097127786980823065","revealed_at":"2026-09-08T01:00:01Z"},{"pal":"Sweepa","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2097490170170036626","revealed_at":"2026-09-09T01:00:00Z"},{"pal":"Swee","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2097852558299500737","revealed_at":"2026-09-10T01:00:00Z"},{"pal":"Daedream","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2098214945989026000","revealed_at":"2026-09-11T01:00:00Z"},{"pal":"Tombat","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2099302107530854575","revealed_at":"2026-09-14T01:00:00Z"},{"pal":"Prixter","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2099664495257780667","revealed_at":"2026-09-15T01:00:00Z"},{"pal":"Cattiva","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Cattiva – Brimming Bravado","card_number":"SS01-004","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Depresso","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Depresso – Midnight Overdrive","card_number":"SS01-003","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Chillet","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Chillet – Final Frostneedle","card_number":"SS01-002","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Quivern","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Quivern – Breath of the Wyvern","card_number":"SS01-005","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Grizzbolt","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Grizzbolt – Cascading Voltage","card_number":"SS01-001","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"}]};
+  var UPCOMING_CARDS_FALLBACK = {"updated_at":"2026-12-24T10:48:11Z","entries":[{"pal":"Jetragon","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Jetragon – Legendary Guardian Dragon","card_number":"EBP02-097","source_url":"https://x.com/PalworldOCG_EN/status/2101352941034865035","revealed_at":"2026-09-19T16:49:17Z"},{"pal":"Frostallion","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Frostallion – Everlasting Rime","card_number":"EBP02-025","source_url":"https://x.com/PalworldOCG_EN/status/2102246510952100189","revealed_at":"2026-09-22T04:00:00Z"},{"pal":"Frostallion Noct","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Frostallion Noct – Eternal Darkness","card_number":"EBP02-073","source_url":"https://x.com/PalworldOCG_EN/status/2102261612023521310","revealed_at":"2026-09-22T05:00:01Z"},{"pal":"Anubis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Anubis – Noble Reaper","card_number":"EBP02-049","source_url":"https://x.com/PalworldOCG_EN/status/2103423638800339279","revealed_at":"2026-09-25T09:57:29Z"},{"pal":"Selyne","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Selyne – Saya's Moonlit Beacon","card_number":"EBP02-074","source_url":"https://x.com/PalworldOCG_EN/status/2104390642336137721","revealed_at":"2026-09-28T02:00:01Z"},{"pal":"Orserk","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2093503912149950892","revealed_at":"2026-08-29T01:00:02Z"},{"pal":"Anubis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2094862864377069701","revealed_at":"2026-09-01T19:00:02Z"},{"pal":"Tombat","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2095225245527683465","revealed_at":"2026-09-02T19:00:00Z"},{"pal":"Leezpunk Ignis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2095587634655666465","revealed_at":"2026-09-03T19:00:00Z"},{"pal":"Chillet Ignis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2095950025016656028","revealed_at":"2026-09-04T19:00:01Z"},{"pal":"Chillet Ignis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG/status/2094349483056234687","revealed_at":"2026-08-31T09:00:02Z"},{"pal":"Relaxaurus Lux","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2096765394363244864","revealed_at":"2026-09-07T01:00:00Z"},{"pal":"Quivern Botan","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2097127786980823065","revealed_at":"2026-09-08T01:00:01Z"},{"pal":"Sweepa","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2097490170170036626","revealed_at":"2026-09-09T01:00:00Z"},{"pal":"Swee","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2097852558299500737","revealed_at":"2026-09-10T01:00:00Z"},{"pal":"Daedream","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2098214945989026000","revealed_at":"2026-09-11T01:00:00Z"},{"pal":"Tombat","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2099302107530854575","revealed_at":"2026-09-14T01:00:00Z"},{"pal":"Prixter","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":null,"card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2099664495257780667","revealed_at":"2026-09-15T01:00:00Z"},{"pal":"Cattiva","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Cattiva – Brimming Bravado","card_number":"SS01-004","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Depresso","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Depresso – Midnight Overdrive","card_number":"SS01-003","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Chillet","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Chillet – Final Frostneedle","card_number":"SS01-002","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Quivern","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Quivern – Breath of the Wyvern","card_number":"SS01-005","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Grizzbolt","set":"Sleeve & Card Set Vol.1","set_code":"SS01","release_date":"2026-10-16","card_name":"Grizzbolt – Cascading Voltage","card_number":"SS01-001","source_url":"https://x.com/PalworldOCG_EN/status/2104496345927332076","revealed_at":"2026-09-28T09:00:03Z"},{"pal":"Orserk","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Orserk – Thunderclap Roar","card_number":"EBP02-001","source_url":"https://x.com/PalworldOCG_EN/status/2104753031913062618","revealed_at":"2026-09-29T02:00:01Z"},{"pal":"Flambelle","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Flambelle – Feverish Tears","card_number":"EBP02-007","source_url":"https://x.com/PalworldOCG_EN/status/2104753031913062618","revealed_at":"2026-09-29T02:00:01Z"},{"pal":"Foxcicle","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Foxcicle – Aurora Hymn","card_number":"EBP02-026","source_url":"https://x.com/PalworldOCG_EN/status/2105115418776002628","revealed_at":"2026-09-30T02:00:01Z"},{"pal":"Jolthog Cryst","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Jolthog Cryst – Midwinter Awakening","card_number":"EBP02-029","source_url":"https://x.com/PalworldOCG_EN/status/2105115418776002628","revealed_at":"2026-09-30T02:00:01Z"},{"pal":"Bristla","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Bristla – Regal Gaze","card_number":"EBP02-051","source_url":"https://x.com/PalworldOCG_EN/status/2105477803244228934","revealed_at":"2026-10-01T02:00:00Z"},{"pal":"Beegarde","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Beegarde – Faithful Honor","card_number":"EBP02-055","source_url":"https://x.com/PalworldOCG_EN/status/2105477803244228934","revealed_at":"2026-10-01T02:00:00Z"},{"pal":"Faleris","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Faleris – Marcus' Soaring Wings","card_number":"EBP02-003","source_url":"https://x.com/PalworldOCG_EN/status/2105840194419364339","revealed_at":"2026-10-02T02:00:01Z"},{"pal":"Relaxaurus Lux","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Relaxaurus Lux – Party Time","card_number":"EBP02-010","source_url":"https://x.com/PalworldOCG_EN/status/2106202576467165196","revealed_at":"2026-10-03T02:00:00Z"},{"pal":"Foxparks","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Foxparks – Breathing Practice","card_number":"EBP02-013","source_url":"https://x.com/PalworldOCG_EN/status/2106202576467165196","revealed_at":"2026-10-03T02:00:00Z"},{"pal":"Eikthyrdeer","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Eikthyrdeer – Warden of the Woods","card_number":"EBP02-099","source_url":"https://x.com/PalworldOCG_EN/status/2106564969664004482","revealed_at":"2026-10-04T02:00:01Z"},{"pal":"Mau","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Mau – Greed Beckons","card_number":"EBP02-080","source_url":"https://x.com/PalworldOCG_EN/status/2107652128122810688","revealed_at":"2026-10-07T02:00:00Z"},{"pal":"Sibelyx","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Sibelyx – Silken Spinner","card_number":"EBP02-028","source_url":"https://x.com/PalworldOCG_EN/status/2107652128122810688","revealed_at":"2026-10-07T02:00:00Z"},{"pal":"Lifmunk","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Lifmunk – Hidden Power","card_number":"EBP02-056","source_url":"https://x.com/PalworldOCG_EN/status/2108019245854703970","revealed_at":"2026-10-08T02:18:47Z"},{"pal":"Sweepa","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Sweepa – Record Breaker","card_number":"EBP02-027","source_url":"https://x.com/PalworldOCG_EN/status/2109101685054579155","revealed_at":"2026-10-11T02:00:01Z"},{"pal":"Swee","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Swee – Hibernating Together","card_number":"EBP02-034","source_url":"https://x.com/PalworldOCG_EN/status/2109101685054579155","revealed_at":"2026-10-11T02:00:01Z"},{"pal":"Daedream","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Daedream – Blissful Dreams","card_number":"EBP02-082","source_url":"https://x.com/PalworldOCG_EN/status/2109464070680416290","revealed_at":"2026-10-12T02:00:01Z"},{"pal":"Chillet Ignis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Chillet Ignis – Ember-Clad Dragon","card_number":"EBP02-004","source_url":"https://x.com/PalworldOCG_EN/status/2109826458185040061","revealed_at":"2026-10-13T02:00:00Z"},{"pal":"Arsox","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Arsox – Blazing Fury","card_number":"EBP02-009","source_url":"https://x.com/PalworldOCG_EN/status/2109826458185040061","revealed_at":"2026-10-13T02:00:00Z"},{"pal":"Pengullet","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Pengullet – Locked and Loaded","card_number":"EBP02-033","source_url":"https://x.com/PalworldOCG_EN/status/2110188847837610367","revealed_at":"2026-10-14T02:00:01Z"},{"pal":"Nox","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Nox – One-Way Ticket","card_number":"EBP02-079","source_url":"https://x.com/PalworldOCG_EN/status/2112000783244009490","revealed_at":"2026-10-19T02:00:00Z"},{"pal":"Tombat","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Tombat – Resonance of Shadows","card_number":"EBP02-075","source_url":"https://x.com/PalworldOCG_EN/status/2112000783244009490","revealed_at":"2026-10-19T02:00:00Z"},{"pal":"Shroomer Noct","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Shroomer Noct – Spores of the Void","card_number":"EBP02-077","source_url":"https://x.com/PalworldOCG_EN/status/2111638397685215466","revealed_at":"2026-10-18T02:00:01Z"},{"pal":"Quivern Botan","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Quivern Botan – Meadow's Grace","card_number":"EBP02-054","source_url":"https://x.com/PalworldOCG_EN/status/2111276012453401079","revealed_at":"2026-10-17T02:00:01Z"},{"pal":"Mammorest","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Mammorest – Gaia Crusher","card_number":"EBP02-050","source_url":"https://x.com/PalworldOCG_EN/status/2110679809831645670","revealed_at":"2026-10-15T10:30:55Z"},{"pal":"Katress Ignis","set":"Legends Awaken","set_code":"EBP02","release_date":"2026-10-30","card_name":"Katress Ignis – Scathing Counter","card_number":"EBP02-002","source_url":"https://x.com/PalworldOCG_EN/status/2112363170366955716","revealed_at":"2026-10-20T02:00:00Z"},{"pal":"Kitsun","set":"Eternal Ascent","set_code":"ETD03","release_date":"2026-12-18","card_name":"Kitsun - First to Strike","card_number":"ETD03-005","source_url":"https://x.com/PalworldOCG_EN/status/2125046748213330295","revealed_at":"2026-11-24T02:00:00Z"},{"pal":"Petallia","set":"Eternal Ascent","set_code":"ETD03","release_date":"2026-12-18","card_name":"Petallia – Newborn Life","card_number":"ETD03-016","source_url":"https://x.com/PalworldOCG_EN/status/2125046748213330295","revealed_at":"2026-11-24T02:00:00Z"},{"pal":"Pengullet","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Pengullet - Invincible Payload?","card_number":"ETD04-001","source_url":"https://x.com/PalworldOCG_EN/status/2124684361303835022","revealed_at":"2026-11-23T02:00:01Z"},{"pal":"Lyleen Noct","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Lyleen Noct – Emblem of Moonlight","card_number":"ETD04-011","source_url":"https://x.com/PalworldOCG_EN/status/2124684361303835022","revealed_at":"2026-11-23T02:00:01Z"},{"pal":"Pengullet","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Pengullet - Hope Handed Down","card_number":"ETD04-004","source_url":"https://x.com/PalworldOCG_EN/status/2125409137773166649","revealed_at":"2026-11-25T02:00:01Z"},{"pal":"Lyleen Noct","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Lyleen Noct – Effortless Elegance","card_number":"ETD04-016","source_url":"https://x.com/PalworldOCG_EN/status/2125409137773166649","revealed_at":"2026-11-25T02:00:01Z"},{"pal":"Suzaku","set":"Eternal Ascent","set_code":"ETD03","release_date":"2026-12-18","card_name":"Suzaku - Inferno Manifest","card_number":"ETD03-007","source_url":"https://x.com/PalworldOCG_EN/status/2125771523143483431","revealed_at":"2026-11-26T02:00:00Z"},{"pal":"Depresso","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Depresso - Heavily Caffeinated","card_number":"ETD04-013","source_url":"https://x.com/PalworldOCG_EN/status/2126133914582561207","revealed_at":"2026-11-27T02:00:01Z"},{"pal":"Katress","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Katress – The Shadow's Salve","card_number":"ETD04-017","source_url":"https://x.com/PalworldOCG_EN/status/2126133914582561207","revealed_at":"2026-11-27T02:00:01Z"},{"pal":"Vaelet","set":"Eternal Ascent","set_code":"ETD03","release_date":"2026-12-18","card_name":"Vaelet – Spirit of Purification","card_number":"ETD03-017","source_url":"https://x.com/PalworldOCG_EN/status/2126858686509572274","revealed_at":"2026-11-29T02:00:00Z"},{"pal":"Tanzee","set":"Eternal Ascent","set_code":"ETD03","release_date":"2026-12-18","card_name":"Tanzee - Max Efficiency","card_number":"ETD03-012","source_url":"https://x.com/PalworldOCG_EN/status/2126858686509572274","revealed_at":"2026-11-29T02:00:00Z"},{"pal":"Fuack","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Fuack - Brace for Impact","card_number":"ETD04-003","source_url":"https://x.com/PalworldOCG_EN/status/2127945852639736186","revealed_at":"2026-12-02T02:00:01Z"},{"pal":"Chikipi","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Chikipi – Tasty Offering","card_number":"ETD04-021","source_url":"https://x.com/PalworldOCG_EN/status/2127945852639736186","revealed_at":"2026-12-02T02:00:01Z"},{"pal":"Kitsun","set":"Eternal Ascent","set_code":"ETD03","release_date":"2026-12-18","card_name":"Kitsun - Burning Resolve","card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2128308239708066082","revealed_at":"2026-12-03T02:00:01Z"},{"pal":"Petallia","set":"Eternal Ascent","set_code":"ETD03","release_date":"2026-12-18","card_name":"Petallia – Boundless Grace","card_number":"ETD03-011","source_url":"https://x.com/PalworldOCG_EN/status/2128308239708066082","revealed_at":"2026-12-03T02:00:01Z"},{"pal":"Woolipop","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Woolipop - Unbearably Sweet","card_number":"ETD04-022","source_url":"https://x.com/PalworldOCG_EN/status/2128670636486651980","revealed_at":"2026-12-04T02:00:03Z"},{"pal":"Vanwyrm Cryst","set":"Eternal Ascent","set_code":"ETD04","release_date":"2026-12-18","card_name":"Vanwyrm Cryst – Tailwind of Triumph","card_number":"ETD04-006","source_url":"https://x.com/PalworldOCG_EN/status/2129757791560589729","revealed_at":"2026-12-07T02:00:01Z"},{"pal":"Orserk","set":"Eternal Ascent","set_code":"EBP03","release_date":"2027-01-30","card_name":"Orserk – Axel's Enforcer","card_number":"EBP03-002","source_url":"https://x.com/PalworldOCG_EN/status/2129652095498289647","revealed_at":"2026-12-06T19:00:01Z"},{"pal":"Paladius","set":"Eternal Ascent","set_code":"EBP03","release_date":"2027-01-30","card_name":"Paladius – Sworn to the Light","card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2129652099021787536","revealed_at":"2026-12-06T19:00:02Z"},{"pal":"Necromus","set":"Eternal Ascent","set_code":"EBP03","release_date":"2027-01-30","card_name":"Necromus – Sworn to the Shadow","card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2129652099441197470","revealed_at":"2026-12-06T19:00:02Z"},{"pal":"Lyleen","set":"Eternal Ascent","set_code":"EBP03","release_date":"2027-01-30","card_name":"Lyleen – Lily's Empress","card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2130950669855347078","revealed_at":"2026-12-10T09:00:05Z"},{"pal":"Selyne","set":"Eternal Ascent","set_code":"EBP03","release_date":"2027-01-30","card_name":"Selyne - Crescent Incarnate","card_number":null,"source_url":"https://x.com/PalworldOCG_EN/status/2130950649760378888","revealed_at":"2026-12-10T09:00:00Z"},{"pal":"Knocklem","set":"Eternal Ascent","set_code":"EBP03","release_date":"2027-01-30","card_name":"Knocklem – Ironclad Knight","card_number":"EBP03-051","source_url":"https://x.com/PalworldOCG_EN/status/2133491296115495324","revealed_at":"2026-12-17T09:15:38Z"},{"pal":"Lunaris","set":"Eternal Ascent","set_code":"EBP03","release_date":"2027-01-30","card_name":"Lunaris – Enthralling Eyes","card_number":"EBP03-098","source_url":"https://x.com/PalworldOCG_EN/status/2133491243544154520","revealed_at":"2026-12-17T09:15:25Z"},{"pal":"Shadowbeak","set":"Eternal Ascent","set_code":"EBP03","release_date":"2027-01-30","card_name":"Shadowbeak – Victor's Creation","card_number":"EBP03-023","source_url":"https://x.com/PalworldOCG_EN/status/2135918387318739001","revealed_at":"2026-12-24T02:00:01Z"}]};
   var _upcomingEntries = [];
   var _upcomingReq = 0;
   function upcomingIso(value){
@@ -16690,6 +16794,14 @@ label.acctsetrow { align-items:center; }
     return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) > day;
   }
   function upcomingPhrase(setName){ return "Card upcoming in "+setName; }
+  function upcomingPreviewHtml(pal, match){
+    var e=match.entries[0], title=e.card_name || "";
+    var set=BROWSE_EXPANSIONS.filter(function(x){ return x.sets && x.sets.indexOf(e.set_code)>=0; })[0];
+    var logo=set && browseLogoSrc(set.logo);
+    if(title.indexOf(pal+" ")===0) title=title.slice(pal.length).replace(/^\s*[-\u2013\u2014]\s*/,"");
+    return '<span class="palpreview">'+(logo?'<img src="'+esc(logo)+'" alt="">':'')+'<time datetime="'+esc(e.release_date)+'">'+esc(upcomingDateLabel(e.release_date))+'</time>'+
+      (title ? '<b>'+esc(title)+'</b>' : '')+(e.card_number ? '<small>'+esc(e.card_number)+'</small>' : '')+'</span>';
+  }
   function upcomingDateLabel(iso){
     var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||""));
     if(!m) return "";
@@ -16698,25 +16810,30 @@ label.acctsetrow { align-items:center; }
     if(!mo) return "";
     return (+m[3])+" "+mo+" "+m[1];
   }
-  function upcomingMatch(pal, hasCards, entries, now){
-    if(hasCards) return null;
-    var list=(entries||[]).filter(function(e){ return e && e.pal===pal && !upcomingPassed(e.release_date, now); });
+  function upcomingMatch(pal, cards, entries, now){
+    // A Pal can have earlier printings. Only retire the matching print once catalogued.
+    var list=(entries||[]).filter(function(e){
+      if(!e || e.pal!==pal || upcomingPassed(e.release_date, now)) return false;
+      return !cards.some(function(c){ return e.card_number ? c.id===e.card_number : c.set===e.set_code; });
+    });
     if(!list.length) return null;
     list.sort(function(a,b){
       return upcomingDay(a.release_date)-upcomingDay(b.release_date) || String(a.revealed_at).localeCompare(String(b.revealed_at)) || String(a.source_url).localeCompare(String(b.source_url));
     });
-    var set=list[0].set;
-    return { set:set, release_date:list[0].release_date, entries:list.filter(function(e){ return e.set===set; }) };
+    return { set:list[0].set, release_date:list[0].release_date, entries:list };
   }
   function upcomingSheetHtml(pal, match){
     if(!match || !match.entries || !match.entries.length) return "";
-    var rows=match.entries.map(function(e){
+    var last="";
+    return match.entries.map(function(e){
+      var key=e.set+"\n"+e.release_date;
+      var head=key===last ? "" : '<p class="uplead">'+esc(upcomingPhrase(e.set))+'</p><p class="update">'+esc(upcomingDateLabel(e.release_date))+'</p>';
+      last=key;
       var name=e.card_name ? '<div class="upname">'+esc(e.card_name)+'</div>' : "";
       var num=e.card_number ? '<div class="upnum">'+esc(e.card_number)+'</div>' : "";
       var label=e.card_name ? "Source" : "Official reveal";
-      return '<div class="uprow">'+name+num+'<a href="'+esc(e.source_url)+'" target="_blank" rel="noopener">'+esc(label)+'</a></div>';
+      return head+'<div class="uprow">'+name+num+'<a href="'+esc(e.source_url)+'" target="_blank" rel="noopener">'+esc(label)+'</a></div>';
     }).join("");
-    return '<p class="uplead">'+esc(upcomingPhrase(match.set))+'</p><p class="update">'+esc(upcomingDateLabel(match.release_date))+'</p>'+rows;
   }
   function upcomingReadCache(){
     try{
@@ -16728,23 +16845,25 @@ label.acctsetrow { align-items:center; }
   function upcomingWriteCache(feed){
     try{ lsSet(UPCOMING_CARDS_LS, JSON.stringify({at:Date.now(), feed:feed})); }catch(e){}
   }
+  var _upcomingStamp=0;
   function upcomingUse(feed){
     var norm=upcomingNormalise(feed);
-    if(!norm) return false;
+    if(!norm || !norm.updated_at || upcomingIso(norm.updated_at)<_upcomingStamp) return false;
+    _upcomingStamp=upcomingIso(norm.updated_at);
     _upcomingEntries=norm.entries;
     return true;
   }
   function upcomingLoad(){
-    if(!upcomingUse(upcomingReadCache() || UPCOMING_CARDS_FALLBACK)) _upcomingEntries=[];
+    // A cached file from a previous install must not replace a fresher bundled snapshot.
+    upcomingUse(upcomingReadCache());
     var req=++_upcomingReq;
     if(typeof fetch!=="function") return;
     fetch(UPCOMING_CARDS_URL, {cache:"no-store"}).then(function(res){
       if(!res || !res.ok) throw new Error("upcoming");
       return res.json();
     }).then(function(feed){
-      if(req!==_upcomingReq || !upcomingNormalise(feed)) return;
+      if(req!==_upcomingReq || !upcomingUse(feed)) return;
       upcomingWriteCache(feed);
-      upcomingUse(feed);
       try{ if(typeof renderPaldex==="function" && typeof _curPage==="string" && _curPage==="paldex") renderPaldex(); }catch(e){}
     }).catch(function(){});
   }
@@ -16995,6 +17114,7 @@ label.acctsetrow { align-items:center; }
     if(status === "started" && !(g.owned > 0 && g.owned < g.total)) return false;
     if(status === "complete" && !(g.total > 0 && g.owned >= g.total)) return false;
     if(status === "missing" && g.owned !== 0) return false;
+    if(status === "upcoming" && !g.upcoming) return false;
     if(works && works.length){
       if(!(g.cards||[]).some(function(c){ return works.some(function(w){ return ((c&&c.apt)||[]).indexOf(w)!==-1; }); })) return false;
     }
@@ -17008,9 +17128,9 @@ label.acctsetrow { align-items:center; }
     }
     return true;
   }
-  function paldexFiltered(){
+  function paldexFiltered(groups){
     var q = fold(paldexQuery);
-    var out = palGroups().filter(function(g){
+    var out = groups.filter(function(g){
       return paldexGroupVisible(g, q, paldexFilter, paldexVariant, PAL_VARIANTS, keysOn(paldexWork));
     });
     if(paldexSort === "name") out.sort(function(a,b){ return a.name.localeCompare(b.name); });
@@ -17043,14 +17163,16 @@ label.acctsetrow { align-items:center; }
     var title=$("upTitle"), body=$("upBody");
     if(title) title.textContent=name;
     if(body) body.innerHTML=upcomingSheetHtml(name, match);
+    var opener=document.activeElement;
     sc.hidden=false;
-    function close(){ sc.hidden=true; }
-    var btn=$("upClose"); if(btn) btn.onclick=close;
+    function close(){ sc.hidden=true; if(opener && opener.focus) opener.focus(); }
+    var btn=$("upClose"); if(btn){ btn.onclick=close; btn.focus(); }
     sc.onclick=function(e){ if(e.target===sc) close(); };
   }
   function renderPaldex(){
     var grid = $("paldexGrid"); if(!grid) return;
-    var all = palGroups();
+    var all = palGroups(), now=Date.now();
+    all.forEach(function(g){ g.upcoming=upcomingMatch(g.name, g.cards, _upcomingEntries, now); });
     var collected = all.filter(function(g){ return g.owned > 0; }).length;
     var done = all.filter(function(g){ return g.total > 0 && g.owned >= g.total; }).length;
     var cardsOwned = all.reduce(function(n,g){ return n + g.owned; }, 0);
@@ -17070,9 +17192,11 @@ label.acctsetrow { align-items:center; }
       var counts = {all:inView.length,
         started: inView.filter(function(g){ return g.owned > 0 && g.owned < g.total; }).length,
         complete: inView.filter(function(g){ return g.total > 0 && g.owned >= g.total; }).length,
-        missing: inView.filter(function(g){ return g.owned === 0; }).length};
-      chips.innerHTML = [["all","All"],["started","Started"],["complete","Complete"],["missing","Not started"]]
-        .map(function(pair){ return '<button class="palchip" type="button" data-f="'+pair[0]+'" aria-pressed="'+(paldexFilter===pair[0])+'">'+esc(pair[1])+' <b>'+counts[pair[0]]+'</b></button>'; }).join("");
+        missing: inView.filter(function(g){ return g.owned === 0; }).length,
+        upcoming: inView.filter(function(g){ return g.upcoming; }).length};
+      var choices=[["all","All"],["started","Started"],["complete","Complete"],["missing","Not started"]];
+      if(counts.upcoming || paldexFilter==="upcoming") choices.push(["upcoming","Upcoming"]);
+      chips.innerHTML = choices.map(function(pair){ return '<button class="palchip" type="button" data-f="'+pair[0]+'" aria-pressed="'+(paldexFilter===pair[0])+'">'+esc(pair[1])+' <b>'+counts[pair[0]]+'</b></button>'; }).join("");
       Array.prototype.forEach.call(chips.querySelectorAll(".palchip"), function(b){
         b.onclick = function(){ paldexFilter = b.getAttribute("data-f"); renderPaldex(); };
       });
@@ -17094,14 +17218,14 @@ label.acctsetrow { align-items:center; }
       PAL_VARIANTS.map(function(v){ return '<span><i style="background:'+v.color+'"></i>'+esc(v.label)+'</span>'; }).join("") +
       '<span><i style="border:2px dashed var(--line);background:transparent"></i>not printed</span>' +
       '<span style="opacity:.72">Japanese printings are not in the English catalogue yet.</span>';
-    var list = paldexFiltered();
+    var list = paldexFiltered(all);
     if(grid){ grid.className="palgrid"+(paldexView==="compact"?" compact":(paldexView==="list"?" list":"")); }
     if(!list.length){ grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>No Pals match</b>Try another filter or search.</div>'; return; }
     grid.innerHTML = "";
     list.forEach(function(g){
       var el = document.createElement("article");
-      el.className = "paltile"; el.tabIndex = 0; el.setAttribute("role","button");
-      var up = (typeof upcomingMatch==="function") ? upcomingMatch(g.name, g.total>0, _upcomingEntries, Date.now()) : null;
+      el.className = "paltile";
+      var up = g.upcoming;
       var soon = up ? upcomingPhrase(up.set) : "";
       el.setAttribute("aria-label", g.name + (paldexLabel(g.name) ? " " + paldexLabel(g.name) : "") + ": " + (soon || (g.owned + " of " + g.total + " printings owned")));
       // All five slots always render, so "no promo exists for this Pal" stays visibly different from
@@ -17118,14 +17242,15 @@ label.acctsetrow { align-items:center; }
       var tint = (g.hero && g.hero.els && g.hero.els.length) ? artTint(g.hero) : null;
       var haveArt = !!PAL_ART[g.name];
       el.innerHTML = '<span class="palart palart-pal"'+(tint ? ' style="--_pal:'+elVar(tint)+'"' : "")+'>' +
-          (palImgSrc(g) ? '<img src="'+palImgSrc(g)+'" alt="'+esc(g.name)+'" loading="lazy">' : '<span style="display:grid;place-items:center;width:100%;height:100%;color:var(--ink-faint);font-size:.72rem">no cards yet</span>') +
-          '<span class="palpct">'+g.owned+"/"+g.total+'</span>' +
+          (palImgSrc(g) ? '<img src="'+palImgSrc(g)+'" alt="'+esc(g.name)+'" loading="lazy">' : up ? upcomingPreviewHtml(g.name, up) : '<span class="palpreview">No cards yet</span>') +
+          (g.total ? '<span class="palpct">'+g.owned+"/"+g.total+'</span>' : '') +
           (g.total && g.owned >= g.total ? '<span class="paldone">'+icon('check')+'</span>' : '') + '</span>' +
-        '<div class="palname">'+esc(g.name)+'</div>' +
+        '<button class="palname" type="button" aria-label="'+esc(g.name+" · "+countText)+'">'+esc(g.name)+'</button>' +
         '<div class="palsub">'+esc(subText)+'</div>' +
         '<div class="palprog" role="img" aria-label="'+g.owned+' of '+g.total+((g.total===1)?" printing":" printings")+' owned"><span style="width:'+g.percent+'%"></span></div>' +
-        '<div class="palcount">'+esc(countText)+'</div>' +
-        '<div class="palpips">'+pips+'</div>';
+        '<div class="palcount">'+esc(countText)+(!g.total && up?'&nbsp;›':'')+'</div>' +
+        '<div class="palpips">'+pips+'</div>' +
+        (g.total && up ? '<button class="palreveal" type="button" aria-haspopup="dialog" aria-label="'+esc(g.name+" · "+soon)+'">'+esc(soon)+'&nbsp;›</button>' : '');
       // A render the bundle is missing should look like an older build, not like a broken tile.
       if(haveArt){
         var artImg = el.querySelector(".palart img");
@@ -17144,9 +17269,10 @@ label.acctsetrow { align-items:center; }
         }
         openPalGoal(g.name);
       }
-      el.onclick = openThisPal;
-      el.onkeydown = function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); openThisPal(); } };
-      Array.prototype.forEach.call(el.querySelectorAll(".palpip"), function(b){
+      el.querySelector(".palname").onclick=openThisPal;
+      var reveal=el.querySelector(".palreveal");
+      if(reveal) reveal.onclick=function(){ openUpcomingPal(g.name, up); };
+      Array.prototype.forEach.call(el.querySelectorAll("button.palpip"), function(b){
         b.onclick = function(e){
           e.stopPropagation();
           var card = byNumberIdx[String(b.getAttribute("data-cid")).toUpperCase()];
@@ -17174,10 +17300,10 @@ label.acctsetrow { align-items:center; }
       var top=matches.slice(0,8).map(function(x){return x.g;});
       if(!top.length){ palSugClose(); return; }
       box.innerHTML=top.map(function(g){
-        var sugUp=(typeof upcomingMatch==="function")?upcomingMatch(g.name, g.total>0, _upcomingEntries, Date.now()):null;
-        var sub=(paldexLabel(g.name)?paldexLabel(g.name)+" · ":"")+ (g.total? (g.owned+"/"+g.total+" printings"):(sugUp?upcomingPhrase(sugUp.set):"no printings"));
+        var sugUp=upcomingMatch(g.name, g.cards, _upcomingEntries, Date.now());
+        var sub=[paldexLabel(g.name), g.total ? g.owned+"/"+g.total+" printings" : "", sugUp ? upcomingPhrase(sugUp.set) : ""].filter(Boolean).join(" · ");
         var img=palImgSrc(g)|| (g.hero?imgSrc(g.hero):"");
-        return '<div class="palsugrow" role="option" data-pal="'+esc(g.name)+'"><img src="'+esc(img)+'" alt=""><div style="min-width:0"><div class="palsugname">'+hiName(g.name, qi.value.trim())+'</div><div class="palsugmeta">'+esc(sub)+'</div></div><span class="palsugno">'+(g.total?"":"no cards yet")+'</span></div>';
+        return '<div class="palsugrow" role="option" data-pal="'+esc(g.name)+'">'+(img ? '<img src="'+esc(img)+'" alt="">' : '')+'<div style="min-width:0"><div class="palsugname">'+hiName(g.name, qi.value.trim())+'</div><div class="palsugmeta">'+esc(sub)+'</div></div><span class="palsugno">'+(g.total || sugUp ? "" : "no cards yet")+'</span></div>';
       }).join("");
       Array.prototype.forEach.call(box.querySelectorAll(".palsugrow"), function(el){
         el.addEventListener("mousedown", function(e){ e.preventDefault(); var name=el.getAttribute("data-pal"); qi.value=name; paldexQuery=name; renderPaldex(); palSugClose(); qi.focus(); });
@@ -17341,7 +17467,7 @@ label.acctsetrow { align-items:center; }
   }
   function renderRewards(){
     var host=$("rewardGrid"); if(!host) return;
-    var col=activeCol(), earned=(col.setSpheres||{}), done=0, row;
+    var col=activeCol(), earned=(col.setSpheres||{}), done=0, available=0, row;
     host.innerHTML="";
     SET_SPHERE_TRACKS.forEach(function(track,i){
       if(i%3===0){
@@ -17352,19 +17478,22 @@ label.acctsetrow { align-items:center; }
       var cards=setSphereCards(track);
       var owned=cards.filter(ownsForCompletion).length, complete=cards.length&&owned===cards.length;
       // Earned records are deliberately never revoked: later releases must not dilute a completion reward.
-      var isEarned=!!earned[track.id] || complete; if(isEarned) done++;
-      var el=document.createElement("button"); el.type="button"; el.className="setsphere"+(isEarned?" earned":!track.available?" upcoming":"");
+      var isEarned=!!earned[track.id] || complete, upcoming=!isEarned && !track.available;
+      if(isEarned) done++;
+      if(!upcoming) available++;
+      var el=document.createElement("button"); el.type="button"; el.className="setsphere"+(isEarned?" earned":upcoming?" upcoming":"");
       var remaining=cards.length-owned;
-      var meta=!track.available ? "Coming soon" : isEarned ? icon("check")+"Earned" : remaining+(remaining===1?" card left":" cards left");
+      var meta=upcoming ? "Coming soon" : isEarned ? icon("check")+"Earned" : remaining+(remaining===1?" card left":" cards left");
       el.innerHTML='<span class="ssdisplay"><span class="rwsphere" style="--rc:'+track.sphere.c+'">'+sphereSVG(track.sphere.c,track.id)+'</span></span>'+
         '<span class="ssplate">'+esc(track.sphere.name)+'</span><span class="ssname">'+esc(track.name)+'</span><span class="ssmeta">'+meta+'</span>';
-      el.title=!track.available ? track.name+" card list coming soon" : (isEarned?"Open completed set":"View missing cards for "+track.name);
-      el.onclick=function(){ if(!track.available){ toast(track.name+" is coming soon"); return; } openSetSphere(track.id,isEarned); };
+      el.title=upcoming ? track.name+" coming soon" : (isEarned?"Open completed set":"View missing cards for "+track.name);
+      el.onclick=function(){ if(!isEarned && !track.available){ toast(track.name+" is coming soon"); return; } openSetSphere(track.id,isEarned); };
       row.appendChild(el);
     });
     var cap=$("rewardCap"); if(cap){
-      cap.className=done===SET_SPHERE_TRACKS.length?"rwcap gold":"rwcap";
-      cap.innerHTML=(done===SET_SPHERE_TRACKS.length?icon('starf')+" Master collector":done+" of "+SET_SPHERE_TRACKS.length+" earned");
+      var master=available>0 && done===available;
+      cap.className=master?"rwcap gold":"rwcap";
+      cap.innerHTML=master?icon('starf')+" Master collector":done+" of "+available+" earned";
     }
     renderDailyGuess();
     renderSphereThemes();
@@ -17424,7 +17553,9 @@ label.acctsetrow { align-items:center; }
   }
   function renderAchievements(){
     var host=$("achievementGrid"); if(!host) return;
-    var owned=CARDS.filter(function(c){return has(o(c.id));}).length, ds=decks().length, completed=SET_SPHERE_TRACKS.filter(function(track){return !!(activeCol().setSpheres||{})[track.id];}).length;
+    var owned=CARDS.filter(function(c){return has(o(c.id));}).length, ds=decks().length;
+    var earned=activeCol().setSpheres||{}, completed=SET_SPHERE_TRACKS.filter(function(track){return !!earned[track.id];}).length;
+    var allAvailable=completed>0 && SET_SPHERE_TRACKS.every(function(track){ return earned[track.id] || !track.available; });
     var total=TOTAL||CARDS.length, half=owned*2>=total&&owned>0;
     var sealedOwned=0; try{ sealedOwned=SEALED.filter(function(p){ return (+((sealItem(p.id)||{}).qty)||0)>0; }).length; }catch(e){}
     var decksDone=0; decks().forEach(function(d){ var ids=Object.keys(d.cards||{}); if(!ids.length) return;
@@ -17444,7 +17575,7 @@ label.acctsetrow { align-items:center; }
       {name:"Depresso Effigy",how:"Complete a deck",ok:decksDone>=1, icon:"effigyDepresso", eff:"#8a7fd6"},
       {name:"Cattiva Effigy",how:"Add a card to your wishlist",ok:wishCount()>=1, icon:"effigyCattiva", eff:"var(--el-Neutral)"},
       {name:"Lunaris Effigy",how:"Earn a Set Sphere",ok:completed>=1, icon:"effigyLunaris", eff:"#a0e0e8"},
-      {name:"Relaxaurus Effigy",how:"Earn every available Set Sphere",ok:completed>=SET_SPHERE_TRACKS.length&&SET_SPHERE_TRACKS.length>0, icon:"effigyRelaxaurus", eff:"#4ec07a"},
+      {name:"Relaxaurus Effigy",how:"Earn every available Set Sphere",ok:allAvailable, icon:"effigyRelaxaurus", eff:"#4ec07a"},
       {name:"Yakumo Effigy",how:"Own 10 sealed products",ok:sealedOwned>=10, icon:"effigyYakumo", eff:"var(--el-Dark)"},
       {name:"Daily Pal Guess",how:"Win 3 daily guesses",ok:(+dailyStats().wins||0)>=3, icon:"effigy", eff:"#5aa8d6"}
     ];
@@ -17483,15 +17614,18 @@ label.acctsetrow { align-items:center; }
     showPage("collection"); showCollGrid(true); render();
   }
   function checkRewards(){
-    var col=activeCol(), first=(col.setSpheres==null); if(!col.setSpheres) col.setSpheres={};
+    var col=activeCol(), first=(col.setSpheres==null), changed=false; if(!col.setSpheres) col.setSpheres={};
     SET_SPHERE_TRACKS.forEach(function(track){
       if(!track.available || col.setSpheres[track.id]) return;
       var cards=setSphereCards(track);
       if(cards.length && cards.every(ownsForCompletion)){
         col.setSpheres[track.id]={earnedAt:Date.now()};
+        changed=true;
         if(!first) rewardToast(track.sphere.name+" earned · "+track.name+" complete");
       }
     });
+    // The last copy may have been added before this app update. Persist a new award immediately.
+    if(changed) save();
     checkSphereUnlock();
   }
   function celebrateRarity(r){
@@ -18257,13 +18391,8 @@ label.acctsetrow { align-items:center; }
   function nextHomeReleaseGroup(){ var g=homeReleaseGroups();
     for(var i=0;i<g.length;i++){ if(g[i].days>=0) return g[i]; }
     return null; }
-  // Which reading the market tile is showing: 0 everything you own, 1 the cards on their own. Swiping
-  // the tile moves between them, and the choice is remembered, because someone who thinks in singles
-  // thinks in singles every day.
-  var _mktFace = (function(){ try{ return lsGet("palvault-mktface")==="cards" ? 1 : 0; }catch(e){ return 0; } })();
-  function setMktFace(f){ _mktFace = f ? 1 : 0;
-    try{ lsSet("palvault-mktface", _mktFace ? "cards" : "all"); }catch(e){}
-    try{ renderHome(); }catch(e){} }
+  // A tap only changes this graph for this session. Never change the app's price preference.
+  var homeMarketModes={cards:"sold",sealed:"sold"};
   function homeSetStats(){
     var sp=setProgress(), owned=0, total=0, sets=[];
     SET_ORDER.forEach(function(id){
@@ -18338,7 +18467,7 @@ label.acctsetrow { align-items:center; }
   function homeSummaryBody(opts){
     var measured=typeof opts.pct==="number" && isFinite(opts.pct);
     var metric=opts.metric!=null?String(opts.metric):measured?opts.pct+"%":"";
-    var art=opts.chart||opts.art||homeCards(opts.cards);
+    var art=opts.art||homeCards(opts.cards);
     if(!art) art=opts.item?homeItemArt(opts.item):'<span aria-hidden="true" class="home-empty-art">'+icon(opts.icon)+'</span>';
     return '<span class="home-info"><span class="home-heading"><span class="home-label">'+homeIcon(opts.icon)+esc(opts.label)+'</span>'+
       '<strong>'+(opts.titleHTML||esc(opts.title))+'</strong></span>'+
@@ -18383,8 +18512,8 @@ label.acctsetrow { align-items:center; }
     showPage(page);
     $("clearFilters").click();
   }
-  function homeMarketPage(){
-    pdMode=priceMode();
+  function homeMarketPage(mode){
+    pdMode=mode==="live" || mode==="sold" ? mode : priceMode();
     showPage("portfolio");
   }
   function homeDestination(id,opts){
@@ -18408,7 +18537,6 @@ label.acctsetrow { align-items:center; }
       case "homeDeck": return {action:opts.deck?"View deck":"Build a deck",click:function(){showPage("decks");}};
       case "homeClosest": return opts.goal?{action:"View missing",click:function(){openHomeGoal("set",opts.goal);}}:
         {action:"View sets",click:function(){showPage("paldex");}};
-      case "homeMarket": return {action:"View market",click:homeMarketPage};
       case "homeProfit": return {action:"View market",click:function(){
         homeMarketPage();
         var box=$("pdHost").querySelector(".pcost.paidui");
@@ -18454,39 +18582,56 @@ label.acctsetrow { align-items:center; }
     el.innerHTML='<button type="button" class="home-feature">'+homeSummaryBody(opts)+'</button>';
     el.querySelector(".home-feature").onclick=dest.click;
   }
-  // The value line: up to a fortnight of the daily history, in the mode the figure above it is in.
-  // One reading is not a line, so there is simply no chart until there are two days to join, which is
-  // the rule the card of the day slide already follows.
-  function homeValueChart(){
-    var h=(activeCol()||{}).hist||{}, keys=[], pts=[], sold=(priceMode()==="sold"), k, i, d, v;
-    for(k in h) if(Object.prototype.hasOwnProperty.call(h,k)) keys.push(k);
-    keys.sort();
-    for(i=(keys.length>14?keys.length-14:0); i<keys.length; i++){
-      d=h[keys[i]]||{}; v=sold ? d.vSold : d.vLive;
-      if(v==null && !sold) v=d.v;
-      // A missing sold reading or an unpriced holding is not a fall to zero.
-      if(v==null || !isFinite(+v) || (!(+v>0) && (d.cards || d.graded || d.sealed))) continue;
-      // A recorded partial day is a subtotal, not a full reading for the line.
-      if(!comparableReading({d:keys[i], v:v, cards:d.cards, graded:d.graded, sealed:d.sealed, pricedLive:d.pricedLive, totalLive:d.totalLive, pricedSold:d.pricedSold, totalSold:d.totalSold}, todayKey(), priceCoverage(sold?"sold":"live"), sold?"sold":"live")) continue;
-      v=+v;
-      pts.push(v);
+  // A portfolio total is only a category total if the other category was empty.
+  // Skip unknown prices and mixed legacy snapshots rather than showing a drop to zero.
+  function homeMarketPoints(group,mode,value,coverage){
+    if(!coverage.total || coverage.priced!==coverage.total || !(value>0)) return [];
+    var key=mode==="sold"?"Sold":"Live", field=group+key, hist=activeCol().hist||{};
+    var today=todayKey(), end=pxDayNum(today), points=[];
+    Object.keys(hist).sort().forEach(function(day){
+      if(day>=today || !/^\d{4}-\d{2}-\d{2}$/.test(day) || end-pxDayNum(day)>13) return;
+      var pt=hist[day];
+      if(!pt || typeof pt!=="object") return;
+      if(!marketHistoryMatches(pt)) return;
+      var v=pt[field];
+      if(!Object.prototype.hasOwnProperty.call(pt,field)){
+        if(group==="cards" ? pt.sealed!==0 : pt.cards!==0 || pt.graded!==0) return;
+        if(pt["priced"+key]!==pt["total"+key]) return;
+        v=pt["v"+key];
+      }
+      if(+v>0 && isFinite(+v)) points.push({d:day,v:+v});
+    });
+    points.push({d:today,v:value});
+    return points;
+  }
+  function homeValueChart(points,group,coverage){
+    var n=points.length, last=points[n-1], first=points[0];
+    var note=!coverage.total ? (group==="cards"?"Add a card to start tracking":"Add a sealed product to start tracking")
+      : !n ? "Waiting for complete pricing" : n===1 ? "First reading today" : "";
+    var content="", labels="", dot="";
+    if(n){
+      var values=points.map(function(pt){return pt.v;});
+      var low=Math.min.apply(null,values), high=Math.max.apply(null,values);
+      var start=pxDayNum(first.d), days=pxDayNum(last.d)-start, line="", y;
+      points.forEach(function(pt,i){
+        var x=days ? (pxDayNum(pt.d)-start)*320/days : 320;
+        y=high===low ? 40 : 71-62*(pt.v-low)/(high-low);
+        line+=(i?" L":"M")+x.toFixed(2)+" "+y.toFixed(2);
+      });
+      dot='<span class="market-dot" style="top:'+(y*100/80).toFixed(2)+'%"></span>';
+      if(n>1){
+        var fill="marketFill"+group;
+        content='<defs><linearGradient id="'+fill+'" x1="0" y1="0" x2="0" y2="1">'+
+          '<stop stop-color="currentColor" stop-opacity=".23"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>'+
+          '<path d="'+line+' L320 80 L0 80 Z" fill="url(#'+fill+')"/>'+
+          '<path d="'+line+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+        labels='<span class="market-dates"><span>'+esc(absShort(first.d))+' · '+esc(money(first.v))+'</span><span>Today</span></span>';
+      }
     }
-    if(pts.length<2) return "";
-    var lo=pts[0], hi=pts[0];
-    for(i=1;i<pts.length;i++){ if(pts[i]<lo) lo=pts[i]; if(pts[i]>hi) hi=pts[i]; }
-    var span=(hi-lo)||1, W=300, H=46, PAD=6, step=W/(pts.length-1), line="", x, y;
-    for(i=0;i<pts.length;i++){
-      x=i*step; y=H-PAD-((pts[i]-lo)/span)*(H-PAD*2);
-      line+=(i?" L":"M")+x.toFixed(2)+" "+y.toFixed(2);
-    }
-    var base=(H-PAD-((pts[0]-lo)/span)*(H-PAD*2)).toFixed(2);
-    var col=(pts[pts.length-1]>=pts[0]) ? "var(--up)" : "var(--down)";
-    return '<span class="sdx-band"><span class="sdx-chart" aria-hidden="true">'+
-      '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" focusable="false">'+
-        '<path d="'+line+' L'+W+' '+H+' L0 '+H+' Z" fill="'+col+'" fill-opacity=".13"/>'+
-        '<line x1="0" y1="'+base+'" x2="'+W+'" y2="'+base+'" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="4 4" opacity=".55" vector-effect="non-scaling-stroke"/>'+
-        '<path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'+
-      '</svg></span></span>';
+    return '<span class="market-plot"><span class="market-grid" aria-hidden="true">'+
+      '<svg viewBox="0 0 320 80" preserveAspectRatio="none" focusable="false">'+
+      '<path d="M0 9H320 M0 40H320 M0 71H320" stroke="var(--ink-faint)" stroke-dasharray="3 5" stroke-opacity=".28" vector-effect="non-scaling-stroke"/>'+
+      content+'</svg>'+dot+'</span>'+(note?'<span class="market-note">'+note+'</span>':labels)+'</span>';
   }
   // Preferences are per device, like display mode and the dock order.
   function savedHomeGoal(){
@@ -18637,7 +18782,8 @@ label.acctsetrow { align-items:center; }
       homeSpares:{label:"Spares",icon:"copy"},
       homeWishlist:{label:"Wishlist",icon:"star"},
       homeInventory:{label:"Inventory",icon:"box"},
-      homeMarket:{label:"Collection value",icon:"chart",off:pricesOff},
+      homeMarketCards:{label:"Card market",icon:"chart",off:pricesOff},
+      homeMarketSealed:{label:"Sealed market",icon:"box",off:pricesOff},
       homeDeck:{label:"Current deck",icon:"layers",off:!playerToolsOn()},
       homeRecent:{label:"Recently added",icon:"clock"},
       homeRelease:{label:"Next release",icon:"calendar",hint:"Shows when a release is scheduled."},
@@ -18658,9 +18804,9 @@ label.acctsetrow { align-items:center; }
     return {
       collector:{label:"Collector",item:"Pal_Sphere",order:["homeGoal","homeCollection"]},
       trader:{label:"Trader",item:"Large_Pouch",order:["homeTrade","homeSpares","homeWishlist"]},
-      seller:{label:"Seller",item:"Gold_Coin",order:["homeInventory","homeSpares","homeMarket"]},
+      seller:{label:"Seller",item:"Gold_Coin",order:["homeInventory","homeSpares","homeMarketCards","homeMarketSealed"]},
       player:{label:"Player",item:"Sword",order:["homeDeck","homeWishlist","homeCollection"]},
-      market:{label:"Tracker",item:"Ruby",order:["homeMarket","homeGoal","homeRecent"]}
+      market:{label:"Tracker",item:"Ruby",order:["homeMarketCards","homeMarketSealed","homeGoal","homeRecent"]}
     };
   }
   function homeTemplateIcon(template){
@@ -18703,6 +18849,12 @@ label.acctsetrow { align-items:center; }
   }
   function cleanHomeOrder(order,sections){
     if(!Array.isArray(order)) return null;
+    // Expand the former combined tile in place, including in saved profile combinations.
+    if(order.indexOf("homeMarket")>=0){
+      order=order.reduce(function(out,key){
+        return out.concat(key==="homeMarket"?["homeMarketCards","homeMarketSealed"]:[key]);
+      },[]);
+    }
     var keys=order.filter(function(key,i,list){
       return typeof key==="string" && Object.prototype.hasOwnProperty.call(sections,key) && list.indexOf(key)===i;
     });
@@ -18748,7 +18900,10 @@ label.acctsetrow { align-items:center; }
     SETTINGS.homeTemplate=profiles[0];
     SETTINGS.homeProfiles=profiles;
     SETTINGS.homeLayouts=layouts;
-    SETTINGS.homeOrder=layouts[key].slice(); // Keep the active order readable by earlier app versions.
+    // Older builds only know the combined tile. Keep that fallback separate from the exact layout.
+    SETTINGS.homeOrder=layouts[key].map(function(id){
+      return id==="homeMarketCards" || id==="homeMarketSealed" ? "homeMarket" : id;
+    }).filter(function(id,i,list){ return list.indexOf(id)===i; });
     delete SETTINGS.homeFeatured;
     if(expand) SETTINGS.homeOverview=true;
     saveSettings();
@@ -19399,9 +19554,8 @@ label.acctsetrow { align-items:center; }
     var sections=homeSections(), order=homeSectionOrder(sections);
     var total=TOTAL, ownedP=CARDS.filter(function(c){return has(o(c.id));}).length;
     var pct=pctOf(ownedP,total);
-    var rk=sphereRank(pct), sphere=nextSphereMissingGoal(), closest=closestSetMissingGoal(), deck=deckMissingGoal(), wish=wishlistMissingGoal(), value=cardsValue()+sealedValue(), closestIsSphere=!!(closest&&(SET_SPHERE_TRACKS||[]).some(function(t){return t.available&&t.id===closest.set;}));
+    var rk=sphereRank(pct), sphere=nextSphereMissingGoal(), closest=closestSetMissingGoal(), deck=deckMissingGoal(), wish=wishlistMissingGoal(), closestIsSphere=!!(closest&&(SET_SPHERE_TRACKS||[]).some(function(t){return t.available&&t.id===closest.set;}));
     var wishCards=CARDS.filter(function(c){ return isWished(c.id)&&!has(o(c.id)); }), deckWish=deck?wishCards.filter(function(c){ return deck.items.some(function(item){return item.card.id===c.id;}); }).length:0, sphereWish=sphere?wishCards.filter(function(c){ return sphere.items.some(function(item){return item.card.id===c.id;}); }).length:0, drops=wishCards.filter(function(c){ var now=+PRICEBOOK[c.id]||0, before=+PRICEPREV[c.id]||0; return now>0&&before>0&&now<before*.99; }).length;
-    var marketMove=0, marketMoveCount=0; CARDS.forEach(function(c){ var e=o(c.id), now=+PRICEBOOK[c.id]||0, before=+PRICEPREV[c.id]||0; if((+e.qty||0)>0&&now>0&&before>0){ marketMove+=(+e.qty||0)*(now-before); marketMoveCount++; } });
     var away=$("homeAway");
     if(away && order.indexOf("homeAway")<0) away.hidden=true;
     else if(away){
@@ -19463,56 +19617,69 @@ label.acctsetrow { align-items:center; }
         sub:wish.total?wishSignals.join(" · "):"Star a card to track it here.",
         foot:wish.total?wish.owned+" / "+wish.total+" owned":"",pct:wish.total?wish.percent:null});
     }
-    if(order.indexOf("homeMarket")>=0) renderHomeMarket(value,marketMove,marketMoveCount);
+    if(order.indexOf("homeMarketCards")>=0) renderHomeMarket("homeMarketCards","cards");
+    if(order.indexOf("homeMarketSealed")>=0) renderHomeMarket("homeMarketSealed","sealed");
     checkRewards();
     renderFeatured();
     renderRewards();
   }
-  function renderHomeMarket(value,marketMove,marketMoveCount){
-    var market=$("homeMarket");
-    market.ontouchstart=market.ontouchend=null;
-    if(homeExtraPricesOff("homeMarket")) return;
-    var basis=priceMode(), all=priceCoverage(basis), cards=priceCoverage(basis,true);
-    var twoFaced=all.total>cards.total, face=twoFaced?_mktFace:0;
-    var coverage=face?cards:all, incomplete=coverage.priced<coverage.total;
-    var unavailable=incomplete && !coverage.priced, shown=face ? cardsValue() : value;
-    var faceName=face ? 'Cards only' : 'Collection value';
-    var moveText=incomplete ? coverage.priced+' of '+coverage.total+' priced'
-      : (basis==="live" && marketMoveCount ? (marketMove>=0?'+':'−')+money(Math.abs(marketMove))+' since last update' : '');
-    var marketDetail=priceBasisLabel();
-    try{ if(!face && !incomplete && trackPaidOn()){ var spent=collectionCostBasis(basis); if(spent.copies){ var cg=spent.gain; marketDetail+=" · "+(cg>0.005?"+":(cg<-0.005?"−":""))+money(Math.abs(cg))+" vs cost"; } } }catch(e){}
-    var dots=twoFaced ? '<span class="hcfaces">'
-        +'<button class="hcface'+(face?'':' on')+'" type="button" data-face="0" aria-label="Show everything you own"></button>'
-        +'<button class="hcface'+(face?' on':'')+'" type="button" data-face="1" aria-label="Show the cards on their own"></button></span>' : '';
-    var title=unavailable?"No price yet":money(shown), summary=marketDetail+(twoFaced && moveText?" · "+moveText:"");
-    homeFeature("homeMarket",{label:"Your market",title:faceName,metric:title,sub:summary,foot:twoFaced?"":moveText,
-      chart:incomplete?"":(face?"":homeValueChart()),item:"Gold_Coin"});
-    if(!twoFaced) return;
-    market.insertAdjacentHTML("beforeend",'<div class="market-faces"><button class="hcarrow prev" type="button" aria-label="Previous reading">'+icon('chev')+'</button>'+dots+
-        '<button class="hcarrow next" type="button" aria-label="Next reading">'+icon('chev')+'</button></div>');
-    (function(){
-      var el=market, x0=0, y0=0;
-      Array.prototype.forEach.call(el.querySelectorAll(".hcface"), function(b){
-        b.onclick=function(e){ e.stopPropagation(); setMktFace(+b.getAttribute("data-face")); };
+  function homeMarketEstimated(group,mode){
+    if(group==="sealed"){
+      var sealed=activeCol().sealed||{};
+      return SEALED.some(function(p){
+        var item=sealed[p.id];
+        if(p.pre || !item || !rawCount(item.qty)) return false;
+        var prices=sealPrice(item);
+        return !(prices[mode==="sold"?"sold":"list"]>0) && prices.mkt>0;
       });
-      // Only two readings, so either arrow is just "the other one".
-      Array.prototype.forEach.call(el.querySelectorAll(".hcarrow"), function(b){
-        b.onclick=function(e){ e.stopPropagation(); setMktFace(_mktFace ? 0 : 1); };
+    }
+    return CARDS.some(function(card){
+      var e=own[card.id], source={};
+      if(!e) return false;
+      if((e.graded||[]).some(function(g){ return g && g.value>0; })) return true;
+      if(!rawCount(e.qty) || !(unitOfEntry(card.id,mode,e,source)>0)) return false;
+      return source.k==="estimate" || source.k==="yours" || source.k===(mode==="sold"?"list":"sold") || isConverted(card.id,mode);
+    });
+  }
+  function renderHomeMarket(id,group){
+    var el=$(id), cards=group==="cards", label=cards?"Cards":"Sealed";
+    if(homeExtraPricesOff(id)) return;
+    var plot=el.querySelector(".market-tap");
+    if(!plot){
+      el.innerHTML='<button type="button" class="market-tap"></button>'+
+        '<div class="home-foot"><div class="market-options" role="group" aria-label="'+label+' prices">'+
+        '<button type="button" data-mode="sold">Last sold</button>'+
+        '<button type="button" data-mode="live">Live listings</button></div>'+
+        '<button type="button" class="home-action" aria-label="View full market for your collection">View market</button></div>';
+      plot=el.querySelector(".market-tap");
+      function select(mode){
+        homeMarketModes[group]=mode;
+        renderHomeMarket(id,group);
+      }
+      plot.onclick=function(){ select(homeMarketModes[group]==="sold"?"live":"sold"); };
+      Array.prototype.forEach.call(el.querySelectorAll("[data-mode]"),function(btn){
+        btn.onclick=function(){ select(btn.getAttribute("data-mode")); };
       });
-      // The tile is reused across renders. Replace its handlers instead of accumulating swipes.
-      el.ontouchstart=function(e){
-        var t=e.touches&&e.touches[0]; if(!t) return; x0=t.clientX; y0=t.clientY;
-      };
-      el.ontouchend=function(e){
-        if(!twoFaced) return;
-        var t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
-        var dx=t.clientX-x0, dy=t.clientY-y0;
-        if(Math.abs(dx)<34 || Math.abs(dx)<=Math.abs(dy)) return;   // a scroll is not a swipe
-        if(e.cancelable) e.preventDefault();
-        setMktFace(dx<0 ? 1 : 0);
-      };
-    })();
-
+      el.querySelector(".home-action").onclick=function(){ homeMarketPage(homeMarketModes[group]); };
+    }
+    var mode=homeMarketModes[group], sold=mode==="sold", cov=priceCoverage(mode,group);
+    var value=clampMoney(cards?cardsValueMode(mode):sealedValueMode(mode));
+    var points=homeMarketPoints(group,mode,value,cov), partial=cov.total>cov.priced;
+    var amount=partial && !cov.priced ? "Unpriced" : money(value);
+    var detail=partial ? cov.priced+" of "+cov.total+" priced" : cov.total+" owned";
+    var estimated=cov.priced && homeMarketEstimated(group,mode) ? "Includes estimates" : "";
+    var change=points.length>1?value-points[0].v:null;
+    var gain=change==null?"":(change>.005?"+":change<-.005?"−":"")+money(Math.abs(change));
+    plot.innerHTML='<span class="home-info"><span class="home-heading"><span class="home-label">'+
+      homeIcon(cards?"chart":"box")+'Your market</span><strong>'+label+'</strong></span>'+
+      '<span class="home-metric" aria-live="polite">'+esc(amount)+'<small>'+esc(gain||detail)+'</small></span></span>'+
+      (estimated?'<span class="market-estimate">'+estimated+'</span>':'')+
+      homeValueChart(points,group,cov);
+    plot.setAttribute("aria-label",label+", "+(sold?"Last sold":"Live listings")+", "+amount+", "+detail+
+      (estimated?", "+estimated:"")+(gain?", "+gain+" since "+absShort(points[0].d):"")+". Show "+(sold?"live listings":"last sold"));
+    Array.prototype.forEach.call(el.querySelectorAll("[data-mode]"),function(btn){
+      btn.setAttribute("aria-pressed",String(btn.getAttribute("data-mode")===mode));
+    });
   }
   // Browse-by-set tiles live on the CARDS page. First tile is "Collection" (all cards); the rest
   // are the sets. Tapping any tile opens the card grid (openAllCards / openSet).
@@ -19784,72 +19951,176 @@ label.acctsetrow { align-items:center; }
   }
 
   // ---- Releases ----
+  // Exact days are local calendar dates. A month only announcement keeps its own wording and
+  // position in that month, never a synthetic day, countdown or calendar event.
+  function releaseTrackDate(d){
+    var ymd=releaseYmd(d), day=releaseDayTime(d), days=releaseDaysUntil(d);
+    if(!ymd || !day) return { html:'<div class="release-date">'+esc(d||"Date TBA")+'</div>', order:monDateTime(d), status:"Day unconfirmed" };
+    var iso=ymd[0]+"-"+("0"+ymd[1]).slice(-2)+"-"+("0"+ymd[2]).slice(-2);
+    return { html:'<time class="release-date" datetime="'+iso+'">'+ymd[2]+' '+MONTHS[ymd[1]-1]+' <span>'+ymd[0]+'</span></time>',
+      order:day, live:days<=0, upcoming:days>=0,
+      status:days<0?"Released":days===0?"Releases today":days===1?"Releases tomorrow":"Releases in "+days+" days" };
+  }
+  // A box and its pack belong to the same stop. Trial decks and later editions get their own.
+  function releaseProductSet(p){
+    var booster=OPEN_WORTH[p.id];
+    if(p.rel || (booster && booster.reprint)) return "";
+    if(booster) return booster.set;
+    return trialDeckSetOfSealed(p.id) || (p.code ? "E"+p.code : "");
+  }
+  function releaseTrackControls(){
+    var track=$("releaseTrack"); if(!track || !track.clientWidth) return;
+    $("releasePrev").disabled=track.scrollLeft<1;
+    $("releaseNext").disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
+  }
+  window.addEventListener("resize",releaseTrackControls);
+  function wireReleaseTrack(track, start){
+    var stops=track.children;
+    function move(index, focus){
+      var stop=stops[index]; if(!stop) return;
+      if(focus) stop.querySelector("button:not([hidden])").focus({preventScroll:true});
+      var smooth=window.matchMedia && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+      if(smooth && track.scrollTo) track.scrollTo({left:stop.offsetLeft,behavior:"smooth"});
+      else track.scrollLeft=stop.offsetLeft;
+    }
+    function step(by){
+      // The last stop can be flush with the right edge rather than aligned on the left.
+      var i=by>0?0:stops.length-1;
+      while(stops[i] && (stops[i].offsetLeft-track.scrollLeft)*by<1) i+=by;
+      move(i);
+    }
+    $("releasePrev").onclick=function(){ step(-1); };
+    $("releaseNext").onclick=function(){ step(1); };
+    var jump=$("releaseJump"), next=track.querySelector(".next");
+    jump.hidden=!next;
+    jump.onclick=function(){ move(Array.prototype.indexOf.call(stops,next),true); };
+    track.onkeydown=function(e){
+      if(e.altKey || e.ctrlKey || e.metaKey) return;
+      var dir=e.key==="ArrowLeft"?-1:e.key==="ArrowRight"?1:0;
+      if(!dir && e.key!=="Home" && e.key!=="End") return;
+      e.preventDefault();
+      if(!dir) move(e.key==="Home"?0:stops.length-1,true);
+      else if(e.target===track) step(dir);
+      else move(Array.prototype.indexOf.call(stops,e.target.closest(".release-stop"))+dir,true);
+    };
+    track.onscroll=releaseTrackControls;
+    if(track.clientWidth){
+      track.dataset.entered="1";
+      if(start) track.scrollLeft=start.offsetLeft;
+      releaseTrackControls();
+    }
+  }
   function renderReleases(){
-    var sp=setProgress(), tl=$("timeline"); if(!tl) return;
-    var upcomingNames={}; SEALED.forEach(function(p){ if(preOrToday(p)) upcomingNames[releaseName(p)]=true; });
-    tl.innerHTML='<div class="releasehero"><div><div class="releaseeyebrow">'+icon('calendar')+' The road ahead</div><h3>Every set, in order</h3><p>Track every set, see what you have collected, and get ready for what launches next.</p></div><div class="releasecount"><b>'+Object.keys(upcomingNames).length+'</b><span>upcoming releases</span></div></div><div class="releasegroup-label">Card sets</div>';
+    var sp=setProgress(), tl=$("timeline"), track=$("releaseTrack"); if(!tl || !track) return;
+    // Keep the visible stop through image, news and catalogue refreshes, including a corrected date.
+    var anchor="", focusKey="", focusAction="";
+    if(track.clientWidth && track.dataset.entered){
+      var active=document.activeElement;
+      Array.prototype.forEach.call(track.children,function(stop){
+        if(stop.offsetLeft<=track.scrollLeft+1 || track.scrollLeft+track.clientWidth>=track.scrollWidth-1) anchor=stop.dataset.release;
+        if(stop.contains(active)){ focusKey=stop.dataset.release; focusAction=active.dataset.action; }
+      });
+    }
+    tl.innerHTML="";
+    track.innerHTML="";
+    var entries=[], bySet={}, byProduct={}, upcomingNames={}, released=[];
     SET_ORDER.forEach(function(k){
-      // A later printing has no release row until its own date is real data in SET_META.
-      // Any printing folds that set into the first one, so it is not a second release either.
+      // A later printing needs its own release date and disappears in the combined printing view.
       if(typeof isExtraPrintingCode==="function" && isExtraPrintingCode(k) && ((typeof printView==="function" && printView()==="any") || !(SET_META[k] && SET_META[k].release))) return;
-      var m=SET_META[k]||{}, box=boxSrc(k), owned=sp.owned[k], tot=sp.tot[k], pct=pctOf(owned,tot);
-      var parsedRelease=Date.parse(m.release||""), live=(Number.isFinite(parsedRelease)&&parsedRelease<=Date.now())||k==="PR2026";
-      var row=document.createElement("div"); row.className="trow "+(live?"treleased":"tupcoming")+" clickable";
-      row.innerHTML=
-        '<div class="tbox'+(k==="PR2026"?' collagebox':(boxIsCard(k)?' contain':''))+'">'+(k==="PR2026"?collageHTML(k):(box?'<img src="'+box+'" alt="">':'<span class="ph">'+esc(SETS[k].short)+'</span>'))+'</div>'+
-        '<div class="tinfo"><div class="treleasetop"><span class="tbadge '+(live?'live':'soon')+'">'+(live?'● Available':'✦ Coming soon')+'</span><span class="tdate">'+esc(m.release||"Release date TBA")+'</span></div><h3 class="tlink">'+esc(SETS[k].name)+' →</h3>'+
-          (m.blurb?'<div class="tsub" style="font-size:.8rem;color:var(--ink-soft);margin-top:5px">'+esc(m.blurb)+'</div>':'')+
-          '<div class="tprog">'+owned+' / '+tot+' collected · '+pct+'%</div><div class="treleasebar" aria-label="'+pct+' percent collected"><span style="width:'+pct+'%"></span></div>'+
-          '<div class="treleaseactions"><button type="button" class="primary" data-action="set">View set</button><button type="button" data-action="wish">Wishlist missing</button>'+((live&&TRIAL_DECKS[k])?'<button type="button" data-action="deck">I own this deck</button>':'')+(live?"":calButtonHtml(m.release))+'</div>'+
-        '</div>';
-      wireCalButton(row, SETS[k].name+" release", m.release, "Release day for "+SETS[k].name+". Palworld TCG.");
-      row.onclick=function(){ openSet(k); };
+      var m=SET_META[k]||{};
+      var entry={ id:k, set:k, title:SETS[k].name, date:m.release, products:[], sub:m.blurb||"" };
+      bySet[k]=entry;
+      if(k!=="PR2026") entries.push(entry);
+    });
+    SEALED.forEach(function(p){
+      var date=sealDate(p);
+      if(date && !preOrToday(p)) released.push(p);
+      if(releaseYmd(date)){
+        if(preOrToday(p)) upcomingNames[releaseName(p)]=true;
+      }
+    });
+    released.concat(SEALED.filter(preOrToday)).forEach(function(p){
+      var pd=sealDate(p), nm=releaseName(p), key=nm+"|"+(pd||""), k=releaseProductSet(p);
+      var g=bySet[k] || byProduct[key];
+      if(!g){
+        g=byProduct[key]={ id:p.id, title:nm, products:[], date:pd };
+        entries.push(g);
+      }
+      // A dated product may have a newer street day than the set metadata. Retain the
+      // catalogue date when no product date was supplied.
+      if(pd && !g.products.length) g.date=pd;
+      g.products.push(p);
+    });
+    entries.forEach(function(g){ g.stamp=releaseTrackDate(g.date); });
+    entries.sort(function(a,b){ return a.stamp.order-b.stamp.order; });
+    var next=entries.filter(function(g){ return g.stamp.upcoming; })[0];
+    var upcoming=Object.keys(upcomingNames).length;
+    $("releaseJump").title=upcoming?upcoming+" scheduled "+(upcoming===1?"release":"releases"):"Next release";
+    function setProgressHtml(k){
+      var owned=sp.owned[k]||0, tot=sp.tot[k]||0, pct=pctOf(owned,tot);
+      return '<div class="tprog">'+owned+' / '+tot+' collected · '+pct+'%</div><div class="treleasebar"><span style="width:'+pct+'%"></span></div>';
+    }
+    function setActionsHtml(k,live){
+      return '<button type="button" class="primary" data-action="set">View missing</button><button type="button" data-action="wish">Wishlist missing</button>'+
+        ((live && TRIAL_DECKS[k])?'<button type="button" data-action="deck">I own this deck</button>':'');
+    }
+    function wireSetActions(row,k){
       row.querySelector('[data-action="set"]').onclick=function(e){ e.stopPropagation(); openSet(k,"missing"); };
       row.querySelector('[data-action="wish"]').onclick=function(e){ e.stopPropagation(); addMissingToWishlist(missingItems((typeof cardsForSetView==="function")?cardsForSetView(k):CARDS.filter(function(c){ return c.set===k; }))); };
       var deckBtn=row.querySelector('[data-action="deck"]'); if(deckBtn) deckBtn.onclick=function(e){ e.stopPropagation(); openTrialDeck(k); };
-      tl.appendChild(row);
-    });
-    // Upcoming products, generated from the sealed pre-order list (sorted by date) so this timeline stays
-    // current automatically as pre-orders are added or re-dated — no separate hardcoded schedule to go stale.
-    function upDate(d){ return monDateTime(d); }
-    // Whole local days until a release. Needs an exact day ("Oct 30, 2026" or ISO); a month only date such as
-    // "Oct 2026" gets no countdown rather than a guessed one. Past or undated releases get none either.
-    function releaseCountdown(d){
-      var n=releaseDaysUntil(d);
-      if(n<0) return ""; if(n===0) return "Releases today"; if(n===1) return "Releases tomorrow"; return "Releases in "+n+" days";
     }
-    // Group pre-orders by set + date so a set's box/pack (or a pair of decks) is one dated row, not several.
-    var ugroups=[], ugmap={};
-    SEALED.filter(preOrToday).forEach(function(p){
-      var pd=sealDate(p), nm=releaseName(p), key=nm+"|"+(pd||""), g=ugmap[key];
-      if(!g){ g=ugmap[key]={ title:nm, date:pd, box:p.box, banner:p.banner, items:[], first:p }; ugroups.push(g); }
-      var typ=(p.set&&p.name)?p.name:(p.sub||"");   // the product type shown under the set headline
-      if(typ && g.items.indexOf(typ)<0) g.items.push(typ);
-      if(!g.box && p.box) g.box=p.box;
-      if(!g.banner && p.banner) g.banner=p.banner;   // official promo banner for the timeline (matches the released rows' BOX_BANNER_*)
+    var start, restore;
+    entries.forEach(function(g){
+      var k=g.set, p=g.products[0], date=g.stamp, C=window.CARD_IMG||{};
+      var img=(p && C[p.box]) || (k && boxSrc(k)) || (p && C[p.banner]) || "";
+      var sub=g.sub || g.products.map(function(x){ return x.name || x.sub; }).filter(Boolean).join(" · ");
+      var stop=document.createElement("li");
+      stop.className="release-stop"+(date.live?" live":"")+(g===next?" next":"");
+      stop.dataset.release=g.id;
+      stop.setAttribute("aria-label",g.title+", "+(g.date||"Date TBA"));
+      // Only expose the image as another control when it opens a different page from the title.
+      var image=img?'<img src="'+esc(img)+'" alt="">':"";
+      var artHtml=k && p?'<button type="button" class="tbox" data-action="art" aria-label="View product '+esc(g.title)+'">'+image+'</button>':
+        '<div class="tbox" data-action="art">'+image+'</div>';
+      var title=k?'<button type="button" data-action="title" aria-label="View set '+esc(g.title)+'">'+esc(g.title)+'</button>':esc(g.title);
+      var actions=k?setActionsHtml(k,date.live):'<button type="button" class="primary" data-action="product">View product</button>';
+      if(!date.live) actions+=calButtonHtml(g.date);
+      stop.innerHTML=date.html+'<div class="release-rail" aria-hidden="true"></div><div class="trow clickable">'+(img?artHtml:"")+
+        '<div class="tinfo"><div class="release-status">'+date.status+'</div><h3>'+title+'</h3>'+
+        '<div class="tsub">'+esc(sub)+'</div>'+(k?setProgressHtml(k):'')+'<div class="treleaseactions">'+actions+'</div></div></div>';
+      var row=stop.querySelector(".trow"), art=row.querySelector(".tbox");
+      row.onclick=function(){ if(k) openSet(k); else openSealedDetail(p); };
+      if(art){
+        art.querySelector("img").onerror=function(){ art.hidden=true; };
+        if(k && p) art.onclick=function(e){ e.stopPropagation(); openSealedDetail(p); };
+      }
+      wireCalButton(row,g.title+" release",g.date,"Release day for "+g.title+". Palworld TCG.");
+      if(k) wireSetActions(row,k);
+      if(g.id===anchor || (!anchor && g===next)) start=stop;
+      if(g.id===focusKey) restore=stop.querySelector('[data-action="'+focusAction+'"]');
+      track.appendChild(stop);
     });
-    if(ugroups.length) tl.insertAdjacentHTML("beforeend",'<div class="releasegroup-label">Coming up · preorder products</div>');
-    ugroups.sort(function(a,b){ return upDate(a.date)-upDate(b.date); }).forEach(function(g){
-      // Timeline shows the official promo banner (like the released sets); fall back to the product tile then a placeholder.
-      var C=window.CARD_IMG, img=(C&&((g.first&&g.first.rel&&C[g.box])||C[g.banner]||C[g.box]))||"", subline=g.items.join(" · ");   // a reprint shows its own box
-      var up=document.createElement("div"); up.className="trow tupcoming clickable";
-      up.innerHTML='<div class="tbox">'+(img?'<img src="'+img+'" alt="'+esc(g.title)+'">':'<span class="ph">Soon</span>')+'</div>'+
-        '<div class="tinfo"><div class="treleasetop"><span class="tbadge soon">✦ On the horizon</span><span class="tdate">'+esc(g.date||"Date TBA")+'</span></div><h3>'+esc(g.title)+' →</h3>'+
-        (subline?'<div class="tsub" style="font-size:.8rem;color:var(--ink-soft);margin-top:5px">'+esc(subline)+'</div>':'')+
-        (function(c){ return c?'<div class="tcountdown">'+icon('calendar')+'<span>'+esc(c)+'</span>'+'</div>':''; })(releaseCountdown(g.date))+
-        (releaseYmd(g.date)?'<div class="treleaseactions">'+calButtonHtml(g.date)+'</div>':'')+'</div>';
-      wireCalButton(up, g.title+" release", g.date, "Release day for "+g.title+(subline?" ("+subline+")":"")+". Palworld TCG.");
-      up.onclick=function(){ openSealedDetail(g.first); }; tapTarget(up);
-      tl.appendChild(up);
-    });
-    // Keep promos at the very end of the timeline, separated by how players receive them.
+    wireReleaseTrack(track,start);
+    if(restore) restore.focus({preventScroll:true});
+
+    // Year wide promos do not have a street day. Keep the overview and each way to collect
+    // them together below the dated track.
+    var promo=bySet.PR2026;
+    if(promo){
+      tl.insertAdjacentHTML("beforeend",'<div class="releasegroup-label">Promo card releases</div>');
+      var row=document.createElement("div"); row.className="trow treleased clickable";
+      row.innerHTML='<div class="tbox collagebox">'+collageHTML(promo.id)+'</div><div class="tinfo"><h3 class="tlink">'+esc(promo.title)+' →</h3>'+
+        '<div class="tsub">'+esc(promo.sub)+'</div>'+setProgressHtml(promo.id)+'<div class="treleaseactions">'+setActionsHtml(promo.id,true)+'</div></div>';
+      row.onclick=function(){ openSet(promo.id); };
+      wireSetActions(row,promo.id);
+      tl.appendChild(row);
+    }
     // Classify by card code rather than a hand-maintained count so new promo printings remain visible.
     var promoDefs=PROMO_TYPES;
     var promoCards=CARDS.filter(function(c){return c.set==="PR2026";}), promoMap={};
     promoDefs.forEach(function(g){promoMap[g.key]=[];});
     promoCards.forEach(function(c){promoMap[promoTypeOf(c)].push(c);});
     if(promoCards.length){
-      tl.insertAdjacentHTML("beforeend",'<div class="releasegroup-label">Promo card releases</div>');
       promoDefs.forEach(function(g){
         var cards=promoMap[g.key]; if(!cards.length) return;
         var owned=cards.filter(function(c){return own[c.id]&&has(own[c.id]);}).length, total=cards.length, pct=pctOf(owned,total);
@@ -22529,6 +22800,23 @@ label.acctsetrow { align-items:center; }
     // Price history is per collection, so the copy that only the other device recorded has to survive too.
     // A day key present on both sides keeps this device's entry.
     if(a.hist || b.hist) out.hist=Object.assign({}, b.hist||{}, a.hist||{});
+    // Keep the earliest permanent award from either device. Read only known, confirmed booster
+    // ids, even if a later schedule correction temporarily changes the displayed release date.
+    if(hasOwn(a,"setSpheres") || hasOwn(b,"setSpheres")){
+      var awards={}, now=Date.now();
+      SET_SPHERE_TRACKS.forEach(function(track){
+        if(!track.printings) return;
+        var id=track.id;
+        [a,b].forEach(function(col){
+          var map=hasOwn(col,"setSpheres") && col.setSpheres;
+          var record=plainObj(map) && hasOwn(map,id) && map[id];
+          var at=plainObj(record) && hasOwn(record,"earnedAt") && record.earnedAt;
+          if(typeof at!=="number" || !isFinite(at) || at<=0 || at>now || at!==Math.floor(at)) return;
+          if(!hasOwn(awards,id) || at<awards[id].earnedAt) awards[id]={earnedAt:at};
+        });
+      });
+      out.setSpheres=awards;
+    }
     for(k in b){ if(hasOwn(b, k) && !hasOwn(out, k)) out[k]=b[k]; }   // a field a newer app keeps per collection survives this one
     return out;
   }
@@ -23237,7 +23525,9 @@ label.acctsetrow { align-items:center; }
         if(SOLD_ASOF>lastMark){ try{ stampSoldMark(); lsSet("palvault-sold-mark-asof", String(SOLD_ASOF)); }catch(_){} } }
       renderFoot(); renderPriceSources();
       try{ paintOpenPsaPop(); }catch(_){}
-      if(priceReply){ render(); if(typeof renderSetBrowse==="function") renderSetBrowse();
+      if(priceReply){
+        if(typeof recordMarketDay==="function") recordMarketDay();
+        render(); if(typeof renderSetBrowse==="function") renderSetBrowse();
         // The movers and card of the day slides read these prices too. render() repaints the card grid only.
         // Keep it inside the n check: a separate if here would take the else below, and a successful
         // Refresh now on Settings would then end by saying no prices were available.
@@ -23429,6 +23719,7 @@ label.acctsetrow { align-items:center; }
     // release dates, and repaints the carousel only when Home is the visible page. WAKE_GAP caps
     // this at one edge cached request every 15 minutes.
     try{ if(typeof primeNewsBell==="function") primeNewsBell(); }catch(e){}
+    try{ if(typeof upcomingLoad==="function") upcomingLoad(); }catch(e){}
     try{ if(typeof renderReleases==="function" && _curPage==="releases") renderReleases(); }catch(e){}   // release countdowns roll over at local midnight
     try{ if(typeof renderFeatured==="function" && _curPage==="home") renderFeatured(); }catch(e){}   // and so does the
     // release timeline on the last carousel card, whose countdown is in its repaint signature
@@ -23515,7 +23806,11 @@ label.acctsetrow { align-items:center; }
   // On open: live listings come from the cached price book (loaded above, no per-card pull), and we pull
   // fresh last-sold for owned cards so the collection + graph are up to date - shown by the graph's
   // loading circle. Staleness-gated + server-shared, so it can't run away with the sold-comp quota.
-  function autoRefreshPrices(){ refreshLastSold({auto:true}); }
+  function autoRefreshPrices(){
+    marketHistoryReady=true;
+    try{ if(recordMarketDay() && _curPage==="home") renderHome(); }catch(e){}
+    refreshLastSold({auto:true});
+  }
   // The refresh must run even when the sync fails (offline, server down), so it hangs off a settled
   // promise rather than a fulfilled one.
   if(AUTH.token && apiBase()){ pullState().catch(function(){}).then(function(){ setTimeout(autoRefreshPrices, 500); }); }
