@@ -748,16 +748,7 @@
   /* Compact art and value readings sit at the end of the overview rows. */
   .sdx-chart { display:block; width:90px; height:36px; pointer-events:none; }
   .sdx-chart svg { display:block; width:100%; height:100%; }
-  .sdx-orb { position:relative; display:block; width:46px; height:46px; }
-  .sdx-orb > svg { position:absolute; inset:0; width:100%; height:100%; }
-  .sdx-orb .sdx-orbart { position:absolute; left:50%; top:50%; width:66%; height:66%; margin:0;
-    transform:translate(-50%,-50%); filter:none; }
-  .sdx-fan { display:block; white-space:nowrap; line-height:0; }
-  .sdx-card { display:inline-block; width:29px; height:40px; border-radius:4px; overflow:hidden;
-    vertical-align:middle; background:var(--surface-2); box-shadow:0 0 0 2px var(--surface); }
-  .sdx-card + .sdx-card { margin-left:-14px; }
-  .sdx-card img { width:100%; height:100%; display:block; object-fit:cover; }
-  .sdx-card.bare { border:1px dashed var(--line-strong); }
+  /* Market face controls */
   #homeMarket .market-faces { display:grid; grid-template-columns:44px auto 44px; align-items:center; justify-content:center; }
   .hcarrow,.hcface { padding:0; background:none; border:none; color:var(--ink-soft); cursor:pointer; display:grid; place-items:center; min-height:44px; }
   .hcarrow:hover { color:var(--accent-ink); }
@@ -995,58 +986,59 @@
   .uprow .upnum { font-family:var(--font-mono); font-size:.8rem; color:var(--ink-soft); }
   .uprow a { color:var(--accent-ink); font-weight:700; }
   /* ==== FEATURED CAROUSEL BEGIN (styles; guarded by tools/test_carousel.cjs) ==== */
-  /* Featured window: the top of Home. Four images that scroll themselves through the newest news,
-     releases. A track of full-width slides, moved with one transform, so the animation is a genuine
-     horizontal scroll rather than a cross-fade. */
-  .featured { position:relative; margin:0 0 16px; border-radius:16px; overflow:hidden; height:200px;
-    background:#0d1117; border:1px solid var(--line); }
+  /* All slides use the same frame, including release banners. Reserve extra room when
+     the user increases the app's text size. */
+  .featured { position:relative; border-radius:18px; overflow:hidden; background:#123d38;
+    height:176px; height:clamp(156px,45vw,216px); min-height:10.25rem; }
   .feattrack { display:flex; height:100%; transition:transform .62s cubic-bezier(.4,.02,.2,1); }
   .featslide { position:relative; flex:0 0 100%; height:100%; border:0; padding:0; margin:0; background:none;
     display:block; text-align:left; cursor:pointer; color:#fff; font:inherit; }
   /* Text on the left, the sharp image in its own panel on the right, and a blurred copy of that image
      behind both - so no headline ever sits on top of artwork that has its own lettering. */
-  .featbg { position:absolute; inset:0; display:block; overflow:hidden; background:#0d1117; }
+  .featbg { position:absolute; inset:0; display:block; overflow:hidden; background:#123d38; }
   .featbg img { position:absolute; inset:-10%; width:120%; height:120%; object-fit:cover; display:block;
     filter:blur(22px) saturate(1.2) brightness(.72); }
   .featbg::after { content:""; position:absolute; inset:0;
-    background:linear-gradient(90deg, rgba(6,9,14,.84), rgba(6,9,14,.62) 55%, rgba(6,9,14,.3)); }
-  .featbg.featnoimg { background:linear-gradient(135deg,#1d2735,#3a2b46 55%,#123043); }
+    background:linear-gradient(90deg,#123d38,rgba(18,61,56,.86) 48%,rgba(18,61,56,.22)); }
   .featbody { position:absolute; left:0; top:0; bottom:0; right:44%; min-width:0; display:flex; flex-direction:column;
-    justify-content:center; align-items:flex-start; gap:6px; padding:14px 10px 30px 16px; color:#fff; }
+    justify-content:center; align-items:flex-start; gap:4px; padding:12px 8px 30px 20px; color:#fff; font-family:var(--font-body); }
+  .no-flexgap .featbody>*+* { margin-top:4px; }
   .featslide.noart .featbody { right:0; padding-right:16px; }
   .featslide.pair .featbody { right:50%; }
-  .featbadge { display:inline-flex; align-items:center; gap:6px; font-family:var(--font-display); font-size:.56rem;
-    font-weight:750; letter-spacing:.13em; text-transform:uppercase; background:rgba(255,255,255,.16);
-    border:1px solid rgba(255,255,255,.24); border-radius:999px; padding:3px 9px; max-width:100%; white-space:nowrap; }
-  .featbadge .ic { width:.85rem; height:.85rem; margin:0; flex:none; }
+  .featbadge { font-size:.75rem; line-height:1.35; font-weight:600; letter-spacing:.01em; color:#d1f3e4;
+    max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .feattitle { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; max-width:100%;
-    font-family:var(--font-display); font-weight:800; font-size:1rem; line-height:1.25; }
-  .featmeta { display:block; max-width:100%; font-size:.72rem; color:rgba(255,255,255,.8); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    font-weight:700; font-size:1.12rem; line-height:1.2; letter-spacing:-.025em; overflow-wrap:anywhere; text-wrap:balance; }
+  .featmeta { display:block; max-width:100%; font-size:.78rem; color:rgba(255,255,255,.9); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   /* The release timeline rows under the headline. Grid rather than flex gap: the old WebViews this app
      still runs on collapse flex gap, and .homegrid already leans on grid gap working there. */
-  .feattl { display:grid; gap:3px; margin-top:5px; max-width:100%; font-size:.66rem; line-height:1.3; }
+  .feattl { display:grid; gap:3px; margin-top:3px; max-width:100%; font-size:.74rem; line-height:1.25; }
   .feattlrow { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; align-items:baseline; }
-  .feattlrow b { font-weight:700; color:var(--accent-ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .feattlrow b { font-weight:700; color:#d1f3e4; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .feattlrow i { font-style:normal; color:rgba(255,255,255,.86); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   /* A release name is long and there are four of them, so on a phone the timeline takes the whole slide
      and leans on the blurred backdrop for its picture. The art panel returns at the wider sizes below. */
   .featslide.reltl .featart { display:none; }
-  .featslide.reltl .featbody { right:14px; }
+  .featslide.reltl .featbody { right:14px; gap:2px; }
+  .featslide.reltl .feattitle { -webkit-line-clamp:2; }
   .featpoints { display:block; max-width:100%; font-size:.68rem; line-height:1.35; color:rgba(255,255,255,.88); }
   .featpoints span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .featpoints span::before { content:"\2022  "; opacity:.9; }
-  .featmovelist { display:flex; flex-direction:column; gap:3px; max-width:100%; font-size:.68rem; }
+  .featslide.changes .featbadge { display:none; }
+  .featslide.changes .feattitle { font-size:.95rem; -webkit-line-clamp:2; }
+  .featmovelist { display:flex; flex-direction:column; gap:3px; max-width:100%; font-size:.72rem; line-height:1.28; }
   .featmove { display:flex; gap:5px; min-width:0; white-space:nowrap; }
   .featmove b { flex:none; font-weight:850; }
   .featmove span { min-width:0; overflow:hidden; text-overflow:ellipsis; color:rgba(255,255,255,.9); }
-.featmoveprice { margin:-3px 0 2px; font-weight:700; color:rgba(255,255,255,.75); white-space:nowrap; }
+  .featmoveprice { margin-top:-3px; font-weight:600; color:rgba(255,255,255,.87); white-space:nowrap;
+    max-width:100%; overflow:hidden; text-overflow:ellipsis; }
   .featmove.up b, .featpaircard.up .featpairpct { color:#65e58a; }
   .featmove.down b, .featpaircard.down .featpairpct { color:#ff7777; }
   .featart { position:absolute; top:12px; bottom:12px; right:12px; width:calc(44% - 16px); display:flex;
     align-items:center; justify-content:center; gap:8px; }
   .featslide.pair .featart { width:calc(50% - 16px); }
   .featart-img { display:block; max-width:100%; max-height:100%; object-fit:contain; border-radius:8px;
-    box-shadow:0 10px 24px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.4); }
+    filter:drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
   .featart--card .featart-img, .featpaircard img { border-radius:6px; }
   .featslide.on .featart-img.zoom { animation:featzoom 7.2s ease-out forwards; }
   @keyframes featzoom { from { transform:scale(1); } to { transform:scale(1.03); } }
@@ -1055,18 +1047,15 @@
     box-shadow:0 10px 24px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.4); }
   .featpairpct { font-family:var(--font-mono); font-size:.68rem; font-weight:850; white-space:nowrap;
     padding:2px 8px; border-radius:999px; background:rgba(6,9,14,.6); }
-  /* Bottom left, in the gutter .featbody's 30px bottom padding leaves for them. They lived at the
-     top right for a while because the update headliner used to grow the card from 200px to 310px,
-     and only the top edge stayed put. That slide is now a fixed 16:9 banner inside the same box, so
-     the carousel is one height throughout: measured 200px on all six slides at 375 wide and 240px on
-     all six at 900. Nothing left to jump away from. */
-  .featdots { position:absolute; left:16px; bottom:12px; display:flex; gap:6px; }
-  .featdot { width:8px; height:8px; border-radius:50%; border:0; padding:0; cursor:pointer;
-    background:rgba(255,255,255,.5); box-shadow:0 1px 2px rgba(0,0,0,.55); }
-  .featdot[aria-current="true"] { background:#fff; transform:scale(1.25); }
-  .featslide:focus-visible, .featdot:focus-visible { outline:2px solid #fff; outline-offset:2px; }
-  @media (max-width:390px) { .feattitle { font-size:.9rem; -webkit-line-clamp:4; } .featbody { padding-left:14px; } }
-  @media (min-width:760px) { .featured { height:240px; } .featbody { padding:18px 14px 34px 22px; } .featdots { left:22px; bottom:14px; }
+  /* The dots are small but their buttons fill the bottom gutter. */
+  .featdots { position:absolute; left:12px; bottom:0; display:flex; }
+  .featdot { display:grid; place-items:center; width:24px; height:36px; border:0; padding:0; cursor:pointer; background:none; }
+  .featdot::before { content:""; width:6px; height:6px; border-radius:6px;
+    background:rgba(255,255,255,.62); box-shadow:0 1px 2px rgba(0,0,0,.55); }
+  .featdot[aria-current="true"]::before { background:#fff; width:17px; }
+  .featslide:focus-visible, .featdot:focus-visible { outline:2px solid #fff; outline-offset:-3px; }
+  @media (max-width:370px) { .feattitle { font-size:1rem; } .featbody { padding-left:16px; } .featdots { left:8px; } }
+  @media (min-width:760px) { .featured { height:240px; } .featbody { padding:18px 14px 34px 22px; } .featdots { left:14px; bottom:4px; }
     .featart { top:16px; bottom:16px; right:16px; max-width:340px; } .featslide.pair .featart { max-width:320px; }
     .featbody, .featslide.pair .featbody { right:372px; }
     .featslide.reltl .featart { display:flex; } .featslide.reltl .featbody { right:372px; } .feattitle { font-size:1.2rem; } .featpoints span { white-space:normal; } }
@@ -1081,45 +1070,35 @@
     object-position:center center; filter:none; }
   .featslide.release .featbg::after { content:none; }   /* no scrim: nothing is written over the art */
   .featslide.release .featart, .featslide.release .featbody { display:none; }
-  /* Card of the day: the biggest riser in the whole catalogue. Built to read as an in game HUD
-     readout, so the gain IS the graphic rather than another line of prose: reward gold on the chip and
-     the card rim, price up green for the figure, the aura and the spark. The whole slide is one tap
-     target that opens the card, via the same data-mover route the movers slide uses. */
-  .featslide.cotd .featbg::after { background:
-    radial-gradient(120% 150% at 74% 50%, rgba(3,12,18,0) 28%, rgba(3,12,18,.34) 72%, rgba(3,12,18,.62) 100%),
-    linear-gradient(90deg, rgba(4,13,11,.92), rgba(5,16,13,.72) 52%, rgba(8,24,19,.4)); }
-  /* Green bloom behind the art. Sits under .featart, over .featbg. */
-  /* Capped on both axes. aspect-ratio:1 on a percentage width computes to roughly 500px tall at
-     desktop widths against a 240px slide: the carousel clips it, so it looked right while painting a
-     half megapixel gradient inside an already animating track. */
-  /* The core bloom directly behind the card, in the card's own colour. Capped on both axes: a
-     percentage width with aspect-ratio computed to roughly 500px tall against a 240px slide. */
+  /* Only the daily card has a known art window. Frame the illustration between the
+     corner symbols and the card name, even on tall slides at larger text sizes.
+     News images and banners above must always retain their own lettering. */
+  .featslide.cotd { --cotd-t:var(--cotd-tint, #12e3f5); background:#123d38; }
+  .cotdart { position:absolute; inset:0; margin-left:auto; max-width:680px; overflow:hidden; }
+  .cotdart img { position:absolute; right:-14%; top:50%; width:97%; height:auto; max-width:none;
+    min-height:250%; object-fit:cover; transform:translateY(-31%); }
+  .cotdart::after { content:""; position:absolute; inset:0;
+    background:linear-gradient(90deg,#123d38 19%,rgba(18,61,56,.9) 34%,rgba(18,61,56,.66) 47%,rgba(18,61,56,0) 68%); }
   .cotdaura { position:absolute; right:2%; top:50%; width:46%; max-width:300px; height:200%;
-    max-height:300px; transform:translateY(-50%); opacity:.5; pointer-events:none;
+    max-height:300px; transform:translateY(-50%); opacity:.08; pointer-events:none;
     background:radial-gradient(circle, var(--cotd-t) 0%, transparent 62%); }
-  .featslide.cotd .featbadge { background:linear-gradient(180deg, rgba(255,176,32,.34), rgba(255,176,32,.15));
-    border-color:rgba(255,176,32,.62); color:#ffdb93; }
-  .featslide.cotd .feattitle { -webkit-line-clamp:2; font-size:.92rem; }
-  .cotdfig { display:flex; align-items:baseline; gap:7px; max-width:100%; }
+  .featslide.cotd .featbody { gap:3px; }
+  .featslide.cotd .feattitle { -webkit-line-clamp:2; font-size:1.4rem; line-height:1.16; letter-spacing:-.035em; }
+  .featslide.cotd .feattitle.long { font-size:1.05rem; }
+  .cotdfig { display:flex; align-items:baseline; gap:7px; max-width:100%; overflow:hidden; }
   .no-flexgap .cotdfig{gap:0}.no-flexgap .cotdfig>*+*{margin-left:7px}
-  .cotdfig b { font-family:var(--font-display); font-weight:850; font-size:1.9rem; line-height:1;
-    letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:#5cf08d;
-    text-shadow:0 0 20px rgba(55,200,106,.5), 0 2px 6px rgba(0,0,0,.65); }
-  .cotdfig i { font-style:normal; font-size:.56rem; font-weight:750; letter-spacing:.15em;
-    text-transform:uppercase; color:rgba(255,255,255,.62); }
-  /* The rising line under the figure. Pure geometry, no data points to plot: there are only two
-     readings (yesterday and today), so an honest sparkline would be a straight line anyway. */
-  /* Collector mode hides every price surface app wide, and the card of the day is no exception:
-     the figure and the price line carry .priceui so they go with the rest. The slide stays, and the
-     name takes back the space they leave. */
-  .collector .featslide.cotd .feattitle { font-size:1.12rem; -webkit-line-clamp:3; }
-  .cotdsub { display:block; max-width:100%; font-size:.67rem; color:rgba(255,255,255,.76);
-    font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .cotdart .featart-img { border:1.5px solid rgba(255,176,32,.5);
-    box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 14px 30px rgba(0,0,0,.6), 0 0 34px rgba(55,200,106,.26); }
-  /* Foil sweep across the art panel. One pass every few seconds, the same idea as a card catching the
-     light, and it is the only motion on the slide. */
-  @media (min-width:760px) { .cotdfig b { font-size:2.3rem; } }
+  .cotdfig b { font-weight:700; font-size:1.18rem; line-height:1.25; letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums; color:#abf4d2; white-space:nowrap; }
+  .cotdfig i { font-style:normal; font-size:.72rem; line-height:1.15; color:#d1f3e4; }
+  .cotdsub { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; max-width:100%;
+    font-size:.75rem; line-height:1.25; color:rgba(255,255,255,.9); font-variant-numeric:tabular-nums; overflow:hidden; }
+  /* Collector mode replaces the two price lines with the card subtitle. */
+  .cotdname { display:none; }
+  .collector .featslide.cotd .feattitle { font-size:2.1rem; font-size:min(2.1rem,9vw); }
+  .collector .featslide.cotd .feattitle.long { font-size:1.34rem; font-size:min(1.34rem,5.5vw); }
+  .collector .cotdname { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+    overflow:hidden; font-size:.88rem; line-height:1.35; letter-spacing:-.01em; max-width:100%; }
+  @media (min-width:760px) { .featslide.cotd .feattitle { font-size:1.85rem; } .cotdfig b { font-size:1.5rem; } }
   /* ---- Card of the day: the burst ----------------------------------------------------------------
      Light radiating from behind the card, drawn in the card's OWN colour (--cotd-tint, from the same
      artTint source the card tiles use), so a Fire card throws amber and an Ice card throws pale blue.
@@ -1127,10 +1106,9 @@
      gives the swirl rather than a flat starburst.
      The burst turns, slowly. Nothing else on the slide moves: there is no scan sweep and no foil
      shimmer, both of which were removed by request. */
-  .featslide.cotd { --cotd-t: var(--cotd-tint, #12e3f5); }
   /* Clips the spinning square below to the slide. Without it the square bleeds sideways over the
      neighbouring slide in the flex track, which shows during a carousel transition. */
-  .cotdhud { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  .cotdhud { position:absolute; inset:0; pointer-events:none; overflow:hidden; opacity:.09; }
   /* The rays sit on a SQUARE centred on the burst origin, not on the slide sized box, because rotating
      a rectangle swings its corners through the frame. Deliberately bounded rather than large enough to
      reach the far corner: the falloff below has already taken the rays to nothing well before the left
@@ -3162,22 +3140,88 @@ label.acctsetrow { align-items:center; }
     .sigil { width:29px; }
   }
 
+  /* Home lists use the same reading order as the sections above them. */
+  .hx-list { padding:0 0 14px; }
+  .hx-row,.hx-pick,.hx-pal { display:flex; align-items:center; width:100%; min-height:48px; padding:9px 0; border:0;
+    border-top:1px solid var(--line); color:var(--ink); background:none; font:600 .92rem/1.35 var(--font-body); text-align:left; }
+  .hx-row img,.hx-pal img,.hx-pick img { width:38px; height:52px; object-fit:contain; border-radius:4px; margin-right:12px; flex:none; }
+  .hx-row span,.hx-pal span,.hx-pick span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .hx-row small,.hx-note { display:block; color:var(--ink-soft); font:400 .85rem/1.45 var(--font-body); margin:2px 0; }
+  .hx-row b,.hx-pick b { max-width:40%; margin-left:8px; color:var(--accent-ink); text-align:right; font-variant-numeric:tabular-nums; }
+  #homeContent .hx-row .ic:first-child,.hx-pick .ic { margin-right:12px; color:var(--accent-ink); }
+  #homeContent .hx-row .ic:last-child { transform:rotate(-90deg); }
+  #homeContent .home-feature[aria-expanded=true] .go-icon .ic { transform:none; }
+  .hx-cap { display:flex; align-items:center; justify-content:space-between; padding:14px 0 4px; }
+  .hx-cap h2 { color:var(--ink); font:700 1.15rem/1.3 var(--font-body); letter-spacing:-.02em; margin:0; }
+  .hx-cap button,.hx-change { padding:0 3px; border:0; color:var(--accent-ink); min-height:44px; background:none; font:600 .9rem var(--font-body); }
+  .hx-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(5.25rem,1fr)); gap:8px; padding:0 0 16px; }
+  .hx-grid button { display:grid; justify-items:center; align-content:start; min-height:58px; padding:8px 2px; border:0;
+    background:none; color:var(--ink); font:600 .86rem/1.3 var(--font-body); overflow-wrap:anywhere; }
+  #homeContent .hx-grid .ic { font-size:1.42rem; color:var(--accent-ink); margin-bottom:6px; }
+  .hx-pal { border:0; padding:6px 0 16px; }
+  .hx-pal img { width:54px; height:54px; }
+  .hx-pal small { float:right; color:var(--ink-soft); font:500 .87rem var(--font-body); margin-left:6px; }
+  .hx-pal .hctrack { clear:both; }
+  .hx-cap+.hx-note { margin-bottom:16px; }
+  .hx-choices .askbox { display:flex; flex-direction:column; max-width:460px; max-height:100%; padding:18px; }
+  .hx-choices .askbox input { flex:none; margin-bottom:8px; }
+  .hx-choices .askbox h3,.hx-choices .askbox p,.hx-choices .askbtns { flex:none; }
+  .hx-options { overflow:auto; overscroll-behavior:contain; min-height:0; }
+  .hx-pick { padding:8px 6px; }
+  .hx-pick img { width:38px; height:38px; }
+  .hx-pick[aria-pressed=true] { color:var(--accent-ink); }
+  .hx-choices .askbtns { display:flex; align-items:center; padding-top:12px; border-top:1px solid var(--line); }
+  .hx-choices .askbtns button { min-height:44px; }
+  .hx-choices .askbtns .hx-change { margin-right:auto; }
+  @media (max-width:600px) {
+    .hx-choices { align-items:flex-end; padding:calc(28px + env(safe-area-inset-top)) 0 0; }
+    .hx-choices .askbox { border-radius:22px 22px 0 0; padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
+  }
+
   /* Users can rearrange the sections below the featured carousel. */
-  #homeFocus button,#homeRecent button,#homeRelease,.home-tools button { -webkit-appearance:none; appearance:none; border:0; background:transparent; padding:0; font-family:var(--font-display); font-weight:700; color:var(--ink); cursor:pointer; }
-  #homeFocus { margin-bottom:16px; }
-  #homeFocus + #homeSummary { margin-top:-8px; }
-  #homeGoal { position:relative; text-align:center; padding:22px 18px 20px; background:var(--surface-2);
-    background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 74%),linear-gradient(145deg,var(--surface),var(--bg) 78%);
-    border-radius:18px; border:1px solid var(--line); min-width:0; }
-  .goal-label,#homeRecent h3 { font:700 .75rem/1.35 var(--font-display); text-transform:uppercase; letter-spacing:.135em; color:var(--accent-ink); margin:0; }
-  .goal-label { display:flex; align-items:center; justify-content:space-between; margin:-12px auto -4px; max-width:480px; text-align:left; }
-  #homeFocus #homeChoose { font-size:.82rem; display:inline-flex; flex-shrink:0; align-items:center; min-height:44px; margin-left:6px; color:var(--ink-soft); }
-  #homeChoose .ic { margin-left:6px; color:var(--accent-ink); }
-  #homeFocus #homeChoose:hover { color:var(--accent-ink); }
-  .price-goal { margin:2px auto 16px; max-width:480px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-  .price-goal strong { display:block; font:750 1.34rem/1.3 var(--font-display); color:var(--accent-ink); margin-bottom:3px; }
+  /* Keep the album palette local to Home and its sheets. Unlocked Sphere accents still take priority. */
+  body.home-view,#homeLayout,#ringPalPicker,#goalForm {
+    --bg:#faf9f4; --surface:#fff; --surface-2:#eff4ef; --ink:#123d38; --ink-soft:#516965;
+    --line:#d9e3de; --line-strong:#b4cfc4; --home-teal:#006d61; --home-button-ink:#fff;
+    --font-display:var(--font-body); --ink-faint:#586f68;
+  }
+  :root[data-theme=dark] .home-view,:root[data-theme=dark] #homeLayout,:root[data-theme=dark] #ringPalPicker,:root[data-theme=dark] #goalForm {
+    --bg:#0d201f; --surface:#152e2c; --surface-2:#1c3734; --ink:#edf7f3; --ink-soft:#adc5be;
+    --line:#294944; --line-strong:#436961; --home-teal:#71dcc6; --home-button-ink:#092b25; --ink-faint:#9bb6ad;
+  }
+  @media(prefers-color-scheme:dark){
+    :root:not([data-theme=light]) .home-view,:root:not([data-theme=light]) #homeLayout,
+    :root:not([data-theme=light]) #ringPalPicker,:root:not([data-theme=light]) #goalForm {
+      --bg:#0d201f; --surface:#152e2c; --surface-2:#1c3734; --ink:#edf7f3; --ink-soft:#adc5be;
+      --line:#294944; --line-strong:#436961; --home-teal:#71dcc6; --home-button-ink:#092b25; --ink-faint:#9bb6ad;
+    }
+  }
+  :root:not(.sphere-theme) body.home-view,:root:not(.sphere-theme) #homeLayout,
+  :root:not(.sphere-theme) #ringPalPicker,:root:not(.sphere-theme) #goalForm { --accent:var(--home-teal); --accent-ink:var(--home-teal); }
+  body.home-view { background:var(--bg); }
+  .home-view .mastutil select#colSel { font-weight:600; }
+  .home-view header.mast { border-bottom:0; margin-bottom:0; }
+  .home-view #page-home { max-width:780px; margin:0 auto; min-height:calc(100vh - 164px); min-height:calc(100svh - 164px); }
+  @media(max-width:899px){
+    .home-view header.mast { min-height:70px; }
+    .home-view .brand { margin-left:-4px; }
+    .home-view #mastSearch { margin-right:-10px; }
+    .home-view .navmenu { padding:0; border-top:1px solid var(--line); background:var(--surface); padding-bottom:var(--sab,env(safe-area-inset-bottom,0px)); }
+    .home-view .navmenu .navbar { border:0; border-radius:0; min-height:72px; box-shadow:none; background:var(--surface);
+      padding:5px calc(6px + var(--sar,env(safe-area-inset-right,0px))) 5px calc(6px + var(--sal,env(safe-area-inset-left,0px))); }
+    .home-view .navmenu .htab { font:500 clamp(10px,2.92vw,.75rem)/1.15 var(--font-body); letter-spacing:-.01em; background:none; }
+    .home-view .navmenu .htab.active { font-weight:700; }
+    .home-view .navmenu .htab .ic { color:inherit; background:transparent; box-shadow:none; width:22px; height:22px; padding:2px 0; }
+  }
+  @media(min-width:371px) and (max-width:899px){
+    .home-view .wrap { padding-left:calc(20px + var(--sal,env(safe-area-inset-left,0px))); padding-right:calc(20px + var(--sar,env(safe-area-inset-right,0px))); }
+  }
+  #homeFocus button,#homeRecent button,#homeRelease,#homeEdit,#homeSummary button,#page-home .home-feature {
+    -webkit-appearance:none; appearance:none; background:none; border:0; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer;
+  }
+  .price-goal { margin-top:10px; font-size:.88rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .price-goal strong { display:block; font-size:1.25rem; }
   .price-goal small { display:block; color:var(--ink-soft); margin-top:4px; }
-  .price-goal .goal-track { margin-top:10px; }
   #goalForm { max-width:420px; max-height:calc(100vh - 48px - var(--kb,0px) - var(--sat,0px) - var(--sab,0px)); overflow:auto; overscroll-behavior:contain; }
   #goalCollection,#homeGoalSummary { overflow-wrap:anywhere; }
   #ringPalScrim { padding:12px; padding-top:calc(12px + var(--sat,0px)); padding-bottom:calc(12px + var(--sab,0px) + var(--kb,0px)); }
@@ -3233,164 +3277,139 @@ label.acctsetrow { align-items:center; }
     #goalForm { padding:15px; }
     #goalTypes button { font-size:.8rem; padding:6px; }
     #goalTypes button .ic { margin-right:6px; }
-    .goal-label { font-size:.72rem; letter-spacing:.08em; }
+
   }
   :root[data-theme="dark"] { color-scheme:dark; }
   :root[data-theme="light"] { color-scheme:light; }
   @media(prefers-color-scheme:dark){ :root:not([data-theme="light"]){ color-scheme:dark; } }
-  #homeGoal h2 { font:700 1.85rem/1.16 var(--font-display); letter-spacing:-.032em; margin:5px 0 0; overflow-wrap:anywhere; }
-  .goal-fan { isolation:isolate; position:relative; width:100%; max-width:376px; margin:0 auto; }
-  .goal-fan::before { content:""; display:block; padding-top:62%; }
-  .goal-orbit { position:absolute; top:0; left:0; width:100%; height:100%; stroke:var(--accent); opacity:.28; pointer-events:none; }
-  #page-home .home-art { display:block; min-width:0; border-radius:9px; }
-  #page-home .home-art img { display:block; width:100%; height:auto; aspect-ratio:63/88; border-radius:inherit; box-shadow:var(--shadow-sm); }
-  #homeFocus .goal-fan .home-art { position:absolute; width:37%; top:8%; left:31.5%; z-index:2; box-shadow:0 10px 22px -7px rgba(2,12,23,.55); transition:transform .2s ease-out; }
-  #homeFocus .goal-fan .home-art:first-of-type:not(:only-of-type),#homeFocus .goal-fan .home-art:last-of-type:not(:only-of-type) { top:16%; width:34%; z-index:1; }
-  #homeFocus .goal-fan .home-art:first-of-type:not(:only-of-type) { left:6%; transform:rotate(-12deg); }
-  #homeFocus .goal-fan .home-art:last-of-type:not(:only-of-type) { left:60%; transform:rotate(12deg); }
-  #homeFocus .fan-2 .home-art:first-of-type:not(:only-of-type) { left:16%; }
-  #homeFocus .fan-2 .home-art:last-of-type:not(:only-of-type) { left:50%; }
-  #homeFocus .goal-fan .home-art:focus-visible { z-index:3; }
-  @media(hover:hover) and (prefers-reduced-motion:no-preference){
-    #page-home .home-art img { transition:transform .2s ease-out; }
-    #page-home .home-art:hover img { transform:translateY(-4px); }
+  #homeContent { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  #homeContent>* { min-width:0; border-bottom:1px solid var(--line); }
+  #homeContent .ic { margin:0; }
+  #homeGoal,#page-home .home-lead .home-feature {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(90px,27vw,132px);
+    align-items:center; gap:18px; padding:20px 6px 30px 0;
   }
-  #homeFocus .goal-meter { display:grid; grid-template-columns:42px 1fr auto; align-items:center; gap:4px 9px; width:100%; text-align:left; margin:0 auto 14px; max-width:480px; min-height:46px; }
-  .goal-icon { grid-row:span 2; display:grid; place-items:center; color:var(--accent-ink); }
-  .goal-icon .ic { width:27px; height:27px; }
-  .goal-icon .rsvg { width:42px; height:44px; }
-  .goal-count { color:var(--ink-soft); font:400 .85rem/1.4 var(--font-body); }
-  .goal-count strong,.goal-percent { color:var(--ink); font:700 1.08rem var(--font-display); font-variant-numeric:tabular-nums; }
-  .goal-percent { color:var(--accent-ink); }
-  .goal-track { grid-column:2/-1; height:6px; background:var(--line-strong); margin-bottom:6px; border-radius:6px; overflow:hidden; }
-  .goal-track span { display:block; background:var(--accent); background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 65%,var(--surface)),var(--accent)); height:100%; border-radius:inherit; }
-  #homeFocus .home-primary { display:block; min-height:46px; border-radius:12px; background:var(--accent); color:var(--bg); box-shadow:inset 0 1px 0 var(--edge); width:100%; max-width:480px; margin:0 auto; padding:10px; font-size:1rem; }
-  #homeFocus .home-primary:hover { filter:brightness(1.06); }
-  #homeFocus .home-primary .ic { width:18px; height:18px; margin:0 7px; }
-  .home-first { display:grid; grid-template-columns:1fr 1fr; margin-top:6px; }
-  #homeFocus .home-first button { min-height:44px; color:var(--accent-ink); font-size:.9rem; }
-  #homeRecent { display:grid; min-width:0; max-width:540px; margin:0 auto 16px; }
-  .recent-title,.home-tools { display:flex; align-items:center; justify-content:space-between; }
-  #homeRecent #homeAll { white-space:nowrap; color:var(--accent-ink); font-size:.86rem; min-height:44px; }
-  #homeAll .ic, #homeRelease .ic:last-child { margin-left:5px; transform:rotate(-90deg); }
-  .recent-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:4px; }
-  #homeRecent .recent-cards .home-art { border-radius:6px; align-self:start; }
-  .recent-cards span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:6px; font-size:.8rem; }
-  #homeRelease { display:grid; width:100%; margin-bottom:16px; grid-template-columns:auto 1fr auto auto; align-items:center; gap:10px; text-align:left; min-height:62px; padding:10px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); overflow-wrap:anywhere; color:var(--ink-soft); font:400 .83rem/1.32 var(--font-body); }
-  #homeRelease small,#homeRelease strong { display:block; }
-  #homeRelease small { font-size:.78rem; }
-  #homeRelease strong { color:var(--ink); font:700 1.02rem/1.25 var(--font-display); }
-  #homeRelease .ic:first-child { color:var(--accent-ink); width:22px; height:22px; margin:0; }
-  .home-tools { margin-bottom:12px; flex-wrap:wrap; }
-  #homeEdit { margin-left:auto; }
-  #homeEmpty { flex:1 1 180px; font-size:.9rem; color:var(--ink-soft); }
-  .home-tools button { color:var(--ink-soft); min-height:44px; font-size:.85rem; }
-  .home-tools button .ic { margin-right:6px; }
-  .home-tools button:hover,#homeOverviewBtn[aria-expanded=true],#homeRelease:hover strong { color:var(--accent-ink); }
-  #homeOverviewBtn::after { content:""; display:inline-block; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; margin:0 4px 3px 10px; transform:rotate(45deg); }
-  #homeOverviewBtn[aria-expanded=true]::after { transform:rotate(225deg); margin-bottom:0; }
-  /* One reading for the whole collection, then a quiet list of destinations. */
-  #homeOverview { background:var(--surface); border:1px solid var(--line); border-radius:18px;
-    padding:0 18px; margin-bottom:18px; font-variant-numeric:tabular-nums; }
-  #homeCollection,.overview-links { min-width:0; }
-  #homeBinder,#homeSets summary,.home-set,#page-home .overview-row {
-    -webkit-appearance:none; appearance:none; border:0; border-radius:0; width:100%; margin:0; cursor:pointer;
-    font:700 1rem/1.25 var(--font-display); color:var(--ink); background:none; text-align:left;
-    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; padding:14px 0; overflow-wrap:anywhere; }
-  .binder-main { display:grid; grid-template-columns:auto minmax(0,1fr); gap:18px; align-items:center; }
-  #homeBinder { grid-template-columns:minmax(0,1fr) auto; padding:20px 0; min-height:136px; }
-  #ringPalButton { position:relative; background:none; border:0; padding:0; border-radius:50%; cursor:pointer; }
-  .ring-edit { position:absolute; bottom:0; right:0; display:grid; place-items:center; width:27px; height:27px;
-    color:var(--accent-ink); background:var(--surface-2); border:2px solid var(--surface); border-radius:50%; box-shadow:0 0 0 1px var(--line-strong); }
-  .ring-edit .ic { margin:0; width:15px; height:15px; }
-  #ringPalButton:hover .ring-edit,#ringPalButton:focus-visible .ring-edit { color:var(--surface); background:var(--accent-ink); }
-  .binder-ring { position:relative; width:96px; height:96px; display:grid; place-items:center; }
-  .binder-ring svg { position:absolute; inset:0; width:100%; height:100%; }
-  .binder-ring img { width:67%; height:67%; position:absolute; left:16.5%; top:16.5%; object-fit:contain; }
-  .binder-reading { display:grid; justify-items:start; gap:3px; }
-  .binder-reading>span { color:var(--ink-soft); font:600 .88rem/1.3 var(--font-body); }
-  .binder-reading strong { font-size:2rem; line-height:1.2; letter-spacing:-.025em; }
-  .binder-reading strong span { color:var(--ink-soft); font-size:.65em; letter-spacing:0; }
-  .binder-reading small { color:var(--accent-ink); font:700 .88rem/1.4 var(--font-display); }
-  #homeBinder.done small { color:var(--warn-ink); }
+  #homeGoal h2,.home-lead .home-info strong { font:700 clamp(1.25rem,5.9vw,1.6rem)/1.18 var(--font-body); letter-spacing:-.035em; margin:0; }
+  #homeFocus .goal-copy #homeChoose,.home-label { display:inline-flex; align-items:center; font-size:.88rem; font-weight:600; color:var(--accent-ink); min-height:44px; }
+  #homeFocus .goal-copy #homeChoose .ic { margin-left:5px; width:16px; height:16px; }
+  #homeFocus .goal-meter { display:block; width:100%; max-width:280px; margin-top:9px; min-height:44px; }
+  .goal-count,.binder-reading { font-size:.94rem; line-height:1.4; letter-spacing:-.01em; color:var(--ink-soft); }
+  .goal-count strong,.binder-reading b { font-size:1.1rem; font-weight:650; color:var(--ink); }
+  #homeContent .hctrack { display:block; width:100%; height:6px; border-radius:6px; background:var(--line); margin-top:8px; overflow:hidden; }
+  #homeContent .hctrack span { display:block; height:100%; border-radius:inherit; background:var(--accent); }
+  #homeFocus .home-primary,#page-home .home-feature .home-primary {
+    display:inline-flex; align-items:center; justify-content:center; min-height:46px; margin-top:16px; padding:10px 16px;
+    color:var(--home-button-ink); background:var(--home-teal); font:600 .88rem/1.35 var(--font-body); letter-spacing:-.01em; border-radius:12px; text-align:center; max-width:100%;
+  }
+  #homeFocus .home-primary { width:100%; max-width:280px; padding:10px 8px; }
+  #homeContent .home-primary .ic { width:17px; height:17px; margin-left:8px; flex:none; }
+  #homeContent #homeMainAction.scan-first .ic { margin:0 8px 0 0; }
+  .home-first { display:grid; grid-column:1/-1; grid-template-columns:auto 1fr; gap:24px; }
+  #homeFocus .home-first button { font-size:.9rem; font-weight:600; min-height:44px; color:var(--accent-ink); }
+  #page-home .home-art { display:block; min-width:0; border-radius:8px; }
+  #page-home .home-art img,.home-cards img { display:block; width:100%; height:auto; aspect-ratio:63/88; object-fit:cover; border-radius:7%; box-shadow:0 5px 12px #123d3826,0 1px 3px #123d3833; }
+  #homeFocus .home-art { width:100%; transform:rotate(6deg); margin-top:12px; }
+  #homeFocus:not(.home-lead) #homeGoal { grid-template-columns:64px minmax(0,1fr); padding:10px 0; gap:0 16px; }
+  #homeFocus:not(.home-lead) .goal-copy { grid-column:2; }
+  #homeFocus:not(.home-lead) .home-art { grid-column:1; grid-row:1; width:84%; justify-self:center; margin:0; }
+  #homeFocus:not(.home-lead) #homeGoal h2 { font-size:1.1rem; }
+  #homeFocus:not(.home-lead) .goal-meter { margin:3px 0; }
+  #homeFocus:not(.home-lead) .home-primary { margin:0; padding:4px 0; background:none; color:var(--accent-ink); width:auto; min-height:44px; }
+  #homeFocus .price-invite { display:grid; width:100%; gap:4px 14px; grid-template-columns:auto 1fr auto; align-items:center; min-height:94px; padding:16px 0; }
+  #homeFocus .price-invite>.ic { width:28px; height:28px; margin:0 16px; grid-row:span 2; color:var(--accent-ink); }
+  #homeFocus .price-invite strong { font-size:1.08rem; }
+  #homeFocus .price-invite small { grid-column:2; font-size:.87rem; color:var(--ink-soft); }
+  #homeFocus .price-invite .go-icon { grid-column:3; grid-row:1/3; }
+  #homeFocus #homeGoal.invite { display:block; padding:0; }
+  #page-home .home-feature { display:grid; grid-template-columns:64px minmax(0,1fr) 18px; gap:15px; width:100%; align-items:center; padding:15px 0; min-height:90px; }
+  .home-info,.home-info strong,.home-info small { display:block; min-width:0; }
+  .home-info strong { font-size:1.1rem; font-weight:650; line-height:1.28; letter-spacing:-.025em; }
+  .home-info small { font-size:.88rem; line-height:1.4; color:var(--ink-soft); margin-top:4px; }
+  .home-info .hctrack { max-width:280px; }
+  .home-image { display:grid; position:relative; grid-column:1; grid-row:1; place-items:center; width:100%; min-width:0; }
+  .home-image>img { display:block; width:100%; max-height:132px; object-fit:contain; }
+  .home-image>.ic { height:30px; width:30px; color:var(--accent-ink); }
+  .home-image .rwsphere,.home-image .rsvg { width:56px; height:56px; margin:0; }
+  .home-image .sdx-band,.home-image .sdx-chart { width:100%; }
+  .home-cards { display:flex; justify-content:center; align-items:center; width:100%; }
+  .home-cards img { width:60%; transform:rotate(6deg); }
+  .home-cards img:first-child:not(:last-child){ transform:rotate(-7deg); margin-right:-27%; }
+  .trade-arrows { position:absolute; display:grid; place-items:center; background:var(--bg); border-radius:50%; width:35px; height:35px; }
   #page-home .go-icon { display:grid; place-items:center; }
-  #page-home .go-icon .ic { width:17px; height:17px; margin:0; color:var(--ink-soft); transform:rotate(-90deg); }
-  #homeSets,#homeOverview #homeMarket,#homeOverview .overview-links>button { border-top:1px solid var(--line); }
-  #homeSets summary { grid-template-columns:minmax(0,1fr) auto 17px; min-height:58px; list-style:none; }
-  #homeSets summary::-webkit-details-marker { display:none; }
-  #homeSets summary::after { content:""; width:7px; height:7px; border:solid var(--ink-soft); border-width:0 1.6px 1.6px 0;
-    justify-self:center; margin-top:-4px; transform:rotate(45deg); }
-  #homeSets[open] summary::after { margin-top:4px; transform:rotate(225deg); }
-  #homeSets summary>span:first-child { display:grid; grid-template-columns:auto 1fr; gap:12px; align-items:center; }
+  #page-home .go-icon .ic { width:18px; height:18px; color:var(--ink-soft); transform:rotate(-90deg); }
+  .home-lead .home-image { grid-column:2; }
+  .home-lead .home-image>.ic { width:48px; height:48px; }
+  .home-lead .home-image .sdx-chart { height:64px; }
+  .home-lead .home-image .rwsphere,.home-lead .home-image .rsvg { width:86px; height:86px; }
+  .home-lead .home-cards img:only-child { width:94%; }
+  .home-lead .home-info small { margin-top:8px; font-size:.94rem; }
+  #homeMarket.home-lead .home-info strong,#homeInventory.home-lead .home-info strong { font-size:1.87rem; }
+  #homeMarket .market-faces { margin:-12px auto 2px; }
+  #homeMarket .hcarrow,#homeMarket .hcface { min-height:44px; }
+  #homeRecent { padding:14px 0 20px; }
+  #homeRecent:not(.home-lead) { padding:0; }
+  #homeRecent .recent-toggle { display:none; }
+  #homeRecent:not(.home-lead) .recent-toggle { display:grid; }
+  #homeRecent:not(.home-lead) .recent-toggle[aria-expanded=false]+.recent-details { display:none; }
+  #homeRecent .recent-toggle[aria-expanded=true] .go-icon .ic { transform:rotate(180deg); }
+  #homeRecent:not(.home-lead) .recent-details { padding-bottom:16px; }
+  .recent-title,.set-heading { display:flex; align-items:center; justify-content:space-between; }
+  #homeRecent h3 { font-size:1.1rem; margin:0; letter-spacing:-.02em; }
+  #homeRecent #homeAll { white-space:nowrap; color:var(--accent-ink); font-size:.86rem; min-height:44px; font-weight:600; }
+  #homeRecent #homeAll .ic,#homeRelease .ic:last-child { margin-left:5px; transform:rotate(-90deg); }
+  .recent-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:4px; }
+  #homeRecent .recent-cards .home-art { border-radius:6px; align-self:start; }
+  .recent-cards span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:8px; font-size:.82rem; }
+  #homeRelease { display:grid; width:100%; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:10px; min-height:88px; padding:14px 0; }
+  #homeRelease small,#homeRelease strong { display:block; }
+  #homeRelease small { color:var(--ink-soft); font-size:.85rem; }
+  #homeRelease strong { font:650 1.05rem/1.3 var(--font-body); }
+  #homeRelease .ic:first-child { color:var(--accent-ink); width:22px; height:22px; margin:0; }
+  #homeAway { padding:20px 0; margin:0; background:none; border:0; border-bottom:1px solid var(--line); box-shadow:none; border-radius:0; }
+  #homeAway .hclabel { font:600 .88rem var(--font-body); letter-spacing:0; text-transform:none; color:var(--accent-ink); }
+  #homeAway .hcname { margin:10px 0; line-height:1.3; }
+  #homeEmpty { text-align:center; margin:24px auto 0; color:var(--ink-soft); font-size:.92rem; }
+  #homeEdit { display:flex; align-items:center; margin:14px auto 0; padding:0 12px; font-weight:550; font-size:.88rem; min-height:44px; color:var(--ink-soft); }
+  #homeEdit .ic { margin:0 8px 0 0; width:17px; height:17px; }
+  .binder-main { display:grid; grid-template-columns:76px minmax(0,1fr) 44px; gap:13px; align-items:center; padding:21px 0; }
+  #homeSummary #ringPalButton { position:relative; width:100%; height:78px; }
+  #ringPalButton img { width:100%; height:100%; object-fit:contain; display:block; }
+  .pal-edit { position:absolute; right:-2px; bottom:0; width:25px; height:25px; border-radius:9px; border:1px solid var(--line);
+    background:var(--surface); color:var(--accent-ink); display:grid; place-items:center; }
+  .pal-edit .ic { width:13px; height:13px; }
+  #homeBinder { display:grid; gap:4px; width:100%; min-height:56px; }
+  #homeBinder strong { font-size:1.3rem; line-height:1.2; letter-spacing:-.03em; }
+  #homeBinder .hctrack { margin-top:2px; max-width:360px; }
+  #homeSummary #homeOverviewBtn { display:grid; place-items:center; height:52px; color:var(--ink-soft); }
+  #homeOverviewBtn .ic { width:21px; height:21px; }
+  #homeOverviewBtn[aria-expanded=true] .ic { transform:rotate(180deg); }
+  #homeSets { border-top:1px solid var(--line); }
+  .set-heading { min-height:50px; }
   #homeSetCount { color:var(--ink-soft); font:500 .87rem var(--font-body); }
-  .home-set { grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:12px 0; font-size:.9rem; }
+  #homeSummary .home-set { display:grid; width:100%; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:12px 0; font-size:.92rem; }
   .home-set .set-count { color:var(--ink-soft); font-size:.84rem; }
   .home-set .set-count.done { color:var(--warn-ink); }
   .home-set .hctrack,.home-set .sdx-wband { grid-column:1/-1; }
-  .home-set .hctrack { display:block; overflow:hidden; height:5px; background:var(--line); border-radius:5px; }
-  .home-set .hctrack span { display:block; height:100%; background:var(--accent); border-radius:inherit; }
-  .home-colours { display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:center; min-height:48px;
-    color:var(--ink-soft); cursor:pointer; font-size:.9rem; margin:0 0 6px; }
+  #homeSets .home-set .hctrack { margin-top:0; }
+  .home-colours { display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:center; min-height:48px; color:var(--ink-soft); cursor:pointer; font-size:.9rem; margin:0 0 6px; }
   .home-colours input { width:18px; height:18px; accent-color:var(--accent-ink); margin:0; }
-  #page-home .overview-row { grid-template-columns:auto minmax(0,1fr) auto 17px; min-height:66px; }
-  #page-home .overview-row>.ic,#homeSets summary .ic { width:21px; height:21px; color:var(--accent-ink); margin:0; }
-  #homeContent>.overview-row,#homeContent>#homeMarket { margin-bottom:16px; background:var(--surface); border:1px solid var(--line);
-    border-radius:16px; padding-left:16px; padding-right:16px; font-variant-numeric:tabular-nums; }
-  .overview-copy { min-width:0; }
-  .overview-copy small { display:block; font:400 .84rem/1.4 var(--font-body); margin-top:3px; color:var(--ink-soft); }
-  .overview-end { justify-self:end; max-width:100%; text-align:right; }
-  #homeMarket .overview-end { max-width:8.75rem; font-size:1.09rem; }
-  #homeMarket .sdx-chart { max-width:100%; margin:4px 0 0 auto; }
+  @media(max-width:370px){
+    #homeGoal,#page-home .home-lead .home-feature { grid-template-columns:minmax(0,1fr) 84px; gap:12px; padding:12px 4px 24px 0; }
+    #homeGoal h2,.home-lead .home-info strong { font-size:1.22rem; }
+    #homeFocus .home-primary,#page-home .home-feature .home-primary { font-size:.81rem; padding:10px 8px; }
+    .binder-main { grid-template-columns:62px minmax(0,1fr) 44px; gap:8px; }
+    #homeSummary #ringPalButton { height:64px; }
+    #homeBinder strong { font-size:1.12rem; }
+  }
+  @media(min-width:600px){
+    #homeGoal,#page-home .home-lead .home-feature { padding:26px 6% 36px 3%; gap:32px; }
+    #homeGoal h2,.home-lead .home-info strong { font-size:1.8rem; }
+    #homeGoal .goal-meter,#homeFocus .home-primary { max-width:340px; }
+    .recent-cards { grid-template-columns:repeat(4,minmax(0,132px)); justify-content:space-between; }
+  }
   @media(hover:hover){
-    #homeBinder:hover .binder-reading strong,#page-home .overview-row:hover .overview-copy,
-    #homeSets summary:hover,.home-set:hover,#page-home button:hover .go-icon .ic { color:var(--accent-ink); }
-  }
-  @media(max-width:365px){
-    #homeOverview { padding:0 13px; }
-    .binder-main { gap:12px; }
-    #homeBinder { min-height:118px; }
-    .binder-ring { width:78px; height:78px; }
-    .binder-reading strong { font-size:1.65rem; }
-    #page-home .overview-row,#homeSets summary,#homeSets summary>span:first-child { gap:8px; font-size:.93rem; }
-    .sdx-card:nth-child(n+3) { display:none; }
-  }
-  @media(max-width:364px){
-    #page-home #homeMarket .overview-row { grid-template-columns:auto minmax(0,1fr) 17px; row-gap:3px; }
-    #homeMarket .go-icon,#homeMarket .overview-row>.ic { grid-row:1/3; }
-    #homeMarket .go-icon { grid-column:3; }
-    #homeMarket .overview-end { grid-column:2; justify-self:start; text-align:left; max-width:100%; }
-    #homeMarket .sdx-chart { margin-left:0; }
-  }
-  @media(max-width:759px){
-    #homeGoal { padding:16px; }
-    #homeGoal h2 { font-size:1.65rem; }
-    .goal-fan { max-width:292px; }
-  }
-  @media(min-width:760px){
-    #homeGoal { display:grid; grid-template-columns:minmax(0,1.13fr) minmax(0,1fr); column-gap:clamp(20px,3vw,44px);
-      align-content:center; padding:22px 24px; text-align:left; }
-    #homeGoal>* { grid-column:2; width:100%; min-width:0; max-width:480px; justify-self:center; }
-    #homeGoal h2 { margin-bottom:16px; }
-    #homeGoal .goal-fan { grid-column:1; grid-row:1 / span 5; align-self:center; max-width:376px; }
-    #homeOverview { display:grid; grid-template-columns:minmax(0,1.13fr) minmax(0,1fr); gap:clamp(20px,3vw,44px); padding:0 24px; }
-    #homeOverview .overview-links { align-self:center; }
-    #homeOverview.solo { display:block; }
-    #homeOverview:has(#homeSets[open]) .overview-links { align-self:start; }
-    #homeOverview #homeMarket,#homeOverview .overview-links>button { border-top:0; }
-    #homeOverview .overview-links>button { border-bottom:1px solid var(--line); }
-    #homeOverview .overview-links>button:last-child { border-bottom:0; }
-    #homeOverview #homeMarket { border-bottom:1px solid var(--line); }
-    #homeCollection { align-self:center; }
-  }
-  @media(max-width:365px){
-    #homeGoal { padding:16px 14px; }
-    #homeGoal h2 { font-size:1.54rem; }
-    .home-tools button { font-size:.78rem; }
-    .goal-meter .goal-count { font-size:.75rem; }
-  }
-  :root[data-theme=light] #homeFocus .home-primary,:root[data-theme=light] .navmenu .htab[data-page=scan] .ic { background:var(--accent-ink); color:var(--surface); }
-  @media(prefers-color-scheme:light){
-    :root:not([data-theme=dark]) #homeFocus .home-primary,:root:not([data-theme=dark]) .navmenu .htab[data-page=scan] .ic { background:var(--accent-ink); color:var(--surface); }
+    #homeEdit:hover,#homeSummary button:hover,#page-home .home-feature:hover .home-info strong,#homeRelease:hover strong { color:var(--accent-ink); }
+    #page-home .home-primary:hover { filter:brightness(1.06); }
   }
 
   /* Settings categories preserve the original controls, bindings and help. */
@@ -3411,47 +3430,88 @@ label.acctsetrow { align-items:center; }
   .settings-group>.sdesc,.settings-group>.palist { padding:0 15px 12px; }
   /* Home layout editor. Keep Save and Cancel reachable while the list scrolls. */
   #homeLayoutScrim { padding:calc(12px + var(--sat,0px)) 12px calc(12px + var(--sab,0px)); }
-  #homeLayout { max-width:470px; max-height:100%; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto;
-    padding:10px 18px 16px; overflow:auto; overscroll-behavior:contain; }
-  .layout-heading { display:flex; align-items:center; justify-content:space-between; }
-  .layout-heading h3 { margin:0; }
-  #homeLayoutCancel { min-height:44px; background:none; border:0; padding:0 0 0 10px; cursor:pointer; color:var(--accent-ink); font:700 .9rem var(--font-display); }
-  #homeLayoutHint { margin:0 0 10px; line-height:1.4; }
-  #homeLayoutBody { overflow:auto; min-height:94px; overscroll-behavior:contain; padding:0 5px; margin:0 -5px; }
-  #homeLayout h4 { font:700 .78rem/1.35 var(--font-display); color:var(--accent-ink); letter-spacing:.09em; text-transform:uppercase; margin:12px 0 8px; }
-  #homeLayout #homeAdd h4 { margin-top:20px; }
-  #homeOrder { display:grid; gap:6px; }
-  #homeOrder .ordrow { display:grid; grid-template-columns:40px minmax(0,1fr) repeat(3,44px); gap:0; padding:2px 0; font:700 .93rem/1.3 var(--font-display); overflow-wrap:anywhere; }
+  #homeLayout { max-width:470px; max-height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+    padding:12px 22px 16px; overflow:auto; overscroll-behavior:contain; color:var(--ink); background:var(--bg); }
+  #homeLayout [hidden] { display:none !important; }
+  .layout-heading { display:flex; align-items:center; padding-bottom:8px; }
+  .layout-heading h3 { font:700 1.42rem/1.2 var(--font-body); letter-spacing:-.035em; margin:0; }
+  .layout-heading button { display:grid; place-items:center; flex:none; height:44px; width:44px; cursor:pointer;
+    font:400 1.5rem/1 var(--font-body); color:var(--accent-ink); background:none; border:0; padding:0; }
+  #homeLayoutClose { margin-left:auto; margin-right:-10px; }
+  #homeLayoutBack { margin-left:-10px; transform:rotate(90deg); }
+  #homeLayoutBody { overflow:auto; min-height:0; overscroll-behavior:contain; padding:0 5px 8px; margin:0 -5px; }
+  #homeLayout h4 { font:600 .89rem/1.35 var(--font-body); color:var(--ink-soft); margin:16px 0 3px; }
+  #homePinned { display:flex; align-items:center; border-bottom:1px solid var(--line); color:var(--ink-soft); min-height:44px; font-size:.89rem; }
+  #homePinned .ic { width:18px; height:18px; margin:0 9px 0 3px; }
+  #homePinned span { margin-left:auto; font-size:.82rem; }
+  #homeOrder .ordrow { display:grid; grid-template-columns:32px minmax(0,1fr) repeat(3,44px); gap:0; padding:7px 0;
+    border:none; border-radius:0; border-bottom:1px solid var(--line); background:none; font:600 .94rem/1.35 var(--font-body); overflow-wrap:anywhere; }
+  #homeOrder .ordrow.dragging { background:var(--surface); border-radius:10px; }
   #homeOrder .ordgrip,#homeOrder button { display:grid; place-items:center; height:44px; color:var(--ink-soft); padding:0; }
+  #homeOrder .ordgrip { margin-left:-6px; }
   #homeOrder button { border:0; background:none; border-radius:8px; cursor:pointer; }
+  #homeOrder [data-dir] { color:var(--accent-ink); }
   #homeOrder button:disabled { opacity:.25; cursor:default; }
-  #homeOrder .ic,#homeAdd .ic { width:19px; height:19px; }
+  #homeOrder .ic,#homeAdd .ic { width:19px; height:19px; margin:0; }
   #homeOrder [data-dir="-1"] .ic { transform:rotate(180deg); }
-  #homeOrder [data-remove] .ic { border:1.5px solid currentColor; border-radius:50%; }
+  #homeLayout #homeOrderEmpty { margin:14px 0 0; }
+  #homeLayoutReset,#homeAddChoice { display:flex; align-items:center; min-height:48px; border:0; background:none; color:var(--accent-ink);
+    font:600 .93rem var(--font-body); text-align:left; padding:2px; cursor:pointer; }
+  #homeLayoutReset { margin:2px auto 0; color:var(--ink-soft); font-weight:500; font-size:.875rem; }
+  #homeLayoutReset .ic,#homeAddChoice .ic { margin:0 8px 0 0; }
   #homeAdd button { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; width:100%;
-    min-height:49px; cursor:pointer; font:700 .93rem/1.3 var(--font-display); background:none; color:var(--ink);
+    min-height:54px; cursor:pointer; font:600 .94rem/1.35 var(--font-body); background:none; color:var(--ink);
     border:0; border-bottom:1px solid var(--line); text-align:left; padding:9px 4px; }
-  #homeAdd button>.ic { color:var(--ink-soft); }
+  #homeAdd button>.ic { color:var(--accent-ink); }
   #homeAdd button:last-child { border:0; }
-  #homeAdd .add-label { color:var(--accent-ink); font-size:.84rem; white-space:nowrap; }
-  #homeAdd .add-label .ic { width:16px; height:16px; margin-right:3px; }
-  #homeLayout small { display:block; margin-top:2px; font:400 .81rem/1.35 var(--font-body); color:var(--ink-soft); }
+  #homeLayout small,.home-template-row small { display:block; margin-top:3px; font:400 .81rem/1.4 var(--font-body); color:var(--ink-soft); }
   #homeAdd button:hover,#homeOrder button:hover:not(:disabled) { color:var(--accent-ink); }
-  #homeLayout .askbtns { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line); padding-top:12px; margin-top:6px; }
-  #homeLayout .askbtns button { min-height:44px; padding:8px 5px; margin:0; }
-  #homeLayoutReset { background:none; }
+  #homeLayout .askbtns { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:16px;
+    border-top:1px solid var(--line); padding-top:14px; margin-top:4px; }
+  #homeLayout .askbtns button { min-height:46px; padding:8px 5px; margin:0; font:600 .94rem var(--font-body); border-radius:12px; }
+  #homeLayout .askbtns #homeLayoutCancel { background:none; border:0; padding:8px 14px 8px 4px; }
   #homeLayoutStatus { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .home-template-row { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:14px; align-items:center; width:100%;
+    border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); text-align:left;
+    font:650 1.05rem/1.25 var(--font-body); padding:12px 0; cursor:pointer; }
+  .home-template-row img { grid-area:1/1; width:48px; height:48px; object-fit:contain; }
+  .home-template-row img + img { transform:scaleX(-1); }
+  .home-template-row .ic { color:var(--accent-ink); margin:0; width:18px; height:18px; }
+  .home-template-row[aria-pressed=false]>.ic { visibility:hidden; }
+  .home-template-row[aria-pressed=true],.home-template-row:hover { color:var(--accent-ink); }
+  #homeTemplateChoice { padding:4px 0 14px; }
+  #homeTemplateChoice small { margin:0 0 2px; }
+  #homeTemplateChoice .template-change { display:flex; align-items:center; color:var(--accent-ink); font:600 .88rem var(--font-body); }
+  #homeTemplateChoice .ic { transform:rotate(-90deg); margin-left:6px; }
+  #obHomeTemplates { display:block; }
+  #obHomeTemplates .home-template-row { padding:9px 0; }
+  #obHomeTemplates .home-template-row:last-child { border-bottom:none; }
+  #obInterests .obsub { margin-bottom:7px; }
+  #obInterests .obh { font:700 1.48rem/1.25 var(--font-body); letter-spacing:-.035em; }
+  #obInterests { text-align:left; }
+  @media(max-width:600px){
+    #homeLayoutScrim { align-items:flex-end; padding:calc(10px + var(--sat,0px)) 0 0; }
+    #homeLayout { max-width:100%; border:0; border-radius:24px 24px 0 0; padding-bottom:calc(16px + var(--sab,0px)); }
+  }
   @media(max-width:365px){
-    #homeLayout { padding:8px 12px 12px; }
-    #homeOrder .ordrow { grid-template-columns:34px minmax(0,1fr) repeat(3,40px); font-size:.86rem; }
-    #homeLayout .askbtns button { font-size:.82rem; }
+    #homeLayout { padding-left:16px; padding-right:16px; }
+    #homeOrder .ordrow { grid-template-columns:29px minmax(0,1fr) repeat(3,44px); font-size:.86rem; }
+    .home-template-row { grid-template-columns:42px minmax(0,1fr) auto; gap:10px; }
+    .home-template-row img { height:42px; width:42px; }
   }
   .settings-group .qmpreview .htab { padding-inline:1px; }
   .qmpreview .htab { color:var(--ink-soft); }
-  .onboard { align-items:flex-start; padding:calc(14px + var(--sat,env(safe-area-inset-top,0px))) 14px calc(14px + var(--sab,env(safe-area-inset-bottom,0px))); }
-  .onboard .obcard { margin:auto 0; min-width:0; padding:20px; }
-  .oblogo { width:60px; height:60px; margin-bottom:6px; }
-  .obcard .obnext { color:var(--bg); background:var(--accent-ink); min-height:46px; }
+  .onboard { align-items:flex-start; padding:calc(14px + var(--sat,env(safe-area-inset-top,0px))) 14px calc(14px + var(--sab,env(safe-area-inset-bottom,0px)));
+    background:rgba(10,33,30,.48); overscroll-behavior:contain; }
+  .onboard .obcard { margin:auto 0; min-width:0; padding:20px; background:var(--bg); }
+  .oblogo { width:42px; height:42px; margin-bottom:4px; filter:none; }
+  .obcard .obstep { font:600 .8rem var(--font-body); letter-spacing:0; text-transform:none; }
+  .obcard .obnext { color:var(--bg); background:var(--accent-ink); min-height:46px; text-align:center; }
+  @media(max-width:600px){
+    .onboard { padding:calc(10px + var(--sat,0px)) 0 0; }
+    .onboard .obcard { margin:auto 0 0; max-width:100%; border:none; border-radius:24px 24px 0 0; padding:20px 22px calc(16px + var(--sab,0px)); }
+    .obcard .oblogo { display:none; }
+  }
   .obcard .obnext:hover { filter:brightness(1.08); }
   .obcard #obAction .obchoice { display:grid; grid-template-columns:34px 1fr; column-gap:11px; row-gap:3px; padding:13px 14px; text-align:left; }
   .obcard #obAction .obicon { grid-row:span 2; align-self:center; }
@@ -3461,7 +3521,7 @@ label.acctsetrow { align-items:center; }
     .no-flexgap .brand>.brandtext { margin-left:4px; }
   }
   @media(max-width:405px){
-    .onboard .obcard { padding:16px 12px; }
+    .onboard .obcard { padding-inline:16px; }
     #obNavPreview .htab,.settings-group .qmpreview .htab { font-size:10px; }
     .settings-group .qmpreview .ic { padding:4px 6px; }
   }
@@ -3569,40 +3629,44 @@ label.acctsetrow { align-items:center; }
   <section class="page active" id="page-home">
     <div id="homeSpotlight"><section class="featured" id="homeFeatured" hidden></section></div>
     <div id="homeContent">
-      <div id="homeFocus">
-        <section id="homeGoal" aria-label="Collection goal"></section>
-      </div>
-      <div id="homeSummary">
-        <div class="home-tools">
-          <span id="homeEmpty" hidden>Add sections to your Home.</span>
-          <button type="button" id="homeOverviewBtn" aria-controls="homeOverview" aria-expanded="false" data-icon="chart">Collection overview</button>
-          <button type="button" id="homeEdit" data-icon="gear" aria-haspopup="dialog">Customise</button>
+      <div id="homeFocus"><section id="homeGoal" aria-label="Collection goal"></section></div>
+      <section id="homeSummary" aria-label="Collection progress">
+        <div id="homeCollection" class="binder-main">
+          <button type="button" id="ringPalButton" aria-haspopup="dialog" aria-label="Choose collection Pal"></button>
+          <button type="button" id="homeBinder"></button>
+          <button type="button" id="homeOverviewBtn" aria-controls="homeOverview" aria-label="Progress by set" aria-expanded="false" data-icon="chevd"></button>
         </div>
-        <div id="homeOverview">
-          <section id="homeCollection" aria-label="Collection progress">
-            <div class="binder-main">
-              <button type="button" id="ringPalButton" aria-haspopup="dialog" aria-label="Choose progress ring Pal"></button>
-              <button type="button" id="homeBinder"></button>
-            </div>
-            <details id="homeSets">
-              <summary><span data-icon="book">Progress by set</span><span id="homeSetCount"></span></summary>
-              <div id="homeSetRows"></div>
-              <label class="home-colours"><input type="checkbox" id="homeColours"> Show card colours</label>
-            </details>
-          </section>
-          <div class="overview-links" id="homeLinks">
-            <section class="priceui" id="homeMarket"></section>
-            <button type="button" class="overview-row" id="homeSphere"></button>
-            <button type="button" class="overview-row" id="homeClosest"></button>
-            <button type="button" class="overview-row deckui" id="homeDeck"></button>
-            <button type="button" class="overview-row" id="homeWishlist"></button>
+        <div id="homeOverview" hidden>
+          <div id="homeSets">
+            <div class="set-heading"><strong>Progress by set</strong><span id="homeSetCount"></span></div>
+            <div id="homeSetRows"></div>
+            <label class="home-colours"><input type="checkbox" id="homeColours"> Show card colours</label>
           </div>
         </div>
-      </div>
+      </section>
+    </div>
+    <div id="homeLinks" hidden>
       <section id="homeRecent" aria-label="Your cards" hidden></section>
       <button type="button" id="homeRelease" hidden></button>
       <section class="homecard" id="homeAway" hidden></section>
+      <section id="homeMarket"></section>
+      <section id="homeSphere"></section>
+      <section id="homeClosest"></section>
+      <section id="homeDeck"></section>
+      <section id="homeWishlist"></section>
+      <section id="homeTrade"></section>
+      <section id="homeSpares"></section>
+      <section id="homeInventory"></section>
+      <section id="homeMovers"></section>
+      <section id="homeTopCards"></section>
+      <section id="homeFavouritePals"></section>
+      <section id="homeAlerts"></section>
+      <section id="homeProfit"></section>
+      <section id="homeTrades"></section>
+      <section id="homeQuick"></section>
     </div>
+    <p id="homeEmpty" hidden>Add sections to your Home.</p>
+    <button type="button" id="homeEdit" data-icon="gear" aria-haspopup="dialog">Customise Home</button>
   </section>
 
   <section class="page" id="page-missing">
@@ -4245,7 +4309,7 @@ label.acctsetrow { align-items:center; }
         <button type="button" class="btn sec" id="homeGoalChoice" aria-haspopup="dialog">Choose goal</button>
       </div>
       <div class="setrow">
-        <div class="setinfo"><div class="stitle">Progress ring Pal</div><div class="sdesc" id="ringPalSummary"></div></div>
+        <div class="setinfo"><div class="stitle">Collection Pal</div><div class="sdesc" id="ringPalSummary"></div></div>
         <button type="button" class="btn sec" id="ringPalChoice" aria-haspopup="dialog">Choose Pal</button>
       </div>
       <div class="setrow qmrow">
@@ -4355,13 +4419,9 @@ label.acctsetrow { align-items:center; }
     </svg></div>
     <div class="obstep" id="obStep">Step 1 of 2</div>
     <section id="obInterests">
-      <h1 class="obh">What brings you to SphereDex?</h1>
-      <p class="obsub">Pick any that fit. We’ll make your first screen useful straight away.</p>
-      <div class="obchoices obinterests">
-        <button class="obchoice" type="button" data-intent="collector" aria-pressed="false"><span class="obicon" data-icon="book"></span><span class="obt">Collect</span><span class="obd">Complete sets and chase cards.</span></button>
-        <button class="obchoice" type="button" data-intent="player" aria-pressed="false"><span class="obicon" data-icon="layers"></span><span class="obt">Play</span><span class="obd">Build decks from what you own.</span></button>
-        <button class="obchoice" type="button" data-intent="market" aria-pressed="false"><span class="obicon" data-icon="chart"></span><span class="obt">Track value</span><span class="obd">Follow prices and your wishlist.</span></button>
-      </div>
+      <h1 class="obh">Choose your Home</h1>
+      <p class="obsub">Pick any that fit. Your first choice sets the layout. You can change everything below the carousel later.</p>
+      <div class="obchoices obinterests" id="obHomeTemplates"></div>
       <div class="qmpreview hudtabs" id="obNavPreview" aria-label="Your bottom navigation"></div>
       <button class="btn pri obnext" type="button" id="obInterestNext">Continue</button>
     </section>
@@ -4392,7 +4452,7 @@ label.acctsetrow { align-items:center; }
         <button class="obchoice" type="button" data-first-action="scan"><span class="obicon" data-icon="camera"></span><span class="obt">Scan a card</span><span class="obd">Use your camera for the quickest start.</span></button>
         <button class="obchoice" type="button" data-first-action="import"><span class="obicon" data-icon="upload"></span><span class="obt">Import a list</span><span class="obd">Bring in a CSV collection export.</span></button>
         <button class="obchoice" type="button" data-first-action="collection"><span class="obicon" data-icon="grid"></span><span class="obt">Add cards manually</span><span class="obd">Browse the card list and start small.</span></button>
-        <button class="obchoice" type="button" data-first-action="home"><span class="obicon" data-icon="star"></span><span class="obt">Start empty</span><span class="obd">Explore first; we’ll keep your next goal ready.</span></button>
+        <button class="obchoice" type="button" data-first-action="home"><span class="obicon" data-icon="home"></span><span class="obt">Go to Home</span><span class="obd">Try your layout and add cards later.</span></button>
       </div><button class="obback" type="button" id="obActionBack">‹ Back</button>
     </section>
   </div>
@@ -4438,20 +4498,27 @@ label.acctsetrow { align-items:center; }
 </div>
 
 <div class="askscrim" id="homeLayoutScrim" hidden>
-  <div class="askbox" id="homeLayout" role="dialog" aria-modal="true" aria-labelledby="homeLayoutTitle" aria-describedby="homeLayoutHint">
+  <div class="askbox" id="homeLayout" role="dialog" aria-modal="true" aria-labelledby="homeLayoutTitle">
     <div class="layout-heading">
+      <button type="button" id="homeLayoutBack" aria-label="Back to layout" data-icon="chevd" hidden></button>
       <h3 id="homeLayoutTitle">Customise Home</h3>
-      <button type="button" id="homeLayoutCancel">Cancel</button>
+      <button type="button" id="homeLayoutClose" aria-label="Close without saving">&#215;</button>
     </div>
-    <p id="homeLayoutHint">The carousel stays at the top. Drag the handles or use the arrows to reorder the other sections.</p>
     <div id="homeLayoutBody">
-      <h4>Below the carousel</h4>
-      <div id="homeOrder" role="list"></div>
-      <p id="homeOrderEmpty" hidden>Add a section below to get started.</p>
-      <div id="homeAdd"></div>
+      <div id="homeEditor">
+        <button type="button" id="homeTemplateChoice" class="home-template-row"></button>
+        <h4>On your Home</h4>
+        <div id="homePinned" data-icon="lock">Carousel<span>Always first</span></div>
+        <div id="homeOrder" role="list" aria-label="Drag to reorder or use the arrows"></div>
+        <p id="homeOrderEmpty" hidden>Only the carousel is showing.</p>
+        <button type="button" id="homeAddChoice" data-icon="plus">Add a section</button>
+        <button type="button" id="homeLayoutReset" hidden></button>
+      </div>
+      <div id="homeTemplates" hidden></div>
+      <div id="homeAdd" hidden></div>
     </div>
-    <div class="askbtns">
-      <button type="button" id="homeLayoutReset">Reset to default</button>
+    <div class="askbtns" id="homeLayoutActions">
+      <button type="button" id="homeLayoutCancel">Cancel</button>
       <button type="button" class="ok" id="homeLayoutSave">Save layout</button>
     </div>
     <div id="homeLayoutStatus" role="status"></div>
@@ -4461,7 +4528,7 @@ label.acctsetrow { align-items:center; }
 <div class="askscrim" id="ringPalScrim" hidden>
   <div class="askbox" id="ringPalPicker" role="dialog" aria-modal="true" aria-labelledby="ringPalTitle" aria-describedby="ringPalCollection">
     <div class="ring-pal-heading">
-      <div><h3 id="ringPalTitle">Progress ring Pal</h3><p id="ringPalCollection"></p></div>
+      <div><h3 id="ringPalTitle">Collection Pal</h3><p id="ringPalCollection"></p></div>
       <button type="button" id="ringPalClose">Close</button>
     </div>
     <input type="search" id="ringPalSearch" autocomplete="off" aria-label="Search Pals" placeholder="Search Pals">
@@ -5312,7 +5379,7 @@ label.acctsetrow { align-items:center; }
   var ALERT_AT_MAX=4102444800000, ALERT_OFF_KEEP=200, PUSH_GEN=0, OTHER_TAB=false, SIGNING_OUT=false, ALERTS_MOVED=false,
       LAST_LS_WRITE=null,
       STASH_PRE="palvault-stash:", ACCT_BASE_KEY="palvault-acct-base",
-      PERSON_KEYS=["displayName","defaultAddCol","sphere","sphereSeen","homeGoals","ringPals"], PERSON_NOTIF=["weeklyDigest","milestones","availability"];
+      PERSON_KEYS=["displayName","defaultAddCol","sphere","sphereSeen","homeGoals","ringPals","homePalPicks"], PERSON_NOTIF=["weeklyDigest","milestones","availability"];
   // Guarded localStorage for the small prefs: a browser that blocks site data throws on every access, which
   // would stop the whole app at startup. A write that fails is kept in memory so this session still reads it back.
   var LS_MEM={};
@@ -5329,7 +5396,7 @@ label.acctsetrow { align-items:center; }
   // same number, and add the next version's 3 lines here so the *following* update is ready.
   var RELEASE_HIGHLIGHTS = {
     "3.0.3": [
-      "A redesigned Home with a personal goal and a Pal on the collection ring",
+      "A redesigned Home with a personal goal and a Pal beside your collection progress",
       "Move or hide the sections below the featured carousel, then restore them",
       "Price goals follow your market, and missing prices no longer look like zero"
     ],
@@ -9191,6 +9258,7 @@ label.acctsetrow { align-items:center; }
   function applySphere(){
     var i=(SETTINGS.sphere==null)?-1:SETTINGS.sphere;
     var root=document.documentElement.style;
+    document.documentElement.classList.toggle("sphere-theme",i>=0 && i<SPHERE_TIERS.length && sphereUnlocked(i));
     if(i<0 || i>=SPHERE_TIERS.length || !sphereUnlocked(i)){
       root.removeProperty("--accent"); root.removeProperty("--accent-ink"); root.removeProperty("--logo-c");
       return;
@@ -9289,12 +9357,16 @@ label.acctsetrow { align-items:center; }
     var pc=$("setPrices"); if(pc) pc.checked=(SETTINGS.mode!=="collector");
     applyFeatureFlags();
   }
+  function onboardingPrices(intents){
+    return intents.some(function(k){ return k==="market" || k==="trader" || k==="seller"; });
+  }
   function finishOnboard(intents, firstAction){
-    var hasMarket=intents.indexOf("market")!==-1;
+    var hasMarket=onboardingPrices(intents);
     SETTINGS.mode=hasMarket?"trader":"collector";
     SETTINGS.playerTools=intents.indexOf("player")!==-1;
-    SETTINGS.trackPaid=hasMarket;
+    SETTINGS.trackPaid=intents.indexOf("market")!==-1 || intents.indexOf("seller")!==-1;
     SETTINGS.onboardIntents=intents.slice(); SETTINGS.onboardFirstAction=firstAction||"home";
+    SETTINGS.homeTemplate=intents[0]||"collector";
     var reg=$("obRegion"), cur=$("obCurrency");
     if(hasMarket && reg && reg.value){
       SETTINGS.ebayRegion=reg.value;
@@ -9319,12 +9391,19 @@ label.acctsetrow { align-items:center; }
   function maybeOnboard(){
     if(SETTINGS.onboarded) return;
     var ob=$("onboard"); if(!ob) return; ob.hidden=false;
-    var intents=[], oreg=$("obRegion"), ocur=$("obCurrency"), step=$("obStep");
+    var intents=[], oreg=$("obRegion"), ocur=$("obCurrency"), step=$("obStep"), templates=homeTemplates();
+    var sections=homeSections();
+    $("obHomeTemplates").innerHTML=Object.keys(templates).map(function(key){
+      var t=templates[key];
+      return '<button class="home-template-row" type="button" data-intent="'+key+'" aria-pressed="false">'+
+        homeTemplateContent(t,t.order,sections)+icon("check")+'</button>';
+    }).join("");
     if(oreg) oreg.value=SETTINGS.ebayRegion;
     if(ocur){ ocur.innerHTML=""; CURRENCIES.forEach(function(c){ if(!CUR_REGION[c.code]) return; var op=document.createElement("option"); op.value=c.code; op.textContent=c.code+" · "+c.sym; if(c.code===CUR.code) op.selected=true; ocur.appendChild(op); }); }
     function show(id, label){ ["obInterests","obMarket","obAction"].forEach(function(x){ $(x).hidden=(x!==id); }); step.textContent=label; }
     function preview(){
-      var keys=FIXED_NAV.concat(NAV_SLOTS_BY_INTENT[intents[0]||"collector"]);
+      var first=intents[0]||"collector", keys=FIXED_NAV.concat(NAV_SLOTS_BY_INTENT[first]);
+      $("obInterestNext").textContent="Start with "+templates[first].label;
       $("obNavPreview").innerHTML=keys.map(function(k){
         var tab=document.querySelector('#tabs [data-page="'+k+'"]');
         var text=k==="scan"?"Add":k==="collection"?"Cards":tab.querySelector(".tablabel").textContent;
@@ -9332,11 +9411,18 @@ label.acctsetrow { align-items:center; }
       }).join("")+'<span class="htab">'+icon("dots")+'<span>More</span></span>';
     }
     preview();
-    Array.prototype.forEach.call(ob.querySelectorAll("[data-intent]"), function(b){ b.onclick=function(){ var name=b.getAttribute("data-intent"), at=intents.indexOf(name); if(at===-1){ intents.push(name); b.setAttribute("aria-pressed","true"); }else{ intents.splice(at,1); b.setAttribute("aria-pressed","false"); } step.textContent="Step 1 of "+(intents.indexOf("market")!==-1?3:2); preview(); }; });
-    $("obInterestNext").onclick=function(){ show(intents.indexOf("market")!==-1?"obMarket":"obAction", intents.indexOf("market")!==-1?"Step 2 of 3":"Step 2 of 2"); };
+    Array.prototype.forEach.call(ob.querySelectorAll("[data-intent]"), function(b){
+      b.onclick=function(){
+        var name=b.getAttribute("data-intent"), at=intents.indexOf(name);
+        if(at<0) intents.push(name); else intents.splice(at,1);
+        b.setAttribute("aria-pressed",String(at<0));
+        step.textContent="Step 1 of "+(onboardingPrices(intents)?3:2); preview();
+      };
+    });
+    $("obInterestNext").onclick=function(){ if(onboardingPrices(intents)) show("obMarket","Step 2 of 3"); else show("obAction","Step 2 of 2"); };
     $("obMarketBack").onclick=function(){ show("obInterests","Step 1 of 3"); };
     $("obMarketNext").onclick=function(){ show("obAction","Step 3 of 3"); };
-    $("obActionBack").onclick=function(){ show(intents.indexOf("market")!==-1?"obMarket":"obInterests", intents.indexOf("market")!==-1?"Step 2 of 3":"Step 1 of 2"); };
+    $("obActionBack").onclick=function(){ if(onboardingPrices(intents)) show("obMarket","Step 2 of 3"); else show("obInterests","Step 1 of 2"); };
     if(oreg) oreg.onchange=function(){ var code=REGION_CUR[oreg.value]; if(ocur&&code) ocur.value=code; };
     Array.prototype.forEach.call(ob.querySelectorAll("[data-first-action]"), function(b){ b.onclick=function(){ finishOnboard(intents,b.getAttribute("data-first-action")); }; });
     show("obInterests","Step 1 of 2");
@@ -15645,6 +15731,7 @@ label.acctsetrow { align-items:center; }
   // Page navigation is history-aware so the Android back button and iOS swipe-back go to the
   // previous page (dismissing an open modal first) instead of closing the app.
   var _curPage="home", _histReady=false, _navDepth=0;   // _navDepth = entries THIS app pushed
+  document.body.classList.add("home-view");
   function showPage(p, _pop){
     // Graded is a value feature; in the no-prices collector mode fall back to the plain collection view.
     if(p==="graded" && SETTINGS.mode==="collector") p="collection";
@@ -15656,6 +15743,7 @@ label.acctsetrow { align-items:center; }
     // Wishlist, Favourites & Graded are modes of the collection page, so they inherit its search / sort / filters.
     var virtual = (p==="favourites" || p==="graded" || p==="wishlist" || p==="owned");
     var real = virtual ? "collection" : p;
+    document.body.classList.toggle("home-view",real==="home");
     if (p==="favourites"){ clearModes(); favMode=true; }
     else if (p==="graded"){ clearModes(); gradedMode=true; }
     else if (p==="wishlist"){ clearModes(); wishMode=true; }
@@ -15769,8 +15857,12 @@ label.acctsetrow { align-items:center; }
   // picked at onboarding (tap order) until the user reorders them in Settings.
   // Settings, Account and Contact are pinned to the row under More's grid, so they are not reorderable.
   var FIXED_NAV=["home","scan","collection"], MORE_UTIL=["settings","account","contact"];
-  var NAV_SLOTS_BY_INTENT={ collector:["missing","wishlist"], player:["decks","match"], market:["portfolio","sealed"] };
-  function defaultNavSlots(){ var first=(SETTINGS.onboardIntents||[]).filter(function(k){ return NAV_SLOTS_BY_INTENT[k]; })[0]; return NAV_SLOTS_BY_INTENT[first||"collector"]; }
+  var NAV_SLOTS_BY_INTENT={ collector:["missing","wishlist"], trader:["trades","wishlist"], seller:["portfolio","trades"], player:["decks","match"], market:["portfolio","sealed"] };
+  function defaultNavSlots(){
+    var intents=Array.isArray(SETTINGS.onboardIntents)?SETTINGS.onboardIntents:[];
+    var first=intents.filter(function(k){ return typeof k==="string" && Object.prototype.hasOwnProperty.call(NAV_SLOTS_BY_INTENT,k); })[0];
+    return NAV_SLOTS_BY_INTENT[first||"collector"];
+  }
   function orderedNavPages(){ var all=navPages().filter(function(pg){return FIXED_NAV.indexOf(pg.key)===-1 && MORE_UTIL.indexOf(pg.key)===-1;}), order=[]; (SETTINGS.menuOrderCustom?(SETTINGS.menuOrder||[]):defaultNavSlots()).forEach(function(k){if(all.some(function(x){return x.key===k;})&&order.indexOf(k)===-1)order.push(k);}); all.forEach(function(pg){if(order.indexOf(pg.key)===-1)order.push(pg.key);}); return order.map(function(k){return all.filter(function(x){return x.key===k;})[0];}).filter(Boolean); }
   function primaryNavKeys(){ return FIXED_NAV.concat(orderedNavPages().slice(0,2).map(function(pg){return pg.key;})); }
   // ---- Back buttons ----------------------------------------------------------------------------------
@@ -17551,22 +17643,22 @@ label.acctsetrow { align-items:center; }
         function isCardArt(s){ var u=String(s.art||s.image||"").toLowerCase(); return s.kind==="reveal" || s.kind==="ximage" || s.kind==="movers" || /cardlist|pbs\.twimg\.com/i.test(u) || /card reveal|\breveal\b|jormuntide|savage lava/i.test(String(s.title||"")); }
     var cells=slides.map(function(s,i){
       var on=(i===_featIndex);
-      // Card of the day renders its own body and art: a gold chip, the card name, the gain as the
-      // hero figure with a rising spark under it, and the two prices it moved between.
+      // Keep the full card name available when prices are hidden.
       if(s.kind==="cotd" && s.cotd){
         var cd=s.cotd, cid=esc(cd.id||"");
+        var subtitle=String(cd.name||"").split(" \u2013 ").slice(1).join(" ");
         // A featured card (no riser today) has no gain to show, so its hero figure is its price, or its
         // rarity when this install has no price for it yet.
         var pctTxt=cd.featured ? (+cd.cur>0 ? money(cd.cur) : String(cd.rare||"")) : "+"+(Math.abs(+cd.pct)||0).toFixed(1)+"%";
         var moved=cd.featured ? "No big movers yet today" : (+cd.prev>0 && +cd.cur>0) ? money(cd.cur)+" from "+money(cd.prev) : cd.basis;
-        var cbg=s.art ? '<span class="featbg"><img src="'+esc(s.art)+'" alt="" loading="lazy" decoding="async"></span>' : '<span class="featbg featnoimg"></span>';
+        var cbg=s.art ? '<span class="cotdart"><img src="'+esc(s.art)+'" alt="" loading="lazy" decoding="async"></span>' : '';
         var tintStyle=' style="--cotd-tint:'+(cd.tint||"var(--c-Colorless)")+';--cotd-tint2:'+(cd.tint2||cd.tint||"var(--c-Colorless)")+'"';
         return '<button class="featslide cotd'+(on?" on":"")+'" type="button" data-i="'+i+'" data-mover="'+cid+'"'+tintStyle+(on?"":' tabindex="-1" aria-hidden="true"')+'>'+
           cbg+'<span class="cotdaura"></span><span class="cotdhud" aria-hidden="true"></span>'+
-          '<span class="featart featart--card cotdart"><img class="featart-img" src="'+esc(cd.art)+'" alt="" loading="lazy" decoding="async"></span>'+
           '<span class="featbody">'+
-            '<span class="featbadge">'+icon("chart")+esc(s.badge)+'</span>'+
-            '<span class="feattitle">'+esc(s.title)+'</span>'+
+            '<span class="featbadge">'+esc(s.badge)+'</span>'+
+            '<span class="feattitle'+(s.title.length>8?' long':'')+'">'+esc(s.title)+'</span>'+
+            (subtitle?'<span class="cotdname">'+esc(subtitle)+'</span>':'')+
             '<span class="cotdfig priceui"><b>'+esc(pctTxt)+'</b><i>'+esc(cd.featured && !(+cd.cur>0) ? "rarity" : (cd.unit||"today"))+'</i></span>'+
             '<span class="cotdsub priceui">'+esc(moved)+'</span>'+
           '</span></button>';
@@ -17585,7 +17677,6 @@ label.acctsetrow { align-items:center; }
       } else if(s.art && !s.releaseArt){
         art='<span class="featart'+(isCardArt(s)?' featart--card':'')+'"><img class="featart-img zoom" src="'+esc(s.art)+'" alt="" loading="lazy" decoding="async"></span>';
       }
-      var badgeIcon = s.kind==="release"?"sphere":(s.kind==="soon"?"calendar":(s.kind==="reveal"?"layers":(s.kind==="update"||s.kind==="features"?"refresh":(s.kind==="movers"?"chart":(s.kind==="collection"?"grid":"news")))));
       var bodyMeta;
       if(movers){
         bodyMeta='<span class="featmovelist">'+movers.map(function(m){
@@ -17606,9 +17697,9 @@ label.acctsetrow { align-items:center; }
       // A release slide is the banner and nothing else: its badge, title and three lines are already drawn
       // into the art, so repeating them here would both say everything twice and make this slide taller
       // than every other one. The alt text above carries the same words for a screen reader.
-      var body=s.releaseArt ? "" : ('<span class="featbody"><span class="featbadge">'+icon(badgeIcon)+esc(s.badge)+'</span>'+
+      var body=s.releaseArt ? "" : ('<span class="featbody"><span class="featbadge">'+esc(s.badge)+'</span>'+
         '<span class="feattitle">'+esc(s.title)+'</span>'+bodyMeta+'</span>');
-      return '<button class="featslide'+(on?" on":"")+(art?"":" noart")+(s.releaseArt?" release":"")+(movers&&movers.length>1?" pair":"")+((s.rows&&s.rows.length)?" reltl":"")+'" type="button" data-i="'+i+'"'+(on?"":' tabindex="-1" aria-hidden="true"')+
+      return '<button class="featslide'+(on?" on":"")+(art?"":" noart")+(s.releaseArt?" release":"")+(movers?' changes':'')+(movers&&movers.length>1?" pair":"")+((s.rows&&s.rows.length)?" reltl":"")+'" type="button" data-i="'+i+'"'+(on?"":' tabindex="-1" aria-hidden="true"')+
         '>'+bg+art+body+'</button>';
     }).join("");
     var dots=slides.length>1 ? '<span class="featdots">'+slides.map(function(s,i){
@@ -17896,7 +17987,7 @@ label.acctsetrow { align-items:center; }
   }
   function homeSetRows(sets,colours){
     return sets.map(function(set){
-      var meter=colours?homeWeave(foldedCards(cardsForSetView(set.id))):homeTrack(pctOf(set.owned,set.total),true);
+      var meter=homeTrack(pctOf(set.owned,set.total),true)+(colours?homeWeave(foldedCards(cardsForSetView(set.id))):"");
       return '<button type="button" class="home-set" data-open-set="'+esc(set.id)+'"><span>'+esc(set.name)+'</span>'+
         '<span class="set-count'+(set.total===set.owned?' done':'')+'">'+set.owned+' / '+set.total+'</span>'+meter+'</button>';
     }).join("");
@@ -17973,41 +18064,51 @@ label.acctsetrow { align-items:center; }
     });
     close.focus({preventScroll:true});
   }
-  function homeBinderRing(pct,art){
-    var length=2*Math.PI*43, on=length*pct/100, colour=pct===100?"var(--gold)":"var(--accent)";
-    return '<span class="binder-ring" aria-hidden="true">'+
-      '<svg viewBox="0 0 100 100" fill="none" focusable="false">'+
-      '<circle cx="50" cy="50" r="43" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="5"/>'+
-      '<circle cx="50" cy="50" r="49" stroke="var(--ink-soft)" stroke-width="1.5" stroke-dasharray="1.2 6.497" opacity=".48"/>'+
-      (pct?'<circle cx="50" cy="50" r="43" stroke="'+colour+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+on.toFixed(2)+' '+length.toFixed(2)+'" transform="rotate(-90 50 50)"/>':'')+
-      '</svg>'+(art?'<img src="img/'+esc(art)+'" alt="" loading="lazy" decoding="async">':'')+'</span>';
+  // Pal preferences retain their original storage keys so existing choices survive upgrades.
+  function homePalArt(name){
+    var art=Object.prototype.hasOwnProperty.call(PAL_ART,name) && PAL_ART[name];
+    return art?'<img src="img/'+esc(art)+'" alt="" loading="lazy" decoding="async">':"";
   }
   function overviewArrow(){ return '<span class="go-icon" aria-hidden="true">'+icon("chev")+'</span>'; }
   function renderHomeBinder(){
-    var data=homeSetStats(), main=$("homeBinder"), details=$("homeSets"), colours=$("homeColours"), rows=$("homeSetRows");
-    var ring=$("ringPalButton"), name=homeBinderPal();
-    ring.setAttribute("aria-label","Choose progress ring Pal, currently "+name);
-    ring.innerHTML=homeBinderRing(data.percent,PAL_ART[name])+'<span class="ring-edit">'+icon("pencil")+'</span>';
+    var data=homeSetStats(), main=$("homeBinder"), panel=$("homeOverview"), colours=$("homeColours"), rows=$("homeSetRows");
+    var pal=$("ringPalButton"), name=homeBinderPal(), expand=$("homeOverviewBtn");
+    pal.setAttribute("aria-label","Choose collection Pal, currently "+name);
+    pal.innerHTML=homePalArt(name)+'<span class="pal-edit">'+icon("pencil")+'</span>';
     $("ringPalSummary").textContent=(savedRingPal()?"":"Automatic · ")+name;
-    main.classList.toggle("done",data.percent===100);
     main.setAttribute("aria-label","View collection, "+data.owned+" of "+data.total+" cards collected, "+data.percent+"% complete");
-    main.innerHTML='<span class="binder-reading"><span>Cards collected</span><strong>'+data.owned+' <span>/ '+data.total+'</span></strong>'+
-      '<small>'+data.percent+'% complete</small></span>'+overviewArrow();
+    main.innerHTML='<strong>Collection</strong><span class="binder-reading"><b>'+data.owned+'</b> / '+data.total+' cards</span>'+
+      homeTrack(data.percent,data.total>0);
     main.onclick=openAllCards;
     $("homeSetCount").textContent=data.sets.length+(data.sets.length===1?" set":" sets");
-    details.hidden=!data.sets.length;
+    expand.hidden=!data.sets.length;
     colours.checked=!!SETTINGS.homeCardColours;
-    function updateRows(){ rows.innerHTML=details.open?homeSetRows(data.sets,colours.checked):""; }
-    details.ontoggle=updateRows;
+    function updateRows(){
+      panel.hidden=expand.hidden || SETTINGS.homeOverview!==true;
+      expand.setAttribute("aria-expanded",String(!panel.hidden));
+      rows.innerHTML=panel.hidden?"":homeSetRows(data.sets,colours.checked);
+    }
+    expand.onclick=function(){ SETTINGS.homeOverview=panel.hidden; saveSettings(); updateRows(); };
     colours.onchange=function(){ SETTINGS.homeCardColours=colours.checked; saveSettings(); updateRows(); };
     rows.onclick=function(e){
       var b=e.target.closest("[data-open-set]"); if(b) openSet(b.getAttribute("data-open-set"));
     };
     updateRows();
   }
-  function overviewRow(symbol,title,detail,end){
-    return icon(symbol)+'<span class="overview-copy">'+esc(title)+(detail?'<small>'+esc(detail)+'</small>':'')+'</span>'+
-      '<span class="overview-end">'+(end||"")+'</span>'+overviewArrow();
+  // The first visible section gets the large reading and action. Additional sections stay compact.
+  function homeFeature(id,opts){
+    var el=$(id), section=homeSections()[id], lead=el.classList.contains("home-lead");
+    var label=opts.label||section.label, title=lead?(opts.title||label):label;
+    var sub=lead?opts.sub:(opts.compactSub!=null?opts.compactSub:opts.sub);
+    var picture=opts.art || (opts.cards && homeCards(opts.cards)) || (opts.pal && homePalArt(opts.pal)) || icon(opts.icon||section.icon);
+    el.innerHTML='<button type="button" class="home-feature homeaction">'+
+      '<span class="home-info">'+(lead && label!==title?'<span class="home-label">'+esc(label)+'</span>':"")+
+      '<strong>'+esc(title)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':"")+
+      homeTrack(opts.pct,typeof opts.pct==="number" && isFinite(opts.pct))+
+      (lead && opts.action?'<span class="home-primary">'+esc(opts.action)+icon("forward")+'</span>':"")+'</span>'+
+      '<span class="home-image" aria-hidden="true">'+picture+(id==="homeTrade" && lead && opts.cards && opts.cards.length>1?'<span class="trade-arrows">'+icon("swap")+'</span>':"")+'</span>'+
+      (lead?"":overviewArrow())+'</button>';
+    el.firstElementChild.onclick=opts.click;
   }
   // The value line: up to a fortnight of the daily history, in the mode the figure above it is in.
   // One reading is not a line, so there is simply no chart until there are two days to join, which is
@@ -18043,30 +18144,18 @@ label.acctsetrow { align-items:center; }
         '<path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'+
       '</svg></span></span>';
   }
-  // The Set Sphere: a ring of how much of the set you hold, round the app's own sphere art.
-  function homeSphereOrb(pct, track){
-    var n=+pct||0; if(n<0) n=0; if(n>100) n=100;
-    var c=(track && track.sphere && track.sphere.c) || "var(--accent)";
-    var r=52, circ=2*Math.PI*r, on=circ*n/100;
-    return '<span class="sdx-orb" aria-hidden="true">'+
-      '<svg viewBox="0 0 120 120" focusable="false" aria-hidden="true">'+
-        '<circle cx="60" cy="60" r="'+r+'" fill="none" stroke="var(--line-strong)" stroke-width="6"/>'+
-        '<circle cx="60" cy="60" r="'+r+'" fill="none" stroke="var(--accent)" stroke-width="6" stroke-dasharray="'+on.toFixed(2)+' '+(circ-on).toFixed(2)+'" transform="rotate(-90 60 60)"/>'+
-      '</svg>'+
-      '<span class="sdx-orbart rwsphere" style="--rc:'+c+'">'+sphereSVG(c,"home")+'</span></span>';
+  function homeSphereArt(track){
+    var colour=track.sphere.c;
+    return '<span class="rwsphere" style="--rc:'+esc(colour)+'">'+sphereSVG(colour,"home")+'</span>';
   }
   // The cards a tile is about: the ones still missing from a set, the ones on the wishlist, the ones
   // a deck still needs. Empty destinations keep their label and skip the artwork.
   function homeCards(items){
-    var show=(items||[]).slice(0,3), s="", i, c, src;
-    for(i=0;i<show.length;i++){
-      c=show[i] && (show[i].card||show[i]); if(!c) continue;
-      src=""; try{ src=imgSrc(c); }catch(e){}
-      s+= src ? '<span class="sdx-card"><img src="'+esc(src)+'" alt="" loading="lazy" decoding="async"></span>'
-              : '<span class="sdx-card bare"></span>';
-    }
-    if(!s) return "";
-    return '<span class="sdx-fan" aria-hidden="true">'+s+'</span>';
+    var art=(items||[]).slice(0,2).map(function(item){
+      var card=item && (item.card||item), src=card && imgSrc(card);
+      return src?'<img src="'+esc(src)+'" alt="" loading="lazy" decoding="async">':"";
+    }).join("");
+    return art?'<span class="home-cards" aria-hidden="true">'+art+'</span>':"";
   }
   // Every card in a deck, for a deck that needs nothing: it still has cards worth showing.
   function deckOwnCards(d){
@@ -18111,8 +18200,9 @@ label.acctsetrow { align-items:center; }
     }
     return opts;
   }
-  function openGoalPicker(){
+  function openGoalPicker(initialKind){
     var sc=$("goalScrim"), form=$("goalForm"), focus=document.activeElement, key=homeCollectionKey(), pref=savedHomeGoal(), kind=pref.kind;
+    if(initialKind==="price") kind="price";
     if(!sc.hidden) return;
     var list=$("goalTypes"), price=$("goalPriceKind"), amount=$("goalAmount"), search=$("goalSearch"), target=$("goalTarget"), hint=$("goalHint"), save=$("goalSave");
     var types=[["set","Set","book"],["sphere","Set Sphere","sphere"],["pal","Pal","statue"],["price","Price","chart"],
@@ -18215,152 +18305,254 @@ label.acctsetrow { align-items:center; }
   // The layout belongs to this device, like the bottom navigation. Goals and Pals
   // stay with their collections even when their sections are hidden.
   function homeSections(){
+    var pricesOff=SETTINGS.mode==="collector";
     return {
       homeGoal:{label:"Goal",icon:"award",id:"homeFocus"},
       homeCollection:{label:"Collection",icon:"grid",id:"homeSummary"},
+      homeTrade:{label:"Trade checker",icon:"swap"},
+      homeSpares:{label:"Spares",icon:"copy"},
+      homeWishlist:{label:"Wishlist",icon:"star"},
+      homeInventory:{label:"Inventory",icon:"box"},
+      homeMarket:{label:"Collection value",icon:"chart",off:pricesOff},
+      homeDeck:{label:"Current deck",icon:"layers",off:!playerToolsOn()},
       homeRecent:{label:"Recently added",icon:"clock"},
       homeRelease:{label:"Next release",icon:"calendar",hint:"Shows when a release is scheduled."},
       homeAway:{label:"While you were away",icon:"refresh",hint:"Shows when you have updates."},
-      homeMarket:{label:"Collection value",icon:"chart",link:true,off:SETTINGS.mode==="collector"},
-      homeSphere:{label:"Next Set Sphere",icon:"sphere",link:true},
-      homeClosest:{label:"Closest set",icon:"book",link:true},
-      homeDeck:{label:"Deck",icon:"layers",link:true,off:!playerToolsOn()},
-      homeWishlist:{label:"Wishlist",icon:"star",link:true}
+      homeSphere:{label:"Next Set Sphere",icon:"sphere"},
+      homeClosest:{label:"Closest set",icon:"book"},
+      homeMovers:{label:"Biggest movers",icon:"chart",off:pricesOff},
+      homeTopCards:{label:"Most valuable cards",icon:"award",off:pricesOff},
+      homeFavouritePals:{label:"Favourite Pals",icon:"heart"},
+      homeAlerts:{label:"Price alerts",icon:"bell",off:pricesOff},
+      homeProfit:{label:"Profit and loss",icon:"chart",off:pricesOff},
+      homeTrades:{label:"Recent trades",icon:"swap"},
+      homeQuick:{label:"Quick actions",icon:"bolt"}
     };
   }
-  function defaultHomeOrder(){ return ["homeGoal","homeCollection"]; }
-  function homeSectionOrder(sections){
-    if(Array.isArray(SETTINGS.homeOrder)){
-      var keys=SETTINGS.homeOrder.filter(function(key,i,list){
-        return typeof key==="string" && Object.prototype.hasOwnProperty.call(sections,key) && list.indexOf(key)===i;
-      });
-      // Earlier layouts could contain just the carousel. Keep all other sections off in that case.
-      if(keys.length || !SETTINGS.homeOrder.length || SETTINGS.homeOrder.indexOf("homeFeatured")>=0) return keys;
-    }
-    // Upgrade the old switches without turning a collapsed Collection into a removed one.
-    return defaultHomeOrder()
-      .concat(["homeRecent","homeRelease","homeAway"].filter(function(key){ return SETTINGS[key]===true; }));
+  // Palworld item icons © Pocketpair, from https://palworld.wiki.gg/wiki/File:<Item>_icon.png
+  function homeTemplates(){
+    return {
+      collector:{label:"Collector",item:"Pal_Sphere",order:["homeGoal","homeCollection"]},
+      trader:{label:"Trader",item:"Large_Pouch",order:["homeTrade","homeSpares","homeWishlist"]},
+      seller:{label:"Seller",item:"Gold_Coin",order:["homeInventory","homeSpares","homeMarket"]},
+      player:{label:"Player",item:"Sword",order:["homeDeck","homeWishlist","homeCollection"]},
+      market:{label:"Tracker",item:"Ruby",order:["homeMarket","homeGoal","homeRecent"]}
+    };
   }
-  function saveHomeOrder(order,expand){
-    SETTINGS.homeOrder=order.slice();
+  function homeTemplateIcon(template){
+    var item='<img src="img/ITEM_'+esc(template.item)+'.png" alt="">';
+    // Cross two swords in one grid cell to make the Player icon legible at small sizes.
+    return template.item==="Sword"?item+item:item;
+  }
+  function currentHomeTemplate(){
+    var templates=homeTemplates(), intents=Array.isArray(SETTINGS.onboardIntents)?SETTINGS.onboardIntents:[];
+    var choices=[SETTINGS.homeTemplate].concat(intents);
+    for(var i=0;i<choices.length;i++){
+      if(typeof choices[i]==="string" && Object.prototype.hasOwnProperty.call(templates,choices[i])) return choices[i];
+    }
+    return "collector";
+  }
+  function defaultHomeOrder(role){
+    var templates=homeTemplates();
+    return templates[role || currentHomeTemplate()].order.slice();
+  }
+  function cleanHomeOrder(order,sections){
+    if(!Array.isArray(order)) return null;
+    var keys=order.filter(function(key,i,list){
+      return typeof key==="string" && Object.prototype.hasOwnProperty.call(sections,key) && list.indexOf(key)===i;
+    });
+    // An intentionally empty Home, including old carousel only layouts, is a valid choice.
+    return keys.length || !order.length || order.indexOf("homeFeatured")>=0 ? keys : null;
+  }
+  function homeSectionOrder(sections,role){
+    var current=currentHomeTemplate();
+    role=role||current;
+    var saved=cleanHomeOrder((SETTINGS.homeLayouts||{})[role],sections);
+    if(saved) return saved;
+    if(role===current){
+      var legacy=cleanHomeOrder(SETTINGS.homeOrder,sections);
+      if(legacy) return legacy;
+      // Honour the original independent switches for users who have yet to edit a template.
+      if(!SETTINGS.homeLayouts && ["homeRecent","homeRelease","homeAway"].some(function(k){return typeof SETTINGS[k]==="boolean";})){
+        return defaultHomeOrder("collector").concat(["homeRecent","homeRelease","homeAway"].filter(function(k){return SETTINGS[k]===true;}));
+      }
+    }
+    return defaultHomeOrder(role);
+  }
+  function saveHomeOrder(order,expand,role,drafts){
+    var sections=homeSections(), templates=homeTemplates(), layouts={};
+    if(typeof role!=="string" || !Object.prototype.hasOwnProperty.call(templates,role)) role=currentHomeTemplate();
+    Object.keys(templates).forEach(function(k){
+      layouts[k]=cleanHomeOrder(drafts && drafts[k],sections) || homeSectionOrder(sections,k);
+    });
+    layouts[role]=cleanHomeOrder(order,sections) || defaultHomeOrder(role);
+    SETTINGS.homeTemplate=role;
+    SETTINGS.homeLayouts=layouts;
+    SETTINGS.homeOrder=layouts[role].slice(); // Keep the active order readable by earlier app versions.
     delete SETTINGS.homeFeatured;
     if(expand) SETTINGS.homeOverview=true;
     saveSettings();
   }
   function applyHomeOrder(sections,order){
-    var links=$("homeLinks"), grouped=[], collection=order.indexOf("homeCollection")>=0;
-    // Keep a single live copy of each shortcut, including its touch and click handlers.
-    Object.keys(sections).forEach(function(key){
-      if(sections[key].link && order.indexOf(key)<0) grouped.push(key);
+    function node(key){ return $(sections[key].id||key); }
+    var visible=order.filter(function(key){
+      // These four renderers decide when there is content. Every other section has an empty state.
+      if(["homeGoal","homeRecent","homeRelease","homeAway"].indexOf(key)<0) node(key).hidden=false;
+      return !node(key).hidden;
     });
+    var parked=Object.keys(sections).filter(function(key){
+      node(key).classList.toggle("home-lead",visible[0]===key);
+      return visible.indexOf(key)<0;
+    });
+    // The carousel and editor stay outside both containers. Keep the live nodes and their handlers intact.
     function place(parent,keys){
       keys.forEach(function(key,i){
-        var node=$(sections[key].id||key);
-        if(parent.children[i]!==node) parent.insertBefore(node,parent.children[i]||null);
+        var el=node(key);
+        if(parent.children[i]!==el) parent.insertBefore(el,parent.children[i]||null);
       });
     }
-    place(links,grouped);
-    // When Collection is removed its Customise button stays at the end of Home.
-    place($("homeContent"),collection?order:order.concat("homeCollection"));
-    $("homeOverview").classList.toggle("solo",!grouped.some(function(key){ return !sections[key].off && !$(key).hidden; }));
-    $("homeOverviewBtn").hidden=!collection;
-    $("homeOverview").hidden=!collection || SETTINGS.homeOverview===false;
-    $("homeOverviewBtn").setAttribute("aria-expanded",String(!$("homeOverview").hidden));
-    $("homeEmpty").hidden=order.some(function(key){ return !sections[key].off && !$(key).hidden; });
+    place($("homeLinks"),parked);
+    place($("homeContent"),visible);
+    $("homeEmpty").hidden=!!visible.length;
     $("homeEmpty").textContent=order.length?"No updates to show right now.":"Add a section below the carousel.";
-    $("homeLayoutSummary").textContent=["Carousel"].concat(order.map(function(key){ return sections[key].label; })).join(", ");
+    var name=homeTemplates()[currentHomeTemplate()].label;
+    $("homeLayoutSummary").textContent=name+" · "+(order.length?order.length+(order.length===1?" section":" sections")+" below the carousel":"Carousel only");
+  }
+  function homeTemplateContent(template,order,sections){
+    var names=order.slice(0,3).map(function(k){return sections[k].label;});
+    var summary=names.join(", ")+(order.length>3?" +"+(order.length-3):"");
+    return homeTemplateIcon(template)+'<span>'+esc(template.label)+
+      '<small>'+esc(summary||"Carousel only")+'</small></span>';
   }
   function openHomeLayout(e){
     var sc=$("homeLayoutScrim"), host=$("homeOrder"), add=$("homeAdd"), body=$("homeLayoutBody");
     if(!sc.hidden) return;
-    var opener=e.currentTarget, sections=homeSections(), draft=homeSectionOrder(sections), expand=false;
-    var cancel=$("homeLayoutCancel"), save=$("homeLayoutSave"), status=$("homeLayoutStatus");
+    var opener=e.currentTarget, sections=homeSections(), templates=homeTemplates(), role=currentHomeTemplate(), saved=false;
+    var drafts={}, picker=$("homeTemplates"), choose=$("homeTemplateChoice"), more=$("homeAddChoice");
+    var close=$("homeLayoutClose"), back=$("homeLayoutBack"), save=$("homeLayoutSave"), reset=$("homeLayoutReset"), status=$("homeLayoutStatus");
+    Object.keys(templates).forEach(function(k){ drafts[k]=homeSectionOrder(sections,k); });
+    function view(id,title){
+      $("homeLayoutTitle").textContent=title;
+      [$("homeEditor"),picker,add].forEach(function(page){ page.hidden=page.id!==id; });
+      back.hidden=id==="homeEditor";
+      $("homeLayoutActions").hidden=!back.hidden;
+      status.textContent="";
+      body.scrollTop=0;
+    }
+    function offHint(key){
+      if(!sections[key].off) return "";
+      return key==="homeDeck"?"Player tools are off":"Prices are off";
+    }
     function draw(){
+      var draft=drafts[role], template=templates[role];
+      choose.innerHTML=homeTemplateIcon(template)+'<span><small>Template</small>'+esc(template.label)+
+        '</span><span class="template-change">Change'+icon("chevd")+'</span>';
       $("homeOrderEmpty").hidden=!!draft.length;
       host.innerHTML=draft.map(function(key,i){
-        var s=sections[key], label=esc(s.label);
-        var remove=s.link && draft.indexOf("homeCollection")>=0?"Return "+label+" to Collection":"Remove "+label+" from Home";
+        var label=esc(sections[key].label), hint=offHint(key);
         function arrow(dir,name,disabled){
           return '<button type="button" data-dir="'+dir+'" aria-label="Move '+label+' '+name+'"'+(disabled?' disabled':'')+'>'+icon("chevd")+'</button>';
         }
         return '<div class="ordrow" role="listitem" data-key="'+key+'">'+
-          '<span class="ordgrip" aria-hidden="true">'+icon("grip")+'</span><span>'+label+
-          (s.off?'<small>'+(key==="homeMarket"?"Prices are off":"Player tools are off")+'</small>':'')+'</span>'+
+          '<span class="ordgrip" aria-hidden="true">'+icon("grip")+'</span><span>'+label+(hint?'<small>'+hint+'</small>':'')+'</span>'+
           arrow(-1,"up",i===0)+arrow(1,"down",i===draft.length-1)+
-          '<button type="button" data-remove title="'+remove+'" aria-label="'+remove+'">'+icon("minus")+'</button></div>';
+          '<button type="button" data-remove aria-label="Remove '+label+' from Home">'+icon("minus")+'</button></div>';
       }).join("");
       wireMenuDrag(host,function(list,key){
-        draft=Array.prototype.map.call(list.children,function(row){ return row.getAttribute("data-key"); });
+        drafts[role]=Array.prototype.map.call(list.children,function(row){ return row.getAttribute("data-key"); });
         moved(key);
       },body);
-      var available=Object.keys(sections).filter(function(key){ return draft.indexOf(key)<0 && !sections[key].off; });
-      function button(key){
-        var s=sections[key];
-        return '<button type="button" data-add="'+key+'" aria-label="Add '+esc(s.label)+'">'+icon(s.icon)+'<span>'+esc(s.label)+
-          (s.hint?'<small>'+esc(s.hint)+'</small>':'')+'</span><span class="add-label">'+icon("plus")+'Add</span></button>';
-      }
-      var separate=draft.indexOf("homeCollection")>=0, extra="", links="";
-      available.forEach(function(key){
-        if(separate && sections[key].link) links+=button(key); else extra+=button(key);
-      });
-      add.innerHTML=(extra?'<h4>Add sections</h4>'+extra:'')+
-        (links?'<h4>From Collection</h4><p>Move a shortcut to its own section on Home.</p>'+links:'');
+      more.hidden=draft.length===Object.keys(sections).length;
+      reset.hidden=draft.join(",")===template.order.join(",");
+      reset.innerHTML=icon("refresh")+"Reset to "+esc(template.label.toLowerCase())+" layout";
+    }
+    function editor(){
+      view("homeEditor","Customise Home");
+      draw();
     }
     function focusRow(key,dir){
       var row=host.querySelector('[data-key="'+key+'"]');
-      var target=row?(row.querySelector('[data-dir="'+dir+'"]:not(:disabled)')||row.querySelector("button:not(:disabled)")):add.querySelector("button");
-      if(target){ target.focus({preventScroll:true}); target.scrollIntoView({block:"nearest"}); }
+      var target=row?(row.querySelector('[data-dir="'+dir+'"]:not(:disabled)')||row.querySelector("button:not(:disabled)")):more;
+      target.focus({preventScroll:true}); target.scrollIntoView({block:"nearest"});
     }
     function moved(key,dir){
       draw();
-      status.textContent=sections[key].label+" moved to position "+(draft.indexOf(key)+1)+" of "+draft.length;
+      status.textContent=sections[key].label+" moved to position "+(drafts[role].indexOf(key)+1)+" of "+drafts[role].length;
       if(dir) focusRow(key,dir);
     }
+    choose.onclick=function(){
+      picker.innerHTML='<p>Each template remembers your layout. Your goal and Pal stay with you.</p>'+
+        Object.keys(templates).map(function(k){
+          return '<button type="button" class="home-template-row" data-template="'+k+'" aria-pressed="'+(role===k)+'">'+
+            homeTemplateContent(templates[k],drafts[k],sections)+icon("check")+'</button>';
+        }).join("");
+      view("homeTemplates","Switch template"); back.focus({preventScroll:true});
+    };
+    picker.onclick=function(ev){
+      var b=ev.target.closest("[data-template]"); if(!b) return;
+      role=b.getAttribute("data-template");
+      editor(); choose.focus({preventScroll:true});
+      status.textContent=templates[role].label+" selected. Save layout to apply.";
+    };
     host.onclick=function(ev){
       var b=ev.target.closest("button"); if(!b || b.disabled) return;
-      var key=b.closest("[data-key]").getAttribute("data-key"), i=draft.indexOf(key);
+      var draft=drafts[role], key=b.closest("[data-key]").getAttribute("data-key"), i=draft.indexOf(key);
       if(b.hasAttribute("data-remove")){
         draft.splice(i,1); draw();
-        status.textContent=sections[key].label+(sections[key].link && draft.indexOf("homeCollection")>=0?" returned to Collection":" removed from Home");
+        status.textContent=sections[key].label+" removed from Home";
         focusRow(draft[Math.min(i,draft.length-1)]);
       }else{
         var dir=Number(b.getAttribute("data-dir"));
         draft.splice(i,1); draft.splice(i+dir,0,key); moved(key,dir);
       }
     };
+    more.onclick=function(){
+      add.innerHTML=Object.keys(sections).filter(function(k){ return drafts[role].indexOf(k)<0; }).map(function(key){
+        var s=sections[key], hint=offHint(key)||s.hint;
+        return '<button type="button" data-add="'+key+'" aria-label="Add '+esc(s.label)+'">'+icon(s.icon)+'<span>'+esc(s.label)+
+          (hint?'<small>'+esc(hint)+'</small>':'')+'</span>'+icon("plus")+'</button>';
+      }).join("");
+      view("homeAdd","Add a section"); back.focus({preventScroll:true});
+    };
     add.onclick=function(ev){
       var b=ev.target.closest("[data-add]"); if(!b) return;
       var key=b.getAttribute("data-add");
-      if(key==="homeCollection") expand=true;
-      draft.push(key); draw(); focusRow(key,-1);
+      drafts[role].push(key); editor(); focusRow(key,-1);
       status.textContent=sections[key].label+" added to Home";
     };
-    $("homeLayoutReset").onclick=function(){
-      draft=defaultHomeOrder(); expand=true; draw(); body.scrollTop=0;
+    back.onclick=function(){
+      var target=add.hidden?choose:more;
+      editor(); target.focus(); target.scrollIntoView({block:"nearest"});
+    };
+    reset.onclick=function(){
+      drafts[role]=defaultHomeOrder(role); editor(); choose.focus({preventScroll:true});
       status.textContent="Default order restored. Save layout to apply.";
     };
     save.onclick=function(){
-      saveHomeOrder(draft,expand); renderHome(); dismissOverlay(); toast("Home layout saved");
+      saveHomeOrder(drafts[role],false,role,drafts); saved=true;
+      renderHome(); dismissOverlay(); toast("Home layout saved");
     };
-    cancel.onclick=dismissOverlay;
+    close.onclick=$("homeLayoutCancel").onclick=dismissOverlay;
     sc.onclick=function(ev){ if(ev.target===sc) dismissOverlay(); };
     sc.onkeydown=function(ev){
       if(ev.key!=="Tab") return;
-      if(ev.shiftKey && ev.target===cancel){ ev.preventDefault(); save.focus(); }
-      else if(!ev.shiftKey && ev.target===save){ ev.preventDefault(); cancel.focus(); }
+      var buttons=Array.prototype.filter.call(sc.querySelectorAll("button:not(:disabled)"),function(b){return !b.closest("[hidden]");});
+      var first=buttons[0], last=buttons[buttons.length-1];
+      if(ev.shiftKey && ev.target===first){ ev.preventDefault(); last.focus(); }
+      else if(!ev.shiftKey && ev.target===last){ ev.preventDefault(); first.focus(); }
     };
-    status.textContent=""; draw(); sc.hidden=false; body.scrollTop=0;
-    openOverlay(function(){ sc.hidden=true; opener.focus({preventScroll:true}); });
-    cancel.focus({preventScroll:true});
+    editor(); sc.hidden=false; body.scrollTop=0;
+    openOverlay(function(){
+      sc.hidden=true; opener.focus({preventScroll:true});
+      if(saved && opener===$("homeEdit")) requestAnimationFrame(function(){ window.scrollTo(0,0); });
+    });
+    close.focus({preventScroll:true});
   }
   function setupHomePreferences(){
     var group=$("settingsHome"), holder=group.parentNode;
     holder.insertBefore(group,holder.firstChild);
     $("homeGoalChoice").onclick=openGoalPicker;
     $("ringPalButton").onclick=$("ringPalChoice").onclick=openRingPalPicker;
-    $("homeOverviewBtn").onclick=function(){
-      SETTINGS.homeOverview=$("homeOverview").hidden; saveSettings(); renderHome();
-    };
     $("homeEdit").onclick=$("homeLayoutChoice").onclick=openHomeLayout;
     // Associate the explanatory titles with the original controls too.
     Array.prototype.forEach.call(document.querySelectorAll(".settings-group .setrow"),function(row){
@@ -18400,7 +18592,7 @@ label.acctsetrow { align-items:center; }
     var note=mode==="sold"?"Last sold":"Live listings";
     if(card) note=card.id+" · "+note;
     else if(cov.total>cov.priced) note+=" · "+cov.priced+" of "+cov.total+" priced";
-    return {title:title,card:card,met:met,percent:pct,reading:known?money(current):"No price yet",
+    return {title:title,card:card,met:met,percent:pct,known:known,reading:known?money(current):"No price yet",
       target:money(target)+(card?(below?" or less":" or more"):""),note:note};
   }
   // Celebrate a just completed set briefly. A permanent reward survives removing a
@@ -18444,6 +18636,317 @@ label.acctsetrow { align-items:center; }
     resetCardQuery();
     missingGoal=kind; showPage("missing");
   }
+  // Build optional Home sections only when selected. A collapsed list holds no hidden card artwork.
+  function homeExtraList(id, feature, rows){
+    var node=$(id), pane=document.createElement("div"), trigger;
+    pane.className="hx-list"; pane.id=id+"Details"; pane.hidden=true;
+    feature.click=function(){
+      pane.hidden=!pane.hidden;
+      trigger.setAttribute("aria-expanded",String(!pane.hidden));
+      pane.textContent="";
+      if(pane.hidden) return;
+      rows.forEach(function(row){
+        var el=document.createElement(row.click?"button":"div");
+        if(row.click){ el.type="button"; el.onclick=row.click; }
+        el.className="hx-row";
+        el.innerHTML=(row.card?'<img loading="lazy" alt="" src="'+esc(imgSrc(row.card))+'">':icon(row.icon||"info"))+
+          '<span>'+esc(row.title)+(row.sub?'<small>'+esc(row.sub)+'</small>':'')+'</span>'+
+          (row.value?'<b>'+esc(row.value)+'</b>':row.click?icon("chev"):"");
+        pane.appendChild(el);
+      });
+    };
+    homeFeature(id,feature);
+    trigger=node.querySelector("button");
+    trigger.setAttribute("aria-expanded","false");
+    trigger.setAttribute("aria-controls",pane.id);
+    node.appendChild(pane);
+  }
+
+  // The order in which the user selects items is also their order on Home.
+  function homePickItems(title, items, selected, defaults, commit){
+    var reset=false, sc=document.createElement("div"), opener=document.activeElement, draft=selected.slice(), key=homeCollectionKey();
+    sc.className="askscrim hx-choices";
+    sc.innerHTML='<div class="askbox" role="dialog" aria-modal="true" aria-labelledby="hxTitle">'+
+      '<h3 id="hxTitle">'+esc(title)+'</h3><p>Choose in the order you want. Tap again to remove.</p>'+
+      '<input type="search" placeholder="Search" aria-label="Search '+esc(title)+'">'+
+      '<div class="hx-options"></div><div class="askbtns"><button type="button" class="hx-change">Reset</button>'+
+      '<button type="button" class="hx-cancel">Cancel</button><button type="button" class="ok">Save</button></div></div>';
+    var search=sc.querySelector("input"), host=sc.querySelector(".hx-options"), saveBtn=sc.querySelector(".ok");
+    function paint(){
+      saveBtn.disabled=!reset && !draft.length;
+      Array.prototype.forEach.call(host.children,function(btn){
+        var pos=draft.indexOf(btn.getAttribute("data-item"));
+        btn.setAttribute("aria-pressed",String(pos>=0));
+        btn.lastElementChild.textContent=pos>=0?String(pos+1):"";
+      });
+    }
+    function fill(){
+      var query=fold(search.value.trim());
+      var choices=items.filter(function(item){ return fold(item.label).indexOf(query)>=0; });
+      host.innerHTML=choices.map(function(item){
+        return '<button type="button" class="hx-pick" data-item="'+esc(item.key)+'">'+
+          (item.pic?'<img loading="lazy" alt="" src="'+esc(item.pic)+'">':icon(item.icon))+
+          '<span>'+esc(item.label)+'</span><b></b></button>';
+      }).join("");
+      if(!choices.length) host.textContent="No matches";
+      host.scrollTop=0; paint();
+    }
+    host.onclick=function(e){
+      var btn=e.target.closest("[data-item]"); if(!btn) return;
+      var item=btn.getAttribute("data-item"), pos=draft.indexOf(item);
+      reset=false;
+      if(pos>=0) draft.splice(pos,1); else draft.push(item);
+      paint();
+    };
+    search.oninput=fill;
+    sc.querySelector(".hx-change").onclick=function(){ reset=true; draft=defaults.slice(); search.value=""; fill(); };
+    sc.querySelector(".hx-cancel").onclick=dismissOverlay;
+    sc.onclick=function(e){ if(e.target===sc) dismissOverlay(); };
+    sc.onkeydown=function(e){
+      if(e.key!=="Tab") return;
+      var last=saveBtn.disabled?sc.querySelector(".hx-cancel"):saveBtn;
+      if(e.shiftKey && e.target===search){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && e.target===last){ e.preventDefault(); search.focus(); }
+    };
+    saveBtn.onclick=function(){
+      if(key!==homeCollectionKey()){ dismissOverlay(); toast("Collection changed. Try again."); return; }
+      commit(draft,reset); saveSettings(); dismissOverlay();
+    };
+    // Surface active choices first, keeping the rest alphabetic or in app navigation order.
+    items=items.slice().sort(function(a,b){
+      var i=draft.indexOf(a.key), j=draft.indexOf(b.key);
+      return (i<0?items.length:i)-(j<0?items.length:j);
+    });
+    document.body.appendChild(sc); fill();
+    openOverlay(function(){
+      sc.remove();
+      if(opener && opener.id) opener=$(opener.id);
+      if(opener && opener.focus) opener.focus({preventScroll:true});
+    });
+    sc.querySelector(".hx-cancel").focus({preventScroll:true});
+  }
+
+  function homeExtraHeader(label,editId){
+    return '<div class="hx-cap"><h2>'+esc(label)+'</h2><button type="button" aria-haspopup="dialog" id="'+editId+
+      '" aria-label="Edit '+esc(label)+'">Edit</button></div>';
+  }
+  function renderHomeFavouritePals(){
+    var node=$("homeFavouritePals"), key=homeCollectionKey();
+    var groups=palGroups().filter(function(g){ return g.total; });
+    var picks=(SETTINGS.homePalPicks||{})[key], favs=groups.filter(function(g){
+      return g.cards.some(function(c){ return isFav(c.id); });
+    }).map(function(g){ return g.name; });
+    var names=Array.isArray(picks)?picks:favs;
+    var chosen=groups.filter(function(g){ return names.indexOf(g.name)>=0; });
+    chosen.sort(function(a,b){ return names.indexOf(a.name)-names.indexOf(b.name); });
+    node.innerHTML=homeExtraHeader("Favourite Pals","hxEditPals")+
+      (chosen.length?chosen.map(function(g){
+        return '<button type="button" class="hx-pal" data-pal-name="'+esc(g.name)+'">'+
+          '<img loading="lazy" alt="" src="'+esc(palImgSrc(g))+'"><span><small>'+g.owned+' / '+g.total+'</small>'+esc(g.name)+
+          homeTrack(g.percent,true)+'</span></button>';
+      }).join(""):'<p class="hx-note">Choose Pals to track every card printed for them.</p>');
+    node.onclick=function(e){
+      var b=e.target.closest("[data-pal-name]"); if(b) openPalGoal(b.getAttribute("data-pal-name"));
+    };
+    $("hxEditPals").onclick=function(){
+      var items=groups.map(function(g){return {label:g.name,key:g.name,pic:palImgSrc(g)};});
+      items.sort(function(a,b){return a.label.localeCompare(b.label);});
+      homePickItems("Favourite Pals",items,chosen.map(function(g){return g.name;}),favs,function(list,reset){
+        if(!plainObj(SETTINGS.homePalPicks)) SETTINGS.homePalPicks={};
+        if(reset) delete SETTINGS.homePalPicks[key]; else SETTINGS.homePalPicks[key]=list;
+        renderHomeFavouritePals();
+      });
+    };
+  }
+  function renderHomeQuick(){
+    var node=$("homeQuick"), key=currentHomeTemplate(), defaults=["scan","missing","wishlist"];
+    var items=navPages(true).filter(function(pg){ return pg.key!=="home"; });
+    items.forEach(function(pg){ if(pg.key==="scan") pg.label="Add cards"; });
+    var saved=(SETTINGS.homeActions||{})[key], names=Array.isArray(saved)?saved:defaults;
+    var chosen=items.filter(function(pg){return names.indexOf(pg.key)>=0;});
+    chosen.sort(function(a,b){return names.indexOf(a.key)-names.indexOf(b.key);});
+    node.innerHTML=homeExtraHeader("Quick actions","hxEditQuick")+'<div class="hx-grid">'+chosen.map(function(pg,i){
+      return '<button type="button" data-quick-index="'+i+'">'+icon(pg.disabled?"lock":pg.icon)+esc(pg.label)+'</button>';
+    }).join("")+'</div>';
+    node.onclick=function(e){
+      var b=e.target.closest("[data-quick-index]"); if(!b) return;
+      var pg=chosen[+b.getAttribute("data-quick-index")];
+      if(pg.disabled) revealSettings($(pg.disabled)); else showPage(pg.key);
+    };
+    $("hxEditQuick").onclick=function(){
+      homePickItems("Quick actions",items,chosen.map(function(pg){return pg.key;}),defaults,function(list){
+        if(!plainObj(SETTINGS.homeActions)) SETTINGS.homeActions={};
+        SETTINGS.homeActions[key]=list; renderHomeQuick();
+      });
+    };
+  }
+
+  function homeExtraPricesOff(id){
+    var needPrices=SETTINGS.mode==="collector";
+    if(!needPrices && (id!=="homeProfit" || trackPaidOn())) return false;
+    var title=needPrices?"Prices are off":"Paid amount is off";
+    homeFeature(id,{title:title,sub:"Change this in Settings",compactSub:title,icon:"lock",action:"Open Settings",click:function(){
+      revealSettings($("settingsMarket"),$(needPrices?"setPrices":"setTrackPaid").closest(".setrow"));
+    }});
+    return true;
+  }
+  function homeAlertRows(){
+    var rows=[];
+    // Native alerts are evaluated against the nightly book in their original region and basis.
+    priceWatch().forEach(function(a){
+      var c=cardById(a.id); if(!c) return;
+      var same=a.r===ebayReg() && a.c===REGION_CUR[a.r], p=same?alertPriceOf(c.id,a.m):0;
+      var limit=a.k==="up"?a.b*(100+a.v)/100:a.k==="down"?a.b*(100-a.v)/100:a.v;
+      var reached=p>0 && (a.k==="above" || a.k==="up" ? p>=limit : p<=limit);
+      rows.push({card:c,title:c.name,sub:priceAlertText(a)+(reached?" · Now "+moneyIn(p,a.c):""),reached:reached,
+        value:reached?"Reached":p?moneyIn(p,a.c):same?"Waiting":"Other market",click:function(){ openDetail(c); }});
+    });
+    // Wishlist buy prices are also available in the PWA. Use the exact valuation the Wishlist uses.
+    Object.keys(STATE.wishlist||{}).forEach(function(id){
+      var c=cardById(id), t=wishTarget(id); if(!c || !(t>0)) return;
+      var p=+mktOf(id)||0, reached=p>0 && p<=t;
+      rows.push({card:c,title:c.name,sub:"Wishlist · "+money(t)+" or less"+(reached?" · Now "+money(p):""),reached:reached,
+        value:reached?"Reached":p>0?money(p):"Waiting",click:function(){openDetail(c);}});
+    });
+    return rows.sort(function(a,b){ return Number(b.reached)-Number(a.reached); });
+  }
+  function renderHomeMoney(id,held){
+    if(homeExtraPricesOff(id)) return;
+    var mode=priceMode(), rows=[], sub, title;
+    function market(){ pdMode=priceMode(); showPage("portfolio"); }
+    if(id==="homeProfit"){
+      var basis=collectionCostBasis(mode), cover=priceCoverage(mode);
+      if(!basis.copies){
+        homeFeature(id,{title:"No costs recorded",sub:"Add the amount paid on a card or sealed item.",icon:"chart",
+          action:"Browse cards",click:openAllCards});
+        return;
+      }
+      // Never count an unpriced copy as a loss. Match the coverage gate in the Market page.
+      if(cover.priced<cover.total){
+        title="Waiting for prices"; sub=money(basis.cost)+" recorded cost";
+      } else {
+        title=(basis.gain<0?"Down ":basis.gain>0?"Up ":"")+money(Math.abs(basis.gain));
+        sub=money(basis.cost)+" paid · "+money(basis.value)+" estimated";
+      }
+      homeFeature(id,{title:title,sub:sub,compactSub:title+" · "+sub,icon:"chart",action:"View costs",click:function(){
+        market(); var box=$("pdHost").querySelector(".pcost.paidui"); if(box) box.scrollIntoView({block:"center"});
+      }});
+      return;
+    }
+    if(id==="homeAlerts"){
+      rows=homeAlertRows();
+      if(!rows.length){
+        homeFeature(id,{title:"No targets yet",sub:"Set a buy price on a wishlist card.",icon:"bell",action:"View wishlist",
+          click:function(){showPage("wishlist");}});
+        return;
+      }
+      var count=rows.filter(function(row){return row.reached;}).length;
+      title=count+(count===1?" target reached":" targets reached");
+      sub=rows.length+(rows.length===1?" price target":" price targets");
+      var images=rows.slice(0,2).map(function(row){return row.card;});
+      rows.push({title:"Manage wishlist prices",icon:"star",click:function(){wishPlanOpen=true; showPage("wishlist");}});
+      if(nativePushIface()) rows.push({title:"Manage notifications",icon:"bell",click:function(){
+        revealSettings($("priceAlertList").closest("details"),$("setNotifPrice").closest(".setrow"));
+      }});
+      homeExtraList(id,{title:title,sub:sub,compactSub:title,action:"View targets",cards:images},rows);
+      return;
+    }
+    var movers=id==="homeMovers";
+    held.forEach(function(c){
+      var e=own[c.id], amount=0, label="";
+      if(movers){
+        // The live book is the only source that includes the prior nightly quote.
+        var now=+PRICEBOOK[c.id], prev=+PRICEPREV[c.id]; if(!(now>0 && prev>0)) return;
+        var change=(now-prev)/prev*100; amount=Math.abs(change); if(amount<=.05) return;
+        label=(change>0?"Up ":"Down ")+amount.toFixed(1)+"%";
+      } else {
+        // Rank each distinct card by its most valuable single copy, including graded copies.
+        amount=rawCount(e.qty)?+unitOf(c.id,mode)||0:0;
+        (e.graded||[]).forEach(function(g){ if(g && +g.value>amount) amount=+g.value; });
+        if(!(amount>0)) return;
+        label=money(amount);
+      }
+      rows.push({title:c.name,card:c,sub:c.id,value:label,amount:amount,click:function(){openDetail(c);}});
+    });
+    rows.sort(function(a,b){return b.amount-a.amount;});
+    if(!rows.length){
+      homeFeature(id,{title:!held.length?"No cards yet":movers?"No changes yet":"No prices yet",
+        sub:!held.length?"Add cards to your collection.":movers?"No changes in daily listings yet.":"Waiting for card values.",
+        icon:"chart",action:held.length?"View market":"Add cards",click:held.length?market:function(){showPage("scan");}});
+      return;
+    }
+    rows=rows.slice(0,5);
+    var first=rows[0], top=first.title.split(" – ")[0];
+    homeExtraList(id,{title:top,sub:first.value+(movers?" · Daily listings":" · Per copy"),compactSub:top+" · "+first.value,
+      action:"View cards",cards:rows.slice(0,2).map(function(row){return row.card;})},rows);
+  }
+
+  function renderHomeExtras(order){
+    var held, spares=[], spareCount=0, copies=0;
+    function ownedCards(){
+      if(!held) held=CARDS.filter(function(c){return has(o(c.id));});
+      return held;
+    }
+    function browse(view){
+      openAllCards();
+      var chip=$("viewChips").querySelector('[data-view="'+view+'"]'); if(chip) chip.click();
+    }
+    if(order.indexOf("homeTrade")>=0 || order.indexOf("homeSpares")>=0){
+      ownedCards().forEach(function(c){
+        var free=extraCopies(c.id,o(c.id));
+        if(free>1){ spares.push(c); spareCount+=free-1; }
+      });
+    }
+    if(order.indexOf("homeTrade")>=0){
+      var draft=tradeRead(), pending=tradeHasLines(draft);
+      var pair=pending?Object.keys(draft.give).concat(Object.keys(draft.get)).map(cardById):
+        [spares[0],CARDS.filter(function(c){ return isWished(c.id) && !has(o(c.id)); })[0]];
+      pair=pair.filter(Boolean).slice(0,2);
+      homeFeature("homeTrade",{title:pending?"Trade in progress":"Trade checker",
+        sub:pending?"Give "+tradeSideCopies(draft.give)+" · Get "+tradeSideCopies(draft.get):"Compare what you give and what you get.",
+        action:pending?"Continue trade":"Start a trade",cards:pair,icon:"swap",click:function(){showPage("trades");}});
+    }
+    if(order.indexOf("homeSpares")>=0){
+      var quantity=spareCount+(spareCount===1?" extra copy":" extra copies"), kinds=spares.length+(spares.length===1?" card":" cards");
+      homeFeature("homeSpares",{title:spareCount?quantity:"No spares yet",
+        sub:spareCount?kinds+" with spare copies":"Duplicates outside built decks appear here.",
+        compactSub:spareCount?quantity+" across "+kinds:"No spare copies yet",
+        action:spareCount?"View spares":"Browse cards",cards:spares.slice(0,2),icon:"copy",
+        click:function(){ if(spareCount) browse("extras"); else openAllCards(); }});
+    }
+    if(order.indexOf("homeInventory")>=0){
+      ownedCards().forEach(function(c){ copies+=copiesOf(o(c.id)); });
+      var total=copies+(copies===1?" card":" cards"), unique=held.length+" unique";
+      var inv={title:total,sub:unique+(held.length===1?" card":" cards"),compactSub:total+" · "+unique,pal:"Grizzbolt",action:"View inventory"};
+      if(copies){
+        var options=[
+          {icon:"grid",title:"View owned cards",click:function(){browse("owned");}},
+          {icon:"download",title:"Save printable inventory",sub:"Includes sealed products, without prices",click:function(){doExportReport(false);}}
+        ];
+        if(SETTINGS.mode!=="collector") options.push({icon:"chart",title:"Save inventory with prices",click:function(){doExportReport(true);}});
+        homeExtraList("homeInventory",inv,options);
+      } else {
+        inv.sub=inv.compactSub="Add your first card"; inv.action="Add cards"; inv.click=function(){showPage("scan");};
+        homeFeature("homeInventory",inv);
+      }
+    }
+    if(order.indexOf("homeTrades")>=0){
+      var recent=(Array.isArray(STATE.trades)?STATE.trades:[]).slice().sort(tradeNewer)[0];
+      var cards=recent?recent.give.concat(recent.get).map(function(line){return cardById(line.id);}).filter(Boolean).slice(0,2):[];
+      homeFeature("homeTrades",{title:recent?recent.note||"Last trade":"No saved trades",
+        sub:recent?tradeHistCopies(recent)+(recent.at?" · "+relTime(recent.at):""):"Save a trade to see it here.",
+        compactSub:recent?tradeHistCopies(recent)+(recent.colName?" · "+recent.colName:""):"No saved trades yet",
+        action:recent?"View history":"Start a trade",icon:"swap",cards:cards,click:function(){
+          showPage("trades"); if(recent) $("tradeHist").scrollIntoView({block:"center"});
+        }});
+    }
+    if(order.indexOf("homeFavouritePals")>=0) renderHomeFavouritePals();
+    if(order.indexOf("homeQuick")>=0) renderHomeQuick();
+    ["homeMovers","homeTopCards","homeProfit","homeAlerts"].forEach(function(id){
+      if(order.indexOf(id)>=0) renderHomeMoney(id,ownedCards());
+    });
+  }
+
   function renderHomeFocus(owned, sphere, closest, deck, wish, order){
     var pref=savedHomeGoal(), auto=pref.kind==="auto";
     var kind=homeTarget(pref.kind,owned,sphere,closest,deck,wish);
@@ -18464,7 +18967,7 @@ label.acctsetrow { align-items:center; }
     var title=kind==="start"?"Add your first card":kind==="price"?price.title:
       kind==="deck"?(goal?goal.deck.name:"Choose a deck"):kind==="wishlist"?(wish.total?"Your wanted cards":"Start your wishlist"):
       kind==="master"?"Your collection":!goal || !goal.total?"Choose another goal":
-      kind==="set"?SETS[goal.set].name:kind==="pal"?goal.name:goal.track.name;
+      kind==="set"?SETS[goal.set].name.replace(/^Booster · /,""):kind==="pal"?goal.name:goal.track.name;
     if(complete) label=kind==="sphere"?"Set Sphere earned":"Goal complete";
     if(price && price.met) label="Price goal reached";
     var items=goal?goal.items:[];
@@ -18478,8 +18981,8 @@ label.acctsetrow { align-items:center; }
       }).map(function(c){return {card:c};});
     }
     if(price && price.card) cards=[price.card];
-    else if(price && owned) cards=inBinder.slice().sort(function(a,b){return addedAt(b.id)-addedAt(a.id);}).slice(0,3);
-    else cards=homePicks(items,3);
+    else if(price && owned) cards=inBinder.slice().sort(function(a,b){return addedAt(b.id)-addedAt(a.id);}).slice(0,1);
+    else cards=homePicks(items,1);
     // A catalogue preview is available offline, including before the first addition.
     if(!cards.length){
       ["EBP01-006SR","EBP01-025SSP","EBP01-049SSP"].forEach(function(id){ var c=byNumberIdx[id]; if(c) cards.push(c); });
@@ -18499,15 +19002,14 @@ label.acctsetrow { align-items:center; }
     }
     if(price){
       progress='<div class="price-goal">'+(price.paused?"":'<strong>'+esc(price.reading)+'</strong><span>Goal '+esc(price.target)+'</span>')+
-        '<small>'+esc(price.note)+'</small>'+(!price.paused && !price.card?'<div class="goal-track"><span style="width:'+price.percent+'%"></span></div>':'')+'</div>';
+        '<small>'+esc(price.note)+'</small>'+homeTrack(price.percent,price.known)+'</div>';
       action=price.paused?"Edit price goal":price.card?"View card":"View market";
     }else if(goal && goal.total){
-      var emblem=kind==="sphere"?sphereSVG(goal.track.sphere.c,"focus"):icon({deck:"layers",wishlist:"star",master:"grid",set:"book",pal:"statue"}[kind]);
+
       var dest={sphere:"View rewards",deck:"View deck",wishlist:"View wishlist",pal:"View Pal cards",set:"View set",master:"View collection"}[kind];
       var pct=complete?100:Math.min(99,goal.percent);
       progress='<button type="button" class="goal-meter" id="homeProgress" aria-label="'+goal.owned+' of '+goal.total+' collected. '+dest+'">'+
-        '<span class="goal-icon">'+emblem+'</span><span class="goal-count"><strong>'+goal.owned+' / '+goal.total+'</strong> collected</span>'+
-        '<strong class="goal-percent">'+pct+'%</strong><span class="goal-track"><span style="width:'+pct+'%"></span></span></button>';
+        '<span class="goal-count"><strong>'+goal.owned+'</strong> / '+goal.total+(goal.total===1?" card":" cards")+'</span>'+homeTrack(pct,true)+'</button>';
       var noun=kind==="deck"?(goal.remaining===1?"copy":"copies"):(goal.remaining===1?"card":"cards");
       action=complete?dest:kind==="pal"?"View "+goal.name+" cards":"View "+goal.remaining+" missing "+noun;
     }else if(kind==="start"){
@@ -18517,24 +19019,31 @@ label.acctsetrow { align-items:center; }
     }
     $("homeGoalSummary").textContent=auto?"Automatic · "+activeCol().name:title+" · "+activeCol().name;
     $("homeGoalChoice").textContent=auto?"Choose goal":"Edit goal";
-    target.innerHTML='<div class="goal-label"><span>'+esc(label)+'</span><button type="button" id="homeChoose" aria-haspopup="dialog">'+(auto?"Choose goal":"Edit goal")+icon("chevd")+'</button></div><h2>'+esc(title)+'</h2>'+
-      '<div class="goal-fan fan-'+cards.length+'"><svg class="goal-orbit" viewBox="0 0 400 224" fill="none" aria-hidden="true">'+
-        '<ellipse cx="200" cy="117" rx="195" ry="96"/><ellipse cx="200" cy="117" rx="189" ry="91" stroke-dasharray="1 6" stroke-width="4"/></svg>'+
-        cards.map(function(c){ return homeCardLink(c,false); }).join("")+'</div>'+progress+
-      '<button type="button" class="home-primary" id="homeMainAction">'+(kind==="start"?action:esc(action)+icon("forward"))+'</button>'+
-      (kind!=="start"?"":'<div class="home-first"><button type="button" id="homeBrowse">Browse cards</button><button type="button" id="homeImport">Import a list</button></div>');
-    $("homeChoose").onclick=openGoalPicker;
-    $("homeMainAction").onclick=function(){
-      if(kind==="start"){ showPage("scan"); var scanner=$(IS_NATIVE?"qScanBtn":"qMultiBtn"); if(scanner && !scanner.disabled && scanner.offsetWidth) scanner.click(); }
-      else if(kind==="wishlist" && !wish.total) openAllCards();
-      else if(price || complete || kind==="deck" && (!goal || !goal.total)) openRelated();
-      else if(goal && goal.total) openHomeGoal(kind,goal);
-      else openGoalPicker();
-    };
-    if($("homeProgress")) $("homeProgress").onclick=openRelated;
-    if(kind==="start"){
-      $("homeBrowse").onclick=openAllCards;
-      $("homeImport").onclick=function(){ openFileIO("import"); };
+    var invite=auto && currentHomeTemplate()==="market" && !(SETTINGS.homeGoals||{})[homeCollectionKey()];
+    target.classList.toggle("invite",invite);
+    if(invite){
+      target.innerHTML='<button type="button" class="price-invite" id="homeChoose" aria-haspopup="dialog">'+icon("award")+
+        '<strong>Set a price goal</strong><small>Choose a card or collection value.</small>'+overviewArrow()+'</button>';
+      $("homeChoose").onclick=function(){ openGoalPicker("price"); };
+    } else {
+      target.innerHTML='<div class="goal-copy"><button type="button" id="homeChoose" aria-label="Choose goal, currently '+esc(label)+'" aria-haspopup="dialog">'+esc(label)+icon("chevd")+'</button>'+
+        '<h2>'+esc(title)+'</h2>'+progress+
+        '<button type="button" class="home-primary'+(kind==="start"?" scan-first":"")+'" id="homeMainAction">'+(kind==="start"?action:esc(action)+icon("forward"))+'</button></div>'+
+        (cards.length?homeCardLink(cards[0],false):"")+
+        (kind!=="start"?"":'<div class="home-first"><button type="button" id="homeBrowse">Browse cards</button><button type="button" id="homeImport">Import a list</button></div>');
+      $("homeChoose").onclick=openGoalPicker;
+      $("homeMainAction").onclick=function(){
+        if(kind==="start"){ showPage("scan"); var scanner=$(IS_NATIVE?"qScanBtn":"qMultiBtn"); if(scanner && !scanner.disabled && scanner.offsetWidth) scanner.click(); }
+        else if(kind==="wishlist" && !wish.total) openAllCards();
+        else if(price || complete || kind==="deck" && (!goal || !goal.total)) openRelated();
+        else if(goal && goal.total) openHomeGoal(kind,goal);
+        else openGoalPicker();
+      };
+      if($("homeProgress")) $("homeProgress").onclick=openRelated;
+      if(kind==="start"){
+        $("homeBrowse").onclick=openAllCards;
+        $("homeImport").onclick=function(){ openFileIO("import"); };
+      }
     }
     var recent=$("homeRecent"), release=$("homeRelease"), next=nextHomeReleaseGroup();
     recent.hidden=order.indexOf("homeRecent")<0;
@@ -18546,8 +19055,13 @@ label.acctsetrow { align-items:center; }
         var rest=(owned?inBinder:CARDS.slice(4,35)).filter(function(c){ return strip.indexOf(c)<0; });
         strip=strip.concat(homePicks(rest.map(function(c){return {card:c};}),4-strip.length));
       }
-      recent.innerHTML='<div class="recent-title"><h3>'+heading+'</h3><button type="button" id="homeAll">All cards'+icon("chev")+'</button></div>'+
-        '<div class="recent-cards">'+strip.map(function(c){ return homeCardLink(c,true); }).join("")+'</div>';
+      var n=Object.keys(recentIds()).length, expanded=recent.querySelector('[aria-expanded="true"]');
+      var hint=n?n+(n===1?" card":" cards")+" in your last session":owned?"View your cards":"Browse the catalogue";
+      recent.innerHTML='<button type="button" class="recent-toggle home-feature" aria-expanded="'+!!expanded+'" aria-controls="recentDetails">'+
+        '<span class="home-image">'+homeCards(strip)+'</span><span class="home-info"><strong>'+heading+'</strong><small>'+hint+'</small></span>'+overviewArrow()+'</button>'+
+        '<div class="recent-details" id="recentDetails"><div class="recent-title"><h3>'+heading+'</h3><button type="button" id="homeAll">All cards'+icon("chev")+'</button></div>'+
+        '<div class="recent-cards">'+strip.map(function(c){ return homeCardLink(c,true); }).join("")+'</div></div>';
+      recent.firstElementChild.onclick=function(){ this.setAttribute("aria-expanded",String(this.getAttribute("aria-expanded")!=="true")); };
       $("homeAll").onclick=openAllCards;
     }
     release.hidden=order.indexOf("homeRelease")<0 || !next;
@@ -18560,10 +19074,7 @@ label.acctsetrow { align-items:center; }
       var b=e.target.closest("[data-home-id]"), c=b && byNumberIdx[b.getAttribute("data-home-id").toUpperCase()];
       if(c) openDetail(c);
     };
-    // Only deduplicate the grouped shortcuts. A section chosen explicitly always has a place.
-    var goalVisible=!$("homeFocus").hidden;
-    $("homeSphere").hidden=order.indexOf("homeSphere")<0 && goalVisible && kind==="sphere" && (!sphere || !!(goal && sphere.set===goal.set));
-    $("homeClosest").hidden=order.indexOf("homeClosest")<0 && !!(closest && (goalVisible && kind==="set" && goal && closest.set===goal.set || sphere && sphere.set===closest.set));
+
   }
   function renderHome(){
     var sections=homeSections(), order=homeSectionOrder(sections);
@@ -18573,14 +19084,6 @@ label.acctsetrow { align-items:center; }
     var wishCards=CARDS.filter(function(c){ return isWished(c.id)&&!has(o(c.id)); }), deckWish=deck?wishCards.filter(function(c){ return deck.items.some(function(item){return item.card.id===c.id;}); }).length:0, sphereWish=sphere?wishCards.filter(function(c){ return sphere.items.some(function(item){return item.card.id===c.id;}); }).length:0, drops=wishCards.filter(function(c){ var now=+PRICEBOOK[c.id]||0, before=+PRICEPREV[c.id]||0; return now>0&&before>0&&now<before*.99; }).length;
     var marketMove=0, marketMoveCount=0; CARDS.forEach(function(c){ var e=o(c.id), now=+PRICEBOOK[c.id]||0, before=+PRICEPREV[c.id]||0; if((+e.qty||0)>0&&now>0&&before>0){ marketMove+=(+e.qty||0)*(now-before); marketMoveCount++; } });
     var away=$("homeAway");
-    var addedSinceN=0, addedWeekN=0, weekCutoff=APP_OPENED_AT-7*24*60*60*1000;
-    if(PREVIOUS_VISIT){
-      CARDS.forEach(function(c){
-        var t=addedAt(c.id);
-        if(t>PREVIOUS_VISIT && t<APP_OPENED_AT) addedSinceN++;
-        if(t>=weekCutoff && t<APP_OPENED_AT) addedWeekN++;
-      });
-    }
     if(away && order.indexOf("homeAway")<0) away.hidden=true;
     else if(away){
       var aRows=awayRowsOnce();
@@ -18600,15 +19103,28 @@ label.acctsetrow { align-items:center; }
     }
     document.documentElement.style.setProperty("--logo-c", rk.c);
     renderHomeBinder();
-    $("homeSphere").innerHTML=sphere?
-      overviewRow("sphere","Next Set Sphere",sphere.track.name+" · "+sphere.remaining+" left",homeSphereOrb(sphere.percent, sphere.track)):
-      overviewRow("award","Set Spheres","All available rewards earned",icon("check"));
-    $("homeClosest").innerHTML=closest?
-      overviewRow("book",SETS[closest.set].name.replace(/^Booster · /,""),closest.remaining+(closest.remaining===1?" card":" cards")+" left"+(closestIsSphere?" · Set Sphere":""),homeCards(closest.items)):
-      overviewRow("book","Every set complete","View PalDex",icon("check"));
-    $("homeDeck").innerHTML=deck?
-      overviewRow("layers",deck.deck.name||"Your deck",(deck.deck.format||"Deck")+" · "+(deck.total?deck.owned+" / "+deck.total+" owned":"Empty"),homeCards(deck.items.length?deck.items:deckOwnCards(deck.deck))):
-      overviewRow("layers","Build your first deck","","");
+    renderHomeFocus(ownedP,sphere,closest,deck,wish,order);
+    applyHomeOrder(sections,order);
+    renderHomeExtras(order);
+    if(order.indexOf("homeSphere")>=0) homeFeature("homeSphere",sphere?{
+      title:sphere.track.name,sub:sphere.remaining+" left",compactSub:sphere.track.name+" · "+sphere.remaining+" left",
+      pct:sphere.percent,art:homeSphereArt(sphere.track),action:"View rewards",click:function(){ showPage("rewards"); }
+    }:{title:"All Set Spheres earned",icon:"award",action:"View rewards",click:function(){ showPage("rewards"); }});
+    if(order.indexOf("homeClosest")>=0){
+      var setTitle=closest?SETS[closest.set].name.replace(/^Booster · /,""):"Every set complete";
+      var remaining=closest?closest.remaining+(closest.remaining===1?" card":" cards")+" left"+(closestIsSphere?" · Set Sphere":""):"View PalDex";
+      homeFeature("homeClosest",{title:setTitle,sub:remaining,compactSub:setTitle+" · "+remaining,
+        art:closest?homeCards(closest.items):"",pct:closest?closest.percent:100,action:closest?"View missing":"View PalDex",
+        click:function(){ if(closest) openHomeGoal("set",closest); else showPage("paldex"); }});
+    }
+    if(order.indexOf("homeDeck")>=0){
+      var playing=playerToolsOn(), hasDeck=playing && deck, deckName=hasDeck?(deck.deck.name||"Your deck"):"";
+      var deckStatus=hasDeck?(deck.total?deck.owned+" / "+deck.total+" owned":"Empty deck"):playing?"Build your first deck":"Deck tools are off";
+      homeFeature("homeDeck",{title:deckName||deckStatus,sub:hasDeck?deckStatus:"",compactSub:hasDeck?deckName+" · "+deckStatus:deckStatus,
+        pct:hasDeck && deck.total?deck.percent:null,art:hasDeck?homeCards(deck.items.length?deck.items:deckOwnCards(deck.deck)):"",
+        action:playing?(hasDeck?"View deck":"Build a deck"):"Enable deck tools",
+        click:function(){ if(playing) showPage("decks"); else revealSettings($("settingsDecks")); }});
+    }
     var want=wish.remaining, wishSignals=[];
     var wishText=want?want+(want===1?" card":" cards")+" to find":wish.total?"All collected":"";
     if(want && wish.total>want) wishText=want+" of "+wish.total+" left";
@@ -18617,8 +19133,24 @@ label.acctsetrow { align-items:center; }
     if(playerToolsOn() && deckWish) wishSignals.push(deckWish+" for your deck");
     if(SETTINGS.mode!=="collector" && drops) wishSignals.push(drops+" price drop"+(drops===1?"":"s"));
     if(wishSignals.length) wishText=[wishText].concat(wishSignals).filter(Boolean).join(" · ");
-    $("homeWishlist").innerHTML=overviewRow("star","Wishlist",wishText,
-      homeCards(wish.items.length?wish.items:CARDS.filter(function(c){return isWished(c.id);})));
+    if(order.indexOf("homeWishlist")>=0) homeFeature("homeWishlist",{
+      title:want?want+(want===1?" wanted card":" wanted cards"):wish.total?"All collected":"Start your wishlist",
+      sub:want && wishSignals.length?wishSignals.join(" · "):"",compactSub:wishText||"Choose cards to find",
+      art:homeCards(wish.items.length?wish.items:CARDS.filter(function(c){return isWished(c.id);})),pct:wish.total?wish.percent:null,
+      action:"View wishlist",click:function(){ showPage("wishlist"); }
+    });
+    if(order.indexOf("homeMarket")>=0) renderHomeMarket(value,marketMove,marketMoveCount);
+    checkRewards();
+    renderFeatured();
+    renderRewards();
+  }
+  function renderHomeMarket(value,marketMove,marketMoveCount){
+    var market=$("homeMarket");
+    if(SETTINGS.mode==="collector"){
+      market.onclick=market.ontouchstart=market.ontouchend=null;
+      homeFeature("homeMarket",{title:"Prices are off",compactSub:"Prices are off",action:"Price settings",click:function(){ revealSettings($("settingsMarket")); }});
+      return;
+    }
     var basis=priceMode(), all=priceCoverage(basis), cards=priceCoverage(basis,true);
     var twoFaced=all.total>cards.total, face=twoFaced?_mktFace:0;
     var coverage=face?cards:all, incomplete=coverage.priced<coverage.total;
@@ -18631,15 +19163,11 @@ label.acctsetrow { align-items:center; }
     var dots=twoFaced ? '<span class="hcfaces">'
         +'<button class="hcface'+(face?'':' on')+'" type="button" data-face="0" aria-label="Show everything you own"></button>'
         +'<button class="hcface'+(face?' on':'')+'" type="button" data-face="1" aria-label="Show the cards on their own"></button></span>' : '';
-    var marketEnd=(unavailable?"":esc(money(shown)))+(incomplete?"":(face?"":homeValueChart()));
-    $("homeMarket").innerHTML='<button class="overview-row homeaction" type="button">'+
-      overviewRow("chart",faceName,marketDetail+(moveText?" · "+moveText:""),marketEnd)+'</button>'+
-      (twoFaced?'<div class="market-faces"><button class="hcarrow prev" type="button" aria-label="Previous reading">'+icon('chev')+'</button>'+dots+
-        '<button class="hcarrow next" type="button" aria-label="Next reading">'+icon('chev')+'</button></div>':'');
-    $("homeSphere").onclick=function(){ showPage("rewards"); };
-    $("homeClosest").onclick=function(){ if(closest) openHomeGoal("set",closest); else showPage("paldex"); };
-    $("homeDeck").onclick=function(){ showPage("decks"); };
-    $("homeWishlist").onclick=function(){ showPage("wishlist"); };
+    var title=unavailable?"No price yet":money(shown), summary=marketDetail+(moveText?" · "+moveText:"");
+    homeFeature("homeMarket",{label:faceName,title:title,sub:summary,compactSub:title+" · "+summary,art:incomplete?"":(face?"":homeValueChart()),
+      action:"View breakdown",click:function(){ showPage("portfolio"); }});
+    if(twoFaced) market.insertAdjacentHTML("beforeend",'<div class="market-faces"><button class="hcarrow prev" type="button" aria-label="Previous reading">'+icon('chev')+'</button>'+dots+
+        '<button class="hcarrow next" type="button" aria-label="Next reading">'+icon('chev')+'</button></div>');
     (function(){
       var el=$("homeMarket"), x0=0, y0=0, swiped=false;
       Array.prototype.forEach.call(el.querySelectorAll(".hcface"), function(b){
@@ -18668,11 +19196,7 @@ label.acctsetrow { align-items:center; }
       // the first button by tag picks a DOT and hands it the open Market handler.
       el.querySelector(".homeaction").onclick=function(e){ e.stopPropagation(); showPage("portfolio"); };
     })();
-    checkRewards();
-    renderHomeFocus(ownedP,sphere,closest,deck,wish,order);
-    renderFeatured();
-    applyHomeOrder(sections,order);
-    renderRewards();
+
   }
   // Browse-by-set tiles live on the CARDS page. First tile is "Collection" (all cards); the rest
   // are the sets. Tapping any tile opens the card grid (openAllCards / openSet).
@@ -19667,9 +20191,10 @@ label.acctsetrow { align-items:center; }
         else if(act==="delete"){
           if(STATE.cols.length<2){ toast("Keep at least one collection"); return; }
           function deleteCollection(){
-            if(SETTINGS.homeGoals || SETTINGS.ringPals){
+            if(SETTINGS.homeGoals || SETTINGS.ringPals || SETTINGS.homePalPicks){
               if(SETTINGS.homeGoals) delete SETTINGS.homeGoals["col:"+col.id];
               if(SETTINGS.ringPals) delete SETTINGS.ringPals["col:"+col.id];
+              if(SETTINGS.homePalPicks) delete SETTINGS.homePalPicks["col:"+col.id];
               saveSettings();
             }
             STATE.cols=STATE.cols.filter(function(x){return x.id!==col.id;}); switchCol(STATE.cols[0].id); toast("Collection deleted");

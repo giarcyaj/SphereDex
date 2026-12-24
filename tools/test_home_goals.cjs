@@ -189,9 +189,29 @@ test('the overview uses the same set counts as Cards and excludes unlisted sets'
 
 function homeLayout(settings = {}) {
   const ctx = app({SETTINGS:settings, playerToolsOn:()=>true, saveSettings:()=>{}});
-  vm.runInContext(['homeSections','defaultHomeOrder','homeSectionOrder','saveHomeOrder'].map(appFunction).join('\n'), ctx);
+  vm.runInContext(['homeSections','homeTemplates','currentHomeTemplate','cleanHomeOrder','defaultHomeOrder','homeSectionOrder','saveHomeOrder','applyHomeOrder'].map(appFunction).join('\n'), ctx);
   return { ctx, order: () => Array.from(ctx.homeSectionOrder(ctx.homeSections())) };
 }
+
+test('each Home profile uses a distinct bundled item icon and keeps its text label', () => {
+  const { ctx } = homeLayout();
+  ctx.esc = String;
+  vm.runInContext(['homeTemplateIcon','homeTemplateContent'].map(appFunction).join('\n'), ctx);
+  const icons = new Set();
+  const templates = Object.values(ctx.homeTemplates());
+  for (const template of templates) {
+    const row = ctx.homeTemplateContent(template, template.order, ctx.homeSections());
+    const match = row.match(/<img src="img\/(ITEM_\w+\.png)" alt="">/);
+    assert.ok(match && row.includes(template.label), template.label);
+    icons.add(match[1]);
+    const load = dir => fs.readFileSync(path.join(__dirname, '..', dir, 'img', match[1]));
+    const web = load('docs/app');
+    assert.equal(web.toString('hex', 0, 8), '89504e470d0a1a0a');
+    assert.deepEqual(load('app/src/main/assets'), web);
+    assert.deepEqual(load('ios/SphereDex/SphereDex/Resources'), web);
+  }
+  assert.equal(icons.size, templates.length);
+});
 
 test('Carousel precedes the editable Home sections and is never a layout option', () => {
   const html = source.slice(source.indexOf('id="page-home"'), source.indexOf('id="page-missing"'));
@@ -250,7 +270,101 @@ test('ignore unknown and duplicate Home sections and retain temporarily disabled
   assert.deepEqual(order(),['homeGoal','homeCollection']);
 });
 
-test('the automatic ring prefers owned favourites and handles an empty or completed binder', () => {
+test('every starter uses the first valid interest and all twenty sections remain available', () => {
+  const starts = {
+    collector: ['homeGoal','homeCollection'],
+    trader: ['homeTrade','homeSpares','homeWishlist'],
+    seller: ['homeInventory','homeSpares','homeMarket'],
+    player: ['homeDeck','homeWishlist','homeCollection'],
+    market: ['homeMarket','homeGoal','homeRecent']
+  };
+  for (const [role,start] of Object.entries(starts)) {
+    const {ctx,order} = homeLayout({onboardIntents:['constructor',role,'player']});
+    assert.deepEqual(order(), start);
+    const sections = ctx.homeSections();
+    assert.equal(Object.keys(sections).length,20);
+    const markup = source.slice(source.indexOf('id="page-home"'),source.indexOf('id="page-missing"'));
+    for (const [id, section] of Object.entries(sections)) {
+      assert.equal(markup.split('id="' + (section.id || id) + '"').length,2, id);
+    }
+    ctx.saveHomeOrder([...Object.keys(sections).reverse(),'homeFeatured','homeMarket'],false);
+    assert.deepEqual(order(),Object.keys(sections).reverse());
+  }
+});
+
+test('switching templates keeps separate layouts including an empty one and leaves visibility settings alone', () => {
+  const prefs={homeOrder:['homeCollection','homeGoal'],mode:'collector',playerTools:false};
+  const {ctx,order}=homeLayout(prefs);
+  const edited=['homeSpare','homeTrades','homeQuick','homeFavouritePals','homeAlerts'];
+  ctx.saveHomeOrder(edited,false,'trader');
+  assert.deepEqual(order(),edited.slice(1));
+  ctx.saveHomeOrder([],false,'seller');
+  assert.deepEqual(order(),[]);
+  const next=homeLayout(JSON.parse(JSON.stringify(prefs)));
+  const layout=key=>Array.from(next.ctx.homeSectionOrder(next.ctx.homeSections(),key));
+  assert.deepEqual(layout('seller'),[]);
+  assert.deepEqual(layout('trader'),edited.slice(1));
+  assert.deepEqual(layout('collector'),['homeCollection','homeGoal']);
+  assert.deepEqual(layout('player'),['homeDeck','homeWishlist','homeCollection']);
+  assert.equal(prefs.mode,'collector');
+  assert.equal(prefs.playerTools,false);
+});
+
+test('unselected sections stay parked and the first visible section leads even if a release is unavailable', () => {
+  const {ctx}=homeLayout(), sections=ctx.homeSections();
+  const nodes={};
+  ctx.$=id=>nodes[id] ||= {id,hidden:id==='homeRelease',children:[],
+    classList:{toggle(cls,on){nodes[id][cls]=on;}},
+    insertBefore(child,before){
+      if(child.parent) child.parent.children.splice(child.parent.children.indexOf(child),1);
+      this.children.splice(before?this.children.indexOf(before):this.children.length,0,child);
+      child.parent=this;
+    }};
+  for(const order of [['homeRelease','homeDeck','homeGoal'],['homeTrade','homeQuick'],[],['homeCollection']]){
+    ctx.applyHomeOrder(sections,order);
+    const expected=order.filter(k=>k!=='homeRelease').map(k=>sections[k].id||k);
+    assert.deepEqual(nodes.homeContent.children.map(x=>x.id),expected);
+    assert.equal(nodes.homeLinks.children.length,20-expected.length);
+    assert.equal(nodes.homeEmpty.hidden,!!expected.length);
+    for(const node of nodes.homeContent.children) assert.equal(node['home-lead'],node.id===expected[0]);
+    assert.equal(nodes.homeFeatured,undefined);
+  }
+});
+
+test('Home evaluates alert targets against their market, ignores missing quotes and includes wishlist prices', () => {
+  const ctx=app({STATE:{wishlist:{D:true,E:true}}, priceWatch:()=>[
+    {id:'A',r:'uk',c:'GBP',k:'up',b:10,v:10},
+    {id:'B',r:'uk',c:'GBP',k:'below',v:7},
+    {id:'C',r:'us',c:'USD',k:'above',v:2}
+  ],cardById:id=>({id,name:id}),ebayReg:()=>'uk',REGION_CUR:{uk:'GBP',us:'USD'},
+  alertPriceOf:id=>id==='B'?0:11,priceAlertText:()=>'',moneyIn:String,money:String,
+  wishTarget:()=>5,mktOf:id=>id==='D'?4:0});
+  vm.runInContext(appFunction('homeAlertRows'),ctx);
+  const rows=ctx.homeAlertRows();
+  assert.deepEqual(Array.from(rows.filter(r=>r.reached),r=>r.title),['A','D']);
+  assert.equal(rows.find(r=>r.title==='C').value,'Other market');
+  assert.equal(rows.find(r=>r.title==='B').value,'Waiting');
+});
+
+test('movers use both directions, top cards compare single copies, and an unpriced holding is never a loss', () => {
+  let summary,items;
+  const ctx=app({homeExtraPricesOff:()=>false,priceMode:()=>'live',money:n=>'£'+n,
+    homeFeature:(_,opts)=>{summary=opts;},homeExtraList:(_,opts,rows)=>{items=rows;},
+    PRICEBOOK:{A:20,B:3,C:20},PRICEPREV:{A:19,B:6},own:{A:{qty:5},B:{qty:1},C:{qty:0,graded:[{value:50}]}},
+    rawCount:n=>n,unitOf:id=>id==='A'?20:3,
+    collectionCostBasis:()=>({copies:1,gain:-25,cost:25,value:0}),priceCoverage:()=>({total:1,priced:0})});
+  vm.runInContext(appFunction('renderHomeMoney'),ctx);
+  const cards=['A','B','C'].map(id=>({name:id,id}));
+  ctx.renderHomeMoney('homeMovers',cards);
+  assert.deepEqual(Array.from(items,r=>r.title),['B','A']);
+  assert.equal(items[0].value,'Down 50.0%');
+  ctx.renderHomeMoney('homeTopCards',cards);
+  assert.deepEqual(Array.from(items,r=>r.title),['C','A','B']);
+  ctx.renderHomeMoney('homeProfit',cards);
+  assert.equal(summary.title,'Waiting for prices');
+});
+
+test('the collection Pal prefers owned favourites and its progress uses a bar at every count', () => {
   const ctx = app({
     activeCol: () => ({id:'A'}),
     CARDS: ['old','recent','missing'].map(id => ({id,kind:'Pal'})),
@@ -258,15 +372,17 @@ test('the automatic ring prefers owned favourites and handles an empty or comple
     palKey: c => c.id, ownsForCompletion: c => c.id !== 'missing', isFav: () => false,
     addedAt: id => ({old:1,recent:5,missing:6})[id], esc: String
   });
-  vm.runInContext(['savedRingPal','homeBinderPal','homeBinderRing'].map(appFunction).join('\n'), ctx);
+  vm.runInContext(['savedRingPal','homeBinderPal','homePalArt','homeTrack'].map(appFunction).join('\n'), ctx);
   assert.equal(ctx.homeBinderPal(), 'recent');
   ctx.isFav = id => id === 'old' || id === 'missing';
   assert.equal(ctx.homeBinderPal(), 'old');
   ctx.ownsForCompletion = () => false;
   assert.equal(ctx.homeBinderPal(), 'Chillet');
-  assert.doesNotMatch(ctx.homeBinderRing(0,'default.webp'), /stroke="var\(--accent\)"/);
-  assert.match(ctx.homeBinderRing(50,'recent.webp'), /stroke="var\(--accent\)"/);
-  assert.match(ctx.homeBinderRing(100,'old.webp'), /stroke="var\(--gold\)"/);
+  assert.match(ctx.homePalArt('recent'), /img\/recent.webp/);
+  assert.doesNotMatch(ctx.homePalArt('old'), /svg|circle|ring/);
+  for (const pct of [0,50,100]) assert.ok(ctx.homeTrack(pct,true).includes('width:'+pct+'%'));
+  assert.match(appFunction('renderHomeBinder'), /homeTrack\(data.percent,data.total>0\)/);
+  assert.doesNotMatch(source, /homeBinderRing|homeSphereOrb|binder-ring/);
 });
 
 test('the progress ring Pal picker loads bundled thumbs without lazy loading', () => {
