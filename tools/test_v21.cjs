@@ -462,7 +462,7 @@ test('home bars only measure a goal that has a total', () => {
   assert.match(box.homeTrack(0, true), /width:0%/);
   assert.match(box.homeTrack(140, true), /width:100%/);
   assert.match(box.homeTrack(-5, true), /width:0%/);
-  assert.match(appFunction('renderHomeBinder'), /homeTrack\(data\.percent,data\.total>0\)/);
+  assert.match(appFunction('homeSummaryBody'), /homeTrack\(opts\.pct,measured\)/);
   assert.match(appFunction('homeSetRows'), /homeTrack\(pctOf\(set\.owned,set\.total\),true\)/);
   const home = appFunction('renderHome');
   assert.match(home, /pct:sphere\.percent/, 'the Sphere shows earned progress');
@@ -477,53 +477,64 @@ test('home bars only measure a goal that has a total', () => {
   assert.equal(market.includes('pricedPct'), false);
 });
 
-test('the market card switches readings in place with dots, arrows and swipes', () => {
+test('the market card opens the portfolio but dots, arrows and swipes switch readings in place', () => {
   const dots = [0, 1].map(i => ({ getAttribute: key => key === 'data-face' ? String(i) : null }));
   const arrows = [{}, {}];
+  const pages = [];
   const el = {
     insertAdjacentHTML(_, text) { this.controls = text; },
     querySelectorAll(selector) { return {'.hcface': dots, '.hcarrow': arrows}[selector]; },
   };
   const box = vm.createContext({
     $: () => el, SETTINGS: { mode: 'trader' }, _mktFace: 0, icon: key => key,
+    showPage: page => pages.push(page), pdMode: 'sold',
     priceMode: () => 'live', priceBasisLabel: () => 'Live', trackPaidOn: () => false,
     priceCoverage: (_, cards) => cards ? {priced:1, total:1} : {priced:2, total:2},
     money: value => '£' + value, cardsValue: () => 10, homeValueChart: () => '<svg/>',
     homeFeature: (id, opts) => { assert.equal(id, 'homeMarket'); el.reading = opts; },
     setMktFace: face => { box._mktFace = face; box.renderHomeMarket(25, 0, 0); }
   });
-  vm.runInContext(['renderHomeMarket', 'homeExtraPricesOff'].map(appFunction).join('\n'), box);
+  vm.runInContext(['renderHomeMarket', 'homeExtraPricesOff', 'homeDestination', 'homeMarketPage'].map(appFunction).join('\n'), box);
   box.renderHomeMarket(25, 0, 0);
-  assert.equal(el.reading.title, '£25');
+  assert.equal(el.reading.title, 'Collection value');
+  assert.equal(el.reading.metric, '£25');
   assert.equal(el.reading.chart, '<svg/>');
   assert.match(el.controls, /data-face="1"/);
   assert.match(el.controls, /hcarrow/);
-  assert.ok(!el.onclick && !el.reading.click, 'the value itself is a reading, never a link');
+  const target = box.homeDestination('homeMarket',el.reading);
+  assert.ok(!el.onclick, 'navigation belongs to the summary, not its sibling controls');
+  target.click();
+  assert.deepEqual(pages.splice(0),['portfolio']);
+  assert.equal(box.pdMode,'live','the destination uses the same price basis as Home');
   const tap = {stopPropagation() {}};
   dots[1].onclick(tap);
-  assert.equal(el.reading.title, '£10');
+  assert.equal(el.reading.title, 'Cards only');
+  assert.equal(el.reading.metric, '£10');
   assert.ok(!el.reading.chart, 'cards alone have no collection chart');
   arrows[0].onclick(tap);
-  assert.equal(el.reading.title, '£25');
+  assert.equal(el.reading.metric, '£25');
   arrows[1].onclick(tap);
-  assert.equal(el.reading.title, '£10');
+  assert.equal(el.reading.metric, '£10');
   dots[0].onclick(tap);
   function swipe(dx, dy) {
     el.ontouchstart({touches: [{clientX: 100, clientY: 100}]});
     el.ontouchend({changedTouches: [{clientX: 100 + dx, clientY: 100 + dy}]});
   }
   swipe(-70, 80);
-  assert.equal(el.reading.title, '£25', 'scrolling leaves the reading alone');
+  assert.equal(el.reading.metric, '£25', 'scrolling leaves the reading alone');
   swipe(-70, 0);
-  assert.equal(el.reading.title, '£10');
+  assert.equal(el.reading.metric, '£10');
   swipe(70, 0);
-  assert.equal(el.reading.title, '£25');
+  assert.equal(el.reading.metric, '£25');
+  assert.deepEqual(pages,[], 'switching readings never routes to the market page');
   box.priceCoverage = () => ({priced:1, total:2});
   box.renderHomeMarket(25, 0, 0);
   assert.ok(!el.reading.chart, 'no misleading chart with partial prices');
   box.SETTINGS.mode = 'collector';
   box.renderHomeMarket(25, 0, 0);
-  assert.ok(!el.reading.chart && !el.reading.click && !el.ontouchend);
+  assert.ok(!el.reading.chart && !el.ontouchend);
+  assert.ok(el.reading.disabled, 'the price tile cannot open the hidden market');
+  assert.equal(el.reading.metric, undefined);
   assert.doesNotMatch(el.reading.title, /£/);
 });
 
@@ -1391,21 +1402,30 @@ test('collector mode never opens a page whose every section is hidden', () => {
   assert.ok(guard > 0 && paint > 0 && guard < paint, 'the redirect runs before the page is shown');
 });
 
-test('Home summaries show icons and the actual reading without links, artwork or placeholder buttons', () => {
-  const el = {};
+test('a Home summary has one native action, relevant artwork and a readable progress bar', () => {
+  const main = {};
+  const el = { querySelector:()=>main };
+  const pages = [];
   const box = vm.createContext({
     $: () => el, homeSections: () => ({homeWishlist:{icon:'star', label:'Wishlist'}}),
+    homeCollectionMode:page=>pages.push(page), imgSrc:c=>'img/'+c.id+'.jpg',
     esc: t => String(t).replace(/</g, '&lt;'), icon: key => '<svg data-icon="' + key + '"/>'
   });
-  vm.runInContext(['homeIcon', 'homeFeature', 'homeReading', 'homeTrack'].map(appFunction).join('\n'), box);
-  box.homeFeature('homeWishlist', {title:'3 wanted cards', sub:'1 price drop', pct:40});
+  vm.runInContext(['homeFeature', 'homeSummaryBody', 'homeDestination', 'homeCards', 'homeTrack', 'homeIcon'].map(appFunction).join('\n'), box);
+  box.homeFeature('homeWishlist', {title:'3 wanted cards', sub:'1 price drop', pct:40, cards:[{id:'A1'}]});
   assert.match(el.innerHTML, /data-icon="star"/);
   assert.match(el.innerHTML, /Wishlist/);
   assert.match(el.innerHTML, /3 wanted cards/);
   assert.match(el.innerHTML, /1 price drop/);
   assert.match(el.innerHTML, /width:40%/);
-  assert.doesNotMatch(el.innerHTML, /<(?:img|a|button)\b|role="(?:link|button)"|onclick=/i);
+  assert.equal((el.innerHTML.match(/<button\b/g)||[]).length,1);
+  assert.match(el.innerHTML, /<button[^>]*class="home-feature/);
+  assert.match(el.innerHTML, /src="img\/A1\.jpg"/);
+  assert.doesNotMatch(el.innerHTML, /<a\b|role="(?:link|button)"|onclick=/i);
   assert.ok(!el.onclick);
+  assert.deepEqual(pages,[]);
+  main.onclick();
+  assert.deepEqual(pages,['wishlist']);
   box.homeFeature('homeWishlist', {title:'No wanted cards', icon:'heart', pct:null});
   assert.match(el.innerHTML, /data-icon="heart"/);
   assert.match(el.innerHTML, /No wanted cards/);
@@ -1415,37 +1435,54 @@ test('Home summaries show icons and the actual reading without links, artwork or
   assert.doesNotMatch(el.innerHTML, /hctrack/);
 });
 
-test('Home shows optional collection colours and the value line when there are enough readings', () => {
-  const box = {};
-  vm.createContext(box);
-  box.CARDS = [
-    { id: 'A1', color: 'Red', set: 'S1' }, { id: 'A2', color: 'Blue', set: 'S1' },
-    { id: 'B1', color: 'Green', set: 'S2' }, { id: 'B2', color: 'Nonsense', set: 'S2' },
-  ];
-  box.has = (e) => !!e && e.qty > 0;
-  box.o = (id) => (id === 'A1' || id === 'B1' ? { qty: 1 } : {});
-  box.Math = Math;
-  box.esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  box.todayKey = () => '2026-10-20';
-  box.priceCoverage = () => ({ priced: 1, total: 1 });
-  vm.runInContext(['comparableReading', 'homeWeave', 'homeSetRows', 'homeValueChart', 'homeTrack', 'pctOf'].map(appFunction).join('\n') + '\nvar WEAVE_CLASS={ Red:"r", Blue:"b", Green:"g", Purple:"p", Colorless:"n" };', box);
-  box.cardsForSetView = id => box.CARDS.filter(c => c.set === id);
-  box.foldedCards = cards => cards;
-  const sets = ['S1','S2'].map(id => ({ id, name:id, total:2, owned:1 }));
-  const plain = box.homeSetRows(sets, false);
-  assert.equal((plain.match(/width:50%/g) || []).length, 2);
-  assert.doesNotMatch(plain, /sdx-weave|<i /, 'the default shows simple progress without any colour grid');
-  assert.doesNotMatch(plain, /<(?:a|button|img)\b|data-open-set/, 'the breakdown keeps the reader on Home');
+test('Home shows a bounded fan of real printings and skips missing artwork', () => {
+  const box = vm.createContext({imgSrc:c=>c.pic===false?'':'img/'+c.id+'.jpg'});
+  vm.runInContext(['homeCards','esc'].map(appFunction).join('\n'), box);
+  const cards = Array.from({length:80},(_,i)=>({id:'C'+i,name:'Card '+i}));
+  const fan = box.homeCards(cards.map(card=>({card})));
+  assert.equal((fan.match(/<img\b/g)||[]).length,5);
+  assert.match(fan,/src="img\/C0\.jpg"/);
+  assert.match(fan,/src="img\/C4\.jpg"/);
+  assert.doesNotMatch(fan,/<button\b|<a\b|src="img\/C5\.jpg"/);
+  assert.match(box.homeCards([cards[0]]),/src="img\/C0\.jpg"/,'raw card rows work too');
+  const mixed = box.homeCards([cards[0],cards[0],{id:'alt',name:cards[0].name},cards[1]]);
+  assert.equal((mixed.match(/<img\b/g)||[]).length,3,'duplicate card ids are only shown once');
+  assert.match(mixed,/C0\.jpg.*C1\.jpg.*alt\.jpg/,'distinct cards take priority over repeated printings');
+  assert.doesNotMatch(box.homeCards([{id:'" onerror="bad'}]),/ onerror="/,'image sources are escaped');
+  assert.equal(box.homeCards([]),'');
+  assert.equal(box.homeCards([{card:{id:'X',pic:false}}]),'');
+  assert.match(box.homeCards([{id:'L',kind:'Structure'}]), /src="img\/L\.jpg" class="land"/);
+});
 
-  // The weave: one cell per card, one block per set, lit for what is owned, and a colour the app does
-  // not know falls back to colourless rather than drawing nothing.
-  const weave = box.homeSetRows(sets, true);
-  assert.equal((weave.match(/<i /g) || []).length, 4, 'one cell per card');
-  assert.equal((weave.match(/sdx-wset/g) || []).length, 2, 'one block per set');
-  assert.equal((weave.match(/ on"/g) || []).length, 2, 'lit for the two owned');
-  assert.match(weave, /class="n"/, 'an unknown colour is colourless, not missing');
-  box.CARDS = [];
-  assert.equal(box.homeWeave([]), '', 'and an empty catalogue draws nothing at all');
+test('the trade summary previews both sides and skips the swap symbol for an empty side', () => {
+  const box = vm.createContext({imgSrc:c=>'img/'+c.id+'.jpg', icon:key=>'<svg>'+key+'</svg>'});
+  vm.runInContext(['homeCards','esc','homeTradeArt'].map(appFunction).join('\n'),box);
+  const give=[{id:'A1'},{id:'A2'},{id:'A3'}], get=[{id:'B1'},{id:'B2'},{id:'B3'}];
+  assert.match(box.homeTradeArt(give,get), /A1\.jpg.*A2\.jpg.*<svg>swap<\/svg>.*B1\.jpg.*B2\.jpg/);
+  assert.doesNotMatch(box.homeTradeArt(give,get), /A3\.jpg|B3\.jpg/);
+  assert.doesNotMatch(box.homeTradeArt(give,[]), /swap/);
+  assert.equal(box.homeTradeArt([],[]),'');
+});
+
+test('the collection breakdown links each set and keeps a single bar per set', () => {
+  const box = vm.createContext({SETTINGS:{homeCardColours:true}});
+  vm.runInContext(['esc','homeSetRows','homeTrack','pctOf'].map(appFunction).join('\n'), box);
+  const sets = [
+    {id:'S1',name:'First set',total:2,owned:1},
+    {id:'S2',name:'Second & third',total:164,owned:164}
+  ];
+  const plain = box.homeSetRows(sets);
+  assert.equal((plain.match(/<button\b/g)||[]).length,2);
+  assert.match(plain,/data-open-set="S1"[^>]*>.*First set.*width:50%/);
+  assert.match(plain,/data-open-set="S2"[^>]*>.*Second &amp; third.*width:100%/);
+  assert.equal((plain.match(/class="hctrack"/g)||[]).length,2);
+  assert.doesNotMatch(plain,/sdx-weave|<i /);
+  assert.equal(box.homeSetRows([]),'');
+});
+
+test('the Home value line needs at least two readings', () => {
+  const box = vm.createContext({todayKey:()=>'2026-10-20',priceCoverage:()=>({priced:1,total:1})});
+  vm.runInContext(['comparableReading','homeValueChart'].map(appFunction).join('\n'), box);
 
   // The value line: one reading is not a line.
   box.activeCol = () => ({ hist: { '2026-10-18': { v: 10, vLive: 10 } } });

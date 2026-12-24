@@ -721,36 +721,15 @@
   .homecard.sphere .hctrack span { background:linear-gradient(90deg,var(--r-SSP),var(--gold)); }
   .homecard .hcfoot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--ink-soft); font-size:.76rem; }
   .homecard .hchint { color:var(--ink-faint); font-size:.68rem; line-height:1.2; }
-  #homeAway .awaylist { margin:10px 0 0; padding:0; list-style:none; display:grid; gap:6px; }
-  #homeAway .awaylist li { display:flex; gap:8px; align-items:flex-start; font-size:.8rem; color:var(--ink-soft); line-height:1.35; }
+  #homeAway .awaylist button { border:0; background:none; color:var(--ink-soft); font:inherit; padding:0; min-height:44px; text-align:left; }
+  #homeAway .awaylist { margin:0 var(--tile-pad) 12px; padding:0; list-style:none; display:grid; gap:6px; }
+  #homeAway .awaylist li { display:flex; gap:8px; align-items:center; font-size:.8rem; color:var(--ink-soft); line-height:1.35; }
   /* Each bullet's text sits in one span, so the li has the same two flex items (::before plus span) a
      plain bullet has. Old WebViews collapse flex gap, hence the margin fallback, per the standing rule. */
   .no-flexgap #homeAway .awaylist li { gap:0; }
   .no-flexgap #homeAway .awaylist li > span { margin-left:8px; }
   #homeAway .awaylist li::before { content:"•"; color:var(--accent); font-weight:800; flex:none; }
-  /* The optional colour view lives inside the set breakdown. */
   .sdx-band { position:relative; display:block; }
-  /* One square per card, 41 to a row, one block per set in the app's own order. A card you own is lit
-     in its colour; one you do not keeps a dim trace of it, so the weave reads as the catalogue even
-     where it is empty. */
-  /* The weave sits in the band's flow, pushed to the bottom, so the band is always at least as tall as the weave.
-     It used to be absolute against a 55px band; Legends Awaken going from 56 cards to 164 made it taller than that,
-     and it climbed up over the card count and the percentage above it. */
-  .sdx-wband { display:flex; flex-direction:column; justify-content:flex-end; flex-shrink:0; }   /* never shorter than the weave */
-  .sdx-weave { position:relative; }
-  .sdx-wset { display:grid; grid-template-columns:repeat(41,minmax(0,1fr)); gap:1px; }
-  .sdx-wset + .sdx-wset { margin-top:3px; }
-  .sdx-wset i { display:block; height:5px; border-radius:1px; background:var(--surface-2); }
-  .sdx-wset i.r { background:color-mix(in srgb,var(--c-Red) 17%,var(--surface-2)); }
-  .sdx-wset i.b { background:color-mix(in srgb,var(--c-Blue) 17%,var(--surface-2)); }
-  .sdx-wset i.g { background:color-mix(in srgb,var(--c-Green) 17%,var(--surface-2)); }
-  .sdx-wset i.p { background:color-mix(in srgb,var(--c-Purple) 17%,var(--surface-2)); }
-  .sdx-wset i.n { background:color-mix(in srgb,var(--c-Colorless) 17%,var(--surface-2)); }
-  .sdx-wset i.r.on { background:var(--c-Red); }
-  .sdx-wset i.b.on { background:var(--c-Blue); }
-  .sdx-wset i.g.on { background:var(--c-Green); }
-  .sdx-wset i.p.on { background:var(--c-Purple); }
-  .sdx-wset i.n.on { background:var(--c-Colorless); }
   .sdx-chart { display:block; width:100%; max-width:380px; height:46px; margin-top:10px; pointer-events:none; }
   .sdx-chart svg { display:block; width:100%; height:100%; }
   /* Market face controls */
@@ -3268,7 +3247,6 @@ label.acctsetrow { align-items:center; }
   }
 
   /* Home lists use the same reading order as the sections above them. */
-  .hx-list { padding:0 0 12px; margin:-16px 0 0 var(--home-indent); }
   .hx-list summary { display:flex; width:fit-content; cursor:pointer; align-items:center; padding:0 6px 0 0;
     color:var(--accent-ink); font:600 .84rem/1.3 var(--font-body); list-style:none; min-height:44px; }
   .hx-list summary::-webkit-details-marker { display:none; }
@@ -3280,16 +3258,13 @@ label.acctsetrow { align-items:center; }
   .hx-row small,.hx-note { display:block; color:var(--ink-soft); font:400 .85rem/1.45 var(--font-body); margin:2px 0; }
   .hx-row b,.hx-pick b { max-width:40%; margin-left:8px; color:var(--accent-ink); text-align:right; font-variant-numeric:tabular-nums; }
   .hx-pick .ic { margin-right:12px; color:var(--accent-ink); }
-  .hx-cap { display:grid; grid-template-columns:var(--home-icon-size) 1fr auto; gap:var(--home-space); align-items:center; padding:16px 0 6px; }
+  .hx-cap { display:grid; grid-template-columns:auto 1fr auto; align-items:center; padding:16px 0 6px; }
   .hx-cap button,.hx-change { padding:0 3px; border:0; color:var(--accent-ink); min-height:44px; min-width:44px; background:none; font:600 .9rem var(--font-body); }
   .hx-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(5rem,100%),1fr)); gap:16px 8px; padding:10px 0 20px; }
-  .hx-grid>div { display:grid; justify-items:center; align-content:start; font:500 .8rem/1.3 var(--font-body); color:var(--ink-soft); text-align:center; }
+  .hx-grid>button { display:grid; justify-items:center; align-content:start; font:500 .8rem/1.3 var(--font-body); color:var(--ink-soft); text-align:center; }
   .hx-grid b { font-size:1.15rem; color:var(--ink); margin:4px 0 2px; }
   #homeContent .hx-grid .ic { width:20px; height:20px; color:var(--accent-ink); }
-  .hx-pal { border:0; padding:6px 0 16px var(--home-indent); }
   .hx-pal small { float:right; color:var(--ink-soft); font:500 .87rem var(--font-body); margin-left:6px; }
-  .hx-pal .hctrack { clear:both; }
-  .hx-cap+.hx-note { margin:0 0 20px var(--home-indent); }
   .hx-choices .askbox { display:flex; flex-direction:column; max-width:460px; max-height:100%; padding:18px; }
   .hx-choices .askbox input { flex:none; margin-bottom:8px; }
   .hx-choices .askbox h3,.hx-choices .askbox p,.hx-choices .askbtns { flex:none; }
@@ -3305,11 +3280,11 @@ label.acctsetrow { align-items:center; }
   }
 
   /* Users can rearrange the sections below the featured carousel. */
-  body.home-view,#homeLayout,#goalForm { --font-display:var(--font-body); }
+  #homeLayout,#goalForm { --font-display:var(--font-body); }
   body.home-view { background:var(--bg); }
   .home-view .mastutil select#colSel { font-weight:600; }
   .home-view header.mast { border-bottom:0; margin-bottom:0; }
-  .home-view #page-home { max-width:780px; margin:0 auto; min-height:calc(100vh - 164px); min-height:calc(100svh - 164px); }
+  .home-view #page-home { max-width:924px; margin:0 auto; min-height:calc(100vh - 164px); min-height:calc(100svh - 164px); }
   @media(max-width:899px){
     .home-view header.mast { min-height:70px; }
     .home-view .brand { margin-left:-4px; }
@@ -3359,57 +3334,141 @@ label.acctsetrow { align-items:center; }
   :root[data-theme="dark"] { color-scheme:dark; }
   :root[data-theme="light"] { color-scheme:light; }
   @media(prefers-color-scheme:dark){ :root:not([data-theme="light"]){ color-scheme:dark; } }
-  /* Information stays on Home. Reserve the toolbar for editing a goal or expanding set counts. */
-  #homeContent { --home-icon-size:42px; --home-space:14px; --home-indent:calc(var(--home-icon-size) + var(--home-space));
-    font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-  #homeContent>* { min-width:0; border-bottom:1px solid var(--line); }
+  /* The summary, artwork and action form one tap target. Editing, paging and
+     expanding a breakdown are separate controls in the same footer. */
+  #homeContent {
+    --tile-pad:18px; --preview:84px; --tile-min:230px;
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px;
+    margin-top:16px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+  }
+  #homeContent:empty { margin:0; }
+  /* A long list should only grow its own card. */
+  #homeContent:has(#homeOverview:not([hidden]),.hx-list[open]) { align-items:start; }
+  .hx-rows { max-height: min(45vh,340px); overflow:auto; }
+  @media(min-width:720px){
+    #homeSetRows { max-height:286px; overflow:auto; }
+  }
+  #homeContent>* {
+    --tone:var(--accent); --tint:color-mix(in srgb,var(--tone) 72%,var(--accent));
+    --caption:color-mix(in srgb,var(--tint) 44%,var(--ink));
+    position:relative; min-width:0; display:flex; flex-direction:column;
+    background:var(--surface); border:1.5px solid var(--line-strong); border-radius:19px;
+    border-color:color-mix(in srgb,var(--tint) 58%,var(--line));
+    background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 11%,var(--surface)),var(--surface) 82%);
+    box-shadow:0 5px 14px -11px color-mix(in srgb,var(--ink) 30%,transparent);
+  }
+  #homeContent>:only-child { grid-column:1/-1; }
+  #homeContent>#homeFocus,#homeContent>#homeSphere { --tone:var(--r-SSP); }
+  #homeContent>#homeClosest,#homeContent>#homeDeck,#homeContent>#homeProfit { --tone:var(--el-Grass); }
+  #homeContent>#homeWishlist,#homeContent>#homeAlerts,#homeContent>#homeTopCards { --tone:var(--el-Electric); }
+  #homeContent>#homeMarket,#homeContent>#homeMovers,#homeContent>#homeRelease { --tone:var(--el-Ice); }
+  #homeContent>#homeTrade,#homeContent>#homeTrades,#homeContent>#homeFavouritePals { --tone:var(--r-SR); }
   #homeContent .ic { margin:0; }
-  .home-feature { position:relative; display:grid; grid-template-columns:var(--home-icon-size) minmax(0,1fr);
-    align-items:start; gap:var(--home-space); padding:21px 0; }
-  .home-icon { display:grid; place-items:center; width:var(--home-icon-size); height:var(--home-icon-size);
-    border-radius:13px; color:var(--accent-ink); background:var(--surface-2); }
-  .home-icon .ic { width:22px; height:22px; }
-  .home-lead .home-icon { color:var(--on-accent); background:var(--accent); }
-  .home-info { min-width:0; }
-  .home-info h2,.hx-cap h2 { color:var(--accent-ink); margin:0; font:650 .88rem/1.3 var(--font-body); }
-  .home-info>strong { display:block; margin-top:4px; font:680 1.15rem/1.23 var(--font-body); letter-spacing:-.025em; }
-  .home-lead .home-info>strong { font-size:clamp(1.25rem,5.6vw,1.65rem); letter-spacing:-.035em; }
-  .home-reading { display:flex; align-items:baseline; justify-content:space-between; margin-top:6px; color:var(--ink-soft); font-size:.91rem; line-height:1.4; }
-  .home-reading b { margin-left:10px; color:var(--accent-ink); font-weight:680; }
-  .home-info small { display:block; margin-top:5px; line-height:1.35; color:var(--ink-soft); }
-  #homeContent .hctrack { display:block; width:100%; height:6px; border-radius:6px; background:var(--line); margin-top:8px; overflow:hidden; }
-  #homeContent .hctrack span { display:block; height:100%; border-radius:inherit; background:var(--accent); }
-  #homeGoal h2,#homeBinder h2 { padding-right:44px; }
-  #homeBinder h2,.hx-cap h2 { font-size:1.12rem; color:var(--ink); letter-spacing:-.02em; }
-  #homeChoose,#homeOverviewBtn { position:absolute; top:8px; right:0; display:grid; place-items:center; padding-left:14px;
-    width:44px; height:44px; border-radius:12px; color:var(--ink-soft); }
-  #homeChoose .ic { width:17px; height:17px; }
-  #homeOverviewBtn .ic { width:20px; height:20px; }
+  #homeGoal,#homeCollection { position:relative; display:flex; flex:1; flex-direction:column; }
+  .home-feature {
+    display:flex; flex:1 0 auto; flex-direction:column; align-items:stretch; width:100%; min-width:0;
+    min-height:var(--tile-min); margin:0; padding:var(--tile-pad) var(--tile-pad) 5px;
+    border:0; border-radius:18px; background:none; color:var(--ink); text-align:left;
+    cursor:pointer; font:inherit; overflow-wrap:anywhere;
+  }
+  .home-info { display:flex; justify-content:space-between; align-items:flex-start; }
+  .home-heading { min-width:0; }
+  .home-label,.hx-cap h2 { display:flex; align-items:center; margin:0; font:700 .79rem/1.2 var(--font-display);
+    letter-spacing:.085em; text-transform:uppercase; color:var(--caption); }
+  .home-icon { display:inline-flex; flex:none; align-items:center; color:var(--caption); margin-right:8px; }
+  .home-icon .ic { width:17px; height:17px; }
+  .home-heading strong { display:block; margin-top:5px; font:700 1.25rem/1.18 var(--font-display); letter-spacing:-.025em; }
+  .home-metric { text-align:right; font:700 1.78rem/1.05 var(--font-display); letter-spacing:-.04em;
+    margin-left:12px; flex-shrink:0; max-width:52%; }
+  .home-metric small { display:block; color:var(--ink-soft); font:550 .8rem/1.3 var(--font-body); letter-spacing:0; margin-top:3px; }
+  .home-reading { font:400 .87rem/1.4 var(--font-body); color:var(--ink-soft); display:block; margin-top:7px; }
+  .home-stage { flex:auto; display:grid; place-items:center; align-content:center; padding:13px 0; min-width:0; }
+  .home-stage>.sdx-band { width:100%; }
+  .home-stage .sdx-chart { margin:0 auto; height:58px; }
+  .home-cards { height:var(--preview); display:flex; align-items:center; justify-content:center; }
+  .home-print,.hx-pal img,.hx-row img {
+    display:block; width:calc(var(--preview) * 63 / 88); height:var(--preview); object-fit:cover; border-radius:6%;
+    box-shadow:0 1px 2px #06162638,0 4px 9px -2px #03132545;
+  }
+  .home-print { position:relative; overflow:hidden; transform-origin:50% 100%; transform:rotate(var(--angle)) translateY(var(--rise)); }
+  .home-print img { display:block; width:100%; height:100%; object-fit:cover; }
+  .home-print .land { position:absolute; top:50%; left:50%; width:139.68%; height:71.59%; transform:translate(-50%,-50%) rotate(90deg); }
+  .home-print+.home-print { margin-left:calc(var(--preview) * -.225); }
+  .home-swap { display:flex; align-items:center; color:var(--caption); }
+  #homeContent .home-swap .ic { margin:0 10px; width:22px; height:22px; }
+  .home-scan { position:relative; padding:0 16px; }
+  .home-scan::before,.home-scan::after {
+    content:""; position:absolute; inset:0; border:solid var(--caption); border-width:2px 0 2px 2px;
+    width:12px; border-radius:7px 0 0 7px;
+  }
+  .home-scan::after { left:auto; transform:rotate(180deg); }
+  .home-sphere,.home-item { display:block; width:var(--preview); height:var(--preview); object-fit:contain;
+    filter:drop-shadow(0 6px 7px #102d4330); }
+  .home-sphere svg { display:block; width:100%; height:100%; }
+  .home-banner { display:block; max-height:var(--preview); max-width:100%; object-fit:contain; border-radius:8px; }
+  .home-empty-art { display:grid; place-items:center; width:68px; height:68px; color:var(--caption); }
+  .home-empty-art .ic { width:46px; height:46px; stroke-width:1.4; opacity:.72; }
+  #homeContent .hctrack { display:block; flex:none; width:100%; height:7px; border-radius:5px;
+    background:var(--line); overflow:hidden; }
+  #homeContent .hctrack span { display:block; height:100%; border-radius:inherit; background:var(--tint); }
+  .home-foot { display:flex; align-items:center; justify-content:space-between; min-height:46px; font-size:.83rem;
+    line-height:1.32; color:var(--ink-soft); padding:6px 0; }
+  .home-action { color:var(--accent-ink); font-weight:700; text-align:right; margin-left:auto; padding-left:9px; flex:none; max-width:58%; }
+  .home-action::after { display:inline-block; content:""; border:solid currentColor; border-width:1.8px 1.8px 0 0;
+    transform:rotate(45deg); width:6px; height:6px; margin:0 1px 1px 5px; }
+  #homeChoose,#homeOverviewBtn,.hx-list summary { position:absolute; bottom:6px; left:var(--tile-pad); display:inline-flex;
+    justify-content:flex-start; align-items:center; padding:0; width:auto; min-height:44px;
+    font:600 .84rem/1.2 var(--font-body); color:var(--ink-soft); }
+  #homeChoose .ic { margin-right:7px; width:15px; height:15px; }
+  #homeOverviewBtn .ic { margin-right:5px; width:17px; height:17px; }
   #homeOverviewBtn[aria-expanded=true] .ic { transform:rotate(180deg); }
-  #homeMarket .market-faces { margin:-15px auto 2px; }
+  #homeMarket .market-faces { position:absolute; bottom:6px; left:calc(var(--tile-pad) - 12px); }
   #homeEmpty { text-align:center; margin:24px auto 0; color:var(--ink-soft); font-size:.92rem; }
-  #homeEdit { display:flex; align-items:center; margin:14px auto 0; padding:0 12px; font-weight:550; font-size:.88rem; min-height:44px; color:var(--ink-soft); }
+  #homeEdit { display:flex; align-items:center; margin:14px auto 0; padding:0 12px; font-weight:550; font-size:.92rem; min-height:44px; color:var(--accent-ink); }
   #homeEdit .ic { margin:0 8px 0 0; width:17px; height:17px; }
-  .set-heading { display:flex; align-items:center; justify-content:space-between; }
-  #homeSets { border-top:1px solid var(--line); }
-  .set-heading { min-height:50px; }
+  .set-heading { display:flex; align-items:center; justify-content:space-between; min-height:50px; }
+  #homeSets,.hx-list { border-top:1px solid var(--line); padding:0 var(--tile-pad) 12px; }
   #homeSetCount { color:var(--ink-soft); font:500 .87rem var(--font-body); }
-  #homeSummary .home-set { display:grid; width:100%; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:12px 0; font-size:.92rem; }
+  #homeSummary .home-set { display:grid; width:100%; grid-template-columns:minmax(0,1fr) auto; gap:8px;
+    padding:10px 0; font-size:.92rem; border:0; color:var(--ink); text-align:left; background:none; }
   .home-set .set-count { color:var(--ink-soft); font-size:.84rem; }
-  .home-set .set-count.done { color:var(--warn-ink); }
-  .home-set .hctrack,.home-set .sdx-wband { grid-column:1/-1; }
-  #homeSets .home-set .hctrack { margin-top:0; }
-  .home-colours { display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:center; min-height:48px; color:var(--ink-soft); cursor:pointer; font-size:.9rem; margin:0 0 6px; }
-  .home-colours input { width:18px; height:18px; accent-color:var(--accent-ink); margin:0; }
+  .home-set .set-count.done { color:var(--accent-ink); }
+  .home-set .hctrack { grid-column:1/-1; }
+  .hx-list { position:relative; margin:0; }
+  .hx-list:not([open]) { border:0; padding:0; }
+  .hx-list summary { top:-50px; bottom:auto; max-width:49%; }
+  .hx-row img,.hx-pal img { --preview:46px; flex:none; margin-right:11px; }
+  #homeContent .hx-cap { padding:6px var(--tile-pad) 0; }
+  #homeContent .hx-grid { margin:auto 0; padding:8px var(--tile-pad) 18px; }
+  .hx-grid button { background:none; border:0; border-radius:10px; padding:7px 1px; }
+  #homeQuick,#homeFavouritePals { min-height:var(--tile-min); }
+  .hx-pal { padding:9px var(--tile-pad); }
+  .hx-pal:last-child { margin-bottom:9px; }
+  .hx-pal .hctrack { margin-top:6px; }
+  .hx-cap+.hx-note { display:grid; place-items:center; text-align:center; padding:16px var(--tile-pad); margin:0; }
+  button.hx-note { font:inherit; border:0; color:var(--accent-ink); background:none; flex:1; }
+  @media(max-width:719px){
+    #homeContent { grid-template-columns:minmax(0,1fr); --tile-pad:16px; --preview:74px; --tile-min:204px; gap:13px; margin-top:14px; }
+  }
   @media(max-width:370px){
-    #homeContent { --home-icon-size:36px; --home-space:10px; }
-    .home-icon { border-radius:11px; }
-    .home-icon .ic { width:20px; height:20px; }
-    .home-reading { font-size:.86rem; }
-    .hx-list { margin-left:0; }
+    #homeContent { --tile-pad:13px; --preview:65px; --tile-min:186px; }
+    .home-heading strong { font-size:1.1rem; }
+    .home-metric { font-size:1.45rem; margin-left:8px; }
+    .home-label,.hx-cap h2 { font-size:.72rem; }
+    .home-foot,#homeChoose,#homeOverviewBtn,.hx-list summary { font-size:.78rem; }
+    #homeMarket .market-faces { grid-template-columns:38px auto 38px; }
+    #homeMarket .hcfaces { grid-template-columns:repeat(2,24px); }
   }
   @media(hover:hover){
-    #homeEdit:hover,#homeChoose:hover,#homeOverviewBtn:hover { color:var(--accent-ink); }
+    #homeEdit:hover,#homeChoose:hover,#homeOverviewBtn:hover,.hx-list summary:hover,
+    #homeContent .hx-row:hover,#homeContent .home-set:hover,#homeContent .hx-pal:hover { color:var(--accent-ink); }
+    .home-feature:hover .home-action { text-decoration:underline; text-underline-offset:3px; }
+    .hx-grid button:hover { background:var(--surface-2); }
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .home-print,.home-sphere,.home-item { transition:transform .22s var(--settle); }
+    .home-feature:is(:hover,:focus-visible) .home-print { transform:translateY(-3px) rotate(calc(var(--angle) * 1.45)) translateY(var(--rise)); }
+    .home-feature:is(:hover,:focus-visible) :is(.home-sphere,.home-item) { transform:translateY(-3px); }
   }
 
   /* Settings categories preserve the original controls, bindings and help. */
@@ -3672,18 +3731,16 @@ label.acctsetrow { align-items:center; }
   <section class="page active" id="page-home">
     <div id="homeSpotlight"><section class="featured" id="homeFeatured" hidden></section></div>
     <div id="homeContent">
-      <div id="homeFocus"><section id="homeGoal" class="home-feature" aria-label="Collection goal"></section></div>
+      <div id="homeFocus"><section id="homeGoal" aria-label="Collection goal"></section></div>
       <section id="homeSummary" aria-label="Collection progress">
-        <div id="homeCollection" class="home-feature">
-          <span id="homeCollectionIcon" class="home-icon" aria-hidden="true"></span>
-          <div id="homeBinder" class="home-info"></div>
-          <button type="button" id="homeOverviewBtn" aria-controls="homeOverview" aria-label="Progress by set" aria-expanded="false" data-icon="chevd"></button>
+        <div id="homeCollection">
+          <button type="button" id="homeBinder" class="home-feature"></button>
+          <button type="button" id="homeOverviewBtn" aria-controls="homeOverview" aria-label="Progress by set" aria-expanded="false" data-icon="chevd">By set</button>
         </div>
         <div id="homeOverview" hidden>
           <div id="homeSets">
             <div class="set-heading"><strong>Progress by set</strong><span id="homeSetCount"></span></div>
             <div id="homeSetRows"></div>
-            <label class="home-colours"><input type="checkbox" id="homeColours"> Show card colours</label>
           </div>
         </div>
       </section>
@@ -18207,15 +18264,6 @@ label.acctsetrow { align-items:center; }
   function setMktFace(f){ _mktFace = f ? 1 : 0;
     try{ lsSet("palvault-mktface", _mktFace ? "cards" : "all"); }catch(e){}
     try{ renderHome(); }catch(e){} }
-  // The colour grid is an optional view of one set. Only build it when requested.
-  var WEAVE_CLASS={ Red:"r", Blue:"b", Green:"g", Purple:"p", Colorless:"n" };
-  function homeWeave(cards){
-    var cells=cards.map(function(c){
-      return '<i class="'+(WEAVE_CLASS[c.color]||"n")+(has(o(c.id))?" on":"")+'"></i>';
-    }).join("");
-    if(!cells) return "";
-    return '<span class="sdx-band sdx-wband"><span class="sdx-weave" aria-hidden="true"><span class="sdx-wset">'+cells+'</span></span></span>';
-  }
   function homeSetStats(){
     var sp=setProgress(), owned=0, total=0, sets=[];
     SET_ORDER.forEach(function(id){
@@ -18226,11 +18274,11 @@ label.acctsetrow { align-items:center; }
     });
     return {owned:owned,total:total,percent:pctOf(owned,total),sets:sets};
   }
-  function homeSetRows(sets,colours){
+  function homeSetRows(sets){
     return sets.map(function(set){
-      var meter=homeTrack(pctOf(set.owned,set.total),true)+(colours?homeWeave(foldedCards(cardsForSetView(set.id))):"");
-      return '<div class="home-set"><span>'+esc(set.name)+'</span>'+
-        '<span class="set-count'+(set.total===set.owned?' done':'')+'">'+set.owned+' / '+set.total+'</span>'+meter+'</div>';
+      return '<button type="button" class="home-set" data-open-set="'+esc(set.id)+'"><span>'+esc(set.name)+'</span>'+
+        '<span class="set-count'+(set.total===set.owned?' done':'')+'">'+set.owned+' / '+set.total+'</span>'+
+        homeTrack(pctOf(set.owned,set.total),true)+'</button>';
     }).join("");
   }
   function homeCollectionKey(){ return "col:"+activeCol().id; }
@@ -18242,38 +18290,169 @@ label.acctsetrow { align-items:center; }
   function homeIcon(key){
     return '<span class="home-icon" aria-hidden="true">'+icon(key)+'</span>';
   }
-  function homeReading(text,pct){
-    return '<div class="home-reading"><span>'+esc(text)+'</span>'+
-      (typeof pct==="number" && isFinite(pct)?'<b>'+pct+'%</b>':'')+'</div>';
+  // Keep the leading card of a ranked list, then prefer distinct artwork to
+  // a row of near identical printings. Never invent a card for a missing image.
+  function homeCards(items){
+    var picks=[], variants=[], seen=Object.create(null), names=Object.create(null);
+    (items||[]).some(function(item){
+      var c=item && (item.card||item);
+      if(!c || !c.id || seen[c.id]) return false;
+      seen[c.id]=true;
+      var src=imgSrc(c);
+      if(!src) return false;
+      var name=c.name||c.id;
+      (names[name]?variants:picks).push({src:src,land:c.kind==="Structure"});
+      names[name]=true;
+      return picks.length===5;
+    });
+    var cards=picks.concat(variants).slice(0,5);
+    if(!cards.length) return "";
+    return '<span class="home-cards" aria-hidden="true">'+cards.map(function(card,i){
+      var shift=i-(cards.length-1)/2, rise=cards.length===1?0:Math.abs(shift)*2-2;
+      return '<span class="home-print" style="--angle:'+(shift*3)+'deg;--rise:'+rise+'px">'+
+        '<img alt="" loading="lazy" decoding="async" src="'+esc(card.src)+'"'+(card.land?' class="land"':'')+'></span>';
+    }).join("")+'</span>';
+  }
+  function homeTradeArt(give,get){
+    var left=homeCards(give.slice(0,2)), right=homeCards(get.slice(0,2));
+    if(!left || !right) return left||right;
+    return '<span class="home-swap" aria-hidden="true">'+left+icon("swap")+right+'</span>';
+  }
+  function homeSphereArt(track){
+    return '<span class="home-sphere" aria-hidden="true">'+sphereSVG(track.sphere.c,"home")+'</span>';
+  }
+  function homeItemArt(item){
+    return '<img class="home-item" alt="" loading="lazy" src="img/ITEM_'+esc(item)+'.png">';
+  }
+  function homeOwnedCards(){
+    return CARDS.filter(function(c){ return has(o(c.id)); }).sort(function(a,b){ return addedAt(b.id)-addedAt(a.id); });
+  }
+  function homeGoalCards(kind,goal){
+    if(!goal) return [];
+    if(goal.items && goal.items.length) return goal.items;
+    if(kind==="set") return cardsForSetView(goal.set);
+    if(kind==="deck") return Object.keys(goal.deck.cards||{}).map(cardById).filter(Boolean);
+    if(kind==="wishlist") return CARDS.filter(function(c){return isWished(c.id);});
+    return goal.cards||[];
+  }
+  function homeSummaryBody(opts){
+    var measured=typeof opts.pct==="number" && isFinite(opts.pct);
+    var metric=opts.metric!=null?String(opts.metric):measured?opts.pct+"%":"";
+    var art=opts.chart||opts.art||homeCards(opts.cards);
+    if(!art) art=opts.item?homeItemArt(opts.item):'<span aria-hidden="true" class="home-empty-art">'+icon(opts.icon)+'</span>';
+    return '<span class="home-info"><span class="home-heading"><span class="home-label">'+homeIcon(opts.icon)+esc(opts.label)+'</span>'+
+      '<strong>'+(opts.titleHTML||esc(opts.title))+'</strong></span>'+
+      (metric?'<span class="home-metric">'+esc(metric)+(opts.unit?'<small>'+esc(opts.unit)+'</small>':'')+'</span>':'')+'</span>'+
+      (opts.sub?'<span class="home-reading">'+esc(opts.sub)+'</span>':'')+
+      '<span class="home-stage">'+art+'</span>'+homeTrack(opts.pct,measured)+
+      '<span class="home-foot">'+(opts.foot?'<span>'+esc(opts.foot)+'</span>':'')+
+      '<span class="home-action">'+esc(opts.action)+'</span></span>';
   }
   function renderHomeBinder(){
-    var data=homeSetStats(), main=$("homeBinder"), panel=$("homeOverview"), colours=$("homeColours"), rows=$("homeSetRows");
-    var expand=$("homeOverviewBtn"), key=collectionIcon();
-    $("homeCollectionIcon").innerHTML=icon(key);
+    var data=homeSetStats(), main=$("homeBinder"), panel=$("homeOverview"), rows=$("homeSetRows");
+    var expand=$("homeOverviewBtn"), key=collectionIcon(), cards=homeOwnedCards();
     $("collectionIcon").value=key;
-    main.innerHTML='<h2>Collection</h2>'+homeReading(data.owned+" / "+data.total+" cards",data.percent)+
-      homeTrack(data.percent,data.total>0);
-    $("homeSetCount").textContent=data.sets.length+(data.sets.length===1?" set":" sets");
+    var count=data.sets.length+(data.sets.length===1?" set":" sets");
+    // An empty binder shows a labelled sample from the catalogue, never a fake holding.
+    if(!cards.length) cards=data.sets.map(function(s){return cardsForSetView(s.id)[0];}).filter(Boolean);
+    main.innerHTML=homeSummaryBody({label:"Your collection",icon:key,title:data.owned+" / "+data.total+" cards",
+      sub:cards.length && !data.owned?"Explore "+count:count+" tracked",pct:data.total?data.percent:null,unit:"complete",
+      cards:cards,action:"View collection"});
+    main.onclick=openAllCards;
+    $("homeSetCount").textContent=count;
     expand.hidden=!data.sets.length;
-    colours.checked=!!SETTINGS.homeCardColours;
     function updateRows(){
       panel.hidden=expand.hidden || SETTINGS.homeOverview!==true;
       expand.setAttribute("aria-expanded",String(!panel.hidden));
-      rows.innerHTML=panel.hidden?"":homeSetRows(data.sets,colours.checked);
+      rows.innerHTML=panel.hidden?"":homeSetRows(data.sets);
     }
     expand.onclick=function(){ SETTINGS.homeOverview=panel.hidden; saveSettings(); updateRows(); };
-    colours.onchange=function(){ SETTINGS.homeCardColours=colours.checked; saveSettings(); updateRows(); };
+    rows.onclick=function(e){
+      var b=e.target.closest("[data-open-set]");
+      if(b) openSet(b.getAttribute("data-open-set"));
+    };
     updateRows();
   }
-  // A summary stays readable at any position in the layout. Only explicit controls change the view.
+  function homeCardView(view){
+    openAllCards();
+    var b=$("viewChips").querySelector('[data-view="'+view+'"]');
+    if(b) b.click();
+  }
+  function homeCollectionMode(page){
+    // A search or set filter from Cards can otherwise hide everything in a saved list.
+    showPage(page);
+    $("clearFilters").click();
+  }
+  function homeMarketPage(){
+    pdMode=priceMode();
+    showPage("portfolio");
+  }
+  function homeDestination(id,opts){
+    if(opts.disabled) return {action:"Open settings",click:function(){
+      if(id==="homeDeck") return revealSettings($("settingsDecks"));
+      var field=$(SETTINGS.mode==="collector"?"setPrices":"setTrackPaid");
+      revealSettings($("settingsMarket"),field && field.closest(".setrow"));
+    }};
+    switch(id){
+      case "homeTrade": return {action:"Check trade",click:function(){showPage("trades");}};
+      case "homeTrades": return {action:"View trades",click:function(){
+        showPage("trades");
+        $("tradeHist").scrollIntoView({block:"center"});
+      }};
+      case "homeSpares": return {action:"View spares",click:function(){homeCardView("extras");}};
+      case "homeInventory": return {action:"View inventory",click:function(){homeCardView("owned");}};
+      case "homeRecent": return {action:"View recent",click:function(){homeCardView("recent");}};
+      case "homeWishlist": return {action:"View wishlist",click:function(){homeCollectionMode("wishlist");}};
+      case "homeRelease": return {action:"View releases",click:function(){showPage("releases");}};
+      case "homeSphere": return {action:"View rewards",click:function(){showPage("rewards");}};
+      case "homeDeck": return {action:opts.deck?"View deck":"Build a deck",click:function(){showPage("decks");}};
+      case "homeClosest": return opts.goal?{action:"View missing",click:function(){openHomeGoal("set",opts.goal);}}:
+        {action:"View sets",click:function(){showPage("paldex");}};
+      case "homeMarket": return {action:"View market",click:homeMarketPage};
+      case "homeProfit": return {action:"View market",click:function(){
+        homeMarketPage();
+        var box=$("pdHost").querySelector(".pcost.paidui");
+        if(box) box.scrollIntoView({block:"center"});
+      }};
+      case "homeAlerts": return opts.nativeAlert?{action:"View alerts",click:function(){
+        revealSettings($("priceAlertList").closest("details"),$("setNotifPrice").closest(".setrow"));
+      }}:{action:"View wishlist",click:function(){wishPlanOpen=true; homeCollectionMode("wishlist");}};
+      case "homeTopCards": return opts.card?{action:"View card",click:function(){openDetail(opts.card);}}:
+        {action:"View collection",click:openAllCards};
+      case "homeMovers": return {action:"View changes",click:function(){pdMode="live"; openDay(todayKey());}};
+    }
+  }
+  function openHomeGoal(kind,goal){
+    if(kind==="set") missingChoice.set=goal.set;
+    if(kind==="pal") missingChoice.pal=goal.name;
+    if(kind==="sphere") missingChoice.sphere=goal.set;
+    missingStaples=false;
+    resetCardQuery();
+    missingGoal=kind;
+    showPage("missing");
+  }
+  function homeGoalDestination(kind,goal,price,invite){
+    if(invite || (price && price.paused)) return {action:invite?"Set price goal":"Edit goal",click:function(){openGoalPicker("price");}};
+    if(kind==="start") return {action:"Add a card",click:function(){showPage("scan");}};
+    if(price) return price.card?{action:"View card",click:function(){openDetail(price.card);}}:{action:"View market",click:homeMarketPage};
+    if(kind==="wishlist") return homeDestination("homeWishlist",{});
+    if(kind==="deck" && (!playerToolsOn() || !goal || !goal.remaining)) return homeDestination("homeDeck",{disabled:!playerToolsOn(),deck:goal});
+    if(!goal || !goal.total) return {action:"Choose goal",click:function(){openGoalPicker();}};
+    if(!goal.remaining){
+      if(kind==="sphere") return homeDestination("homeSphere",{});
+      if(kind==="set") return {action:"View set",click:function(){openSet(goal.set);}};
+      if(kind==="master") return {action:"View collection",click:openAllCards};
+    }
+    return {action:kind==="pal"?"View printings":"View missing",click:function(){openHomeGoal(kind,goal);}};
+  }
+  // The primary button owns the summary. Secondary controls are always siblings.
   function homeFeature(id,opts){
-    var el=$(id), section=homeSections()[id], label=opts.label||section.label;
-    el.innerHTML='<div class="home-feature">'+homeIcon(opts.icon||section.icon)+
-      '<div class="home-info"><h2>'+esc(label)+'</h2>'+
-      (opts.title?'<strong>'+esc(opts.title)+'</strong>':'')+
-      (opts.sub?homeReading(opts.sub,opts.pct):"")+
-      homeTrack(opts.pct,typeof opts.pct==="number" && isFinite(opts.pct))+
-      (opts.chart||"")+'</div></div>';
+    var el=$(id), section=homeSections()[id], dest=opts.click?opts:homeDestination(id,opts);
+    opts.label=opts.label||section.label;
+    opts.icon=opts.icon||section.icon;
+    opts.action=dest.action;
+    el.innerHTML='<button type="button" class="home-feature">'+homeSummaryBody(opts)+'</button>';
+    el.querySelector(".home-feature").onclick=dest.click;
   }
   // The value line: up to a fortnight of the daily history, in the mode the figure above it is in.
   // One reading is not a line, so there is simply no chart until there are two days to join, which is
@@ -18827,13 +19006,21 @@ label.acctsetrow { align-items:center; }
   // Longer lists expand here. Preserve the open state across e.g. a background price refresh.
   function homeExtraList(id,feature,rows){
     var node=$(id), expanded=!!node.querySelector("details[open]");
+    if(!feature.cards) feature.cards=rows;
     homeFeature(id,feature);
+    if(!rows.length) return;
     var content=rows.map(function(row){
-      return '<div class="hx-row"><span>'+esc(row.title)+(row.sub?'<small>'+esc(row.sub)+'</small>':'')+'</span>'+
-        (row.value?'<b>'+esc(row.value)+'</b>':'')+'</div>';
+      var c=row.card, src=c && imgSrc(c);
+      var body=(src?'<img alt="" src="'+esc(src)+'" loading="lazy">':'')+'<span>'+esc(row.title)+
+        (row.sub?'<small>'+esc(row.sub)+'</small>':'')+'</span>'+(row.value?'<b>'+esc(row.value)+'</b>':'');
+      return c?'<button type="button" class="hx-row" data-home-card="'+esc(c.id)+'">'+body+'</button>':'<div class="hx-row">'+body+'</div>';
     }).join("");
-    if(content) node.insertAdjacentHTML("beforeend",'<details class="hx-list"'+(expanded?' open':'')+'>'+
-      '<summary>'+esc(feature.details||"Details")+icon("chevd")+'</summary>'+content+'</details>');
+    node.insertAdjacentHTML("beforeend",'<details class="hx-list"'+(expanded?' open':'')+'>'+
+      '<summary>'+esc(feature.details||"Details")+icon("chevd")+'</summary><div class="hx-rows">'+content+'</div></details>');
+    node.querySelector("details").onclick=function(e){
+      var b=e.target.closest("[data-home-card]"), card=b && cardById(b.getAttribute("data-home-card"));
+      if(card) openDetail(card);
+    };
   }
 
   // The order in which the user selects items is also their order on Home.
@@ -18915,9 +19102,16 @@ label.acctsetrow { align-items:center; }
     chosen.sort(function(a,b){ return names.indexOf(a.name)-names.indexOf(b.name); });
     node.innerHTML=homeExtraHeader("Favourite Pals","hxEditPals","heart")+
       (chosen.length?chosen.map(function(g){
-        return '<div class="hx-pal"><span><small>'+g.owned+' / '+g.total+'</small>'+esc(g.name)+
-          homeTrack(g.percent,true)+'</span></div>';
-      }).join(""):'<p class="hx-note">No Pals selected. Choose favourites to track their printings.</p>');
+        var card=g.cards.find(function(c){return isFav(c.id);})||g.cards[0];
+        return '<button type="button" class="hx-pal" data-home-pal="'+esc(g.name)+'">'+
+          '<img alt="" loading="lazy" src="'+esc(imgSrc(card))+'"><span><small>'+g.owned+' / '+g.total+'</small>'+esc(g.name)+
+          homeTrack(g.percent,true)+'</span></button>';
+      }).join(""):'<button type="button" class="hx-note" id="hxStartPals">Choose favourite Pals to track their printings</button>');
+    node.onclick=function(e){
+      var b=e.target.closest("[data-home-pal]");
+      if(b) openPalGoal(b.getAttribute("data-home-pal"));
+      else if(e.target.id==="hxStartPals") $("hxEditPals").click();
+    };
     $("hxEditPals").onclick=function(){
       var items=groups.map(function(g){return {label:g.name,key:g.name,icon:"heart"};});
       items.sort(function(a,b){return a.label.localeCompare(b.label);});
@@ -18963,8 +19157,20 @@ label.acctsetrow { align-items:center; }
     if(!chosen.length) chosen=defaults.map(function(k){ return items.find(function(pg){ return pg.key===k; }); }).filter(Boolean);
     node.innerHTML=homeExtraHeader("Quick stats","hxEditQuick","bolt")+'<div class="hx-grid">'+chosen.map(function(pg){
       var value=pg.disabled?"Off":stats[pg.key][1]();
-      return '<div>'+icon(pg.disabled?"lock":pg.icon)+'<b>'+esc(value)+'</b><span>'+esc(pg.label)+'</span></div>';
+      return '<button type="button" data-page="'+esc(pg.key)+'"'+(pg.disabled?' data-disabled="'+esc(pg.disabled)+'"':'')+'>'+
+        icon(pg.disabled?"lock":pg.icon)+'<b>'+esc(value)+'</b><span>'+esc(pg.label)+'</span></button>';
     }).join("")+'</div>';
+    node.onclick=function(e){
+      var b=e.target.closest("[data-page]");
+      if(!b) return;
+      var disabled=b.getAttribute("data-disabled"), page=b.getAttribute("data-page");
+      if(disabled) return revealSettings($(disabled));
+      if(page==="missing") return openHomeGoal("master",{});
+      if(page==="collection") return homeCardView("owned");
+      if(page==="scan") return homeCardView("recent");
+      if(page==="wishlist" || page==="graded" || page==="favourites") return homeCollectionMode(page);
+      showPage(page);
+    };
     $("hxEditQuick").onclick=function(){
       homePickItems("Quick stats",items,chosen.map(function(pg){return pg.key;}),defaults,function(list){
         if(!plainObj(SETTINGS.homeActions)) SETTINGS.homeActions={};
@@ -18977,7 +19183,7 @@ label.acctsetrow { align-items:center; }
     var needPrices=SETTINGS.mode==="collector";
     if(!needPrices && (id!=="homeProfit" || trackPaidOn())) return false;
     var title=needPrices?"Prices are off":"Paid amount is off";
-    homeFeature(id,{title:title});
+    homeFeature(id,{title:title,disabled:true,icon:"lock",sub:needPrices?"Enable prices in Settings.":"Turn on cost tracking in Settings."});
     return true;
   }
   function homeAlertRows(){
@@ -18988,7 +19194,7 @@ label.acctsetrow { align-items:center; }
       var same=a.r===ebayReg() && a.c===REGION_CUR[a.r], p=same?alertPriceOf(c.id,a.m):0;
       var limit=a.k==="up"?a.b*(100+a.v)/100:a.k==="down"?a.b*(100-a.v)/100:a.v;
       var reached=p>0 && (a.k==="above" || a.k==="up" ? p>=limit : p<=limit);
-      rows.push({card:c,title:c.name,sub:priceAlertText(a)+(reached?" · Now "+moneyIn(p,a.c):""),reached:reached,
+      rows.push({card:c,nativeAlert:true,title:c.name,sub:priceAlertText(a)+(reached?" · Now "+moneyIn(p,a.c):""),reached:reached,
         value:reached?"Reached":p?moneyIn(p,a.c):same?"Waiting":"Other market"});
     });
     // Wishlist buy prices are also available in the PWA. Use the exact valuation the Wishlist uses.
@@ -19006,7 +19212,7 @@ label.acctsetrow { align-items:center; }
     if(id==="homeProfit"){
       var basis=collectionCostBasis(mode), cover=priceCoverage(mode);
       if(!basis.copies){
-        homeFeature(id,{title:"No costs recorded",sub:"Estimates use the amount paid for cards and sealed items."});
+        homeFeature(id,{title:"No costs recorded",item:"Gold_Coin",sub:"Estimates use the amount paid for cards and sealed items."});
         return;
       }
       // Never count an unpriced copy as a loss. Match the coverage gate in the Market page.
@@ -19016,7 +19222,7 @@ label.acctsetrow { align-items:center; }
         title=(basis.gain<0?"Down ":basis.gain>0?"Up ":"")+money(Math.abs(basis.gain));
         sub=money(basis.cost)+" paid · "+money(basis.value)+" estimated";
       }
-      homeFeature(id,{title:title,sub:sub});
+      homeFeature(id,{title:title,sub:sub,item:"Gold_Coin"});
       return;
     }
     if(id==="homeAlerts"){
@@ -19024,7 +19230,7 @@ label.acctsetrow { align-items:center; }
       var count=rows.filter(function(row){return row.reached;}).length;
       title=rows.length?count+" of "+rows.length+" targets reached":"No targets yet";
       sub=rows.length?rows[0].title+" · "+rows[0].value:"Set a buy price on a wishlist card.";
-      homeExtraList(id,{title:title,sub:sub,details:"Price targets"},rows);
+      homeExtraList(id,{title:title,sub:sub,nativeAlert:!!(rows[0] && rows[0].nativeAlert),details:"Price targets"},rows);
       return;
     }
     var movers=id==="homeMovers";
@@ -19042,7 +19248,7 @@ label.acctsetrow { align-items:center; }
         if(!(amount>0)) return;
         label=money(amount);
       }
-      rows.push({title:c.name,sub:c.id,value:label,amount:amount});
+      rows.push({card:c,title:c.name,sub:c.id,value:label,amount:amount});
     });
     rows.sort(function(a,b){return b.amount-a.amount;});
     if(!rows.length){
@@ -19052,7 +19258,7 @@ label.acctsetrow { align-items:center; }
     }
     rows=rows.slice(0,5);
     var first=rows[0], top=first.title.split(" – ")[0];
-    homeExtraList(id,{title:top,sub:first.value+(movers?" · Daily listings":" · Per copy"),details:"Card breakdown"},rows);
+    homeExtraList(id,{title:top,metric:first.value,unit:movers?"daily":"per copy",card:first.card,details:"Card breakdown"},rows);
   }
 
   function renderHomeExtras(order,wish){
@@ -19064,7 +19270,7 @@ label.acctsetrow { align-items:center; }
     if(order.indexOf("homeTrade")>=0 || order.indexOf("homeSpares")>=0){
       ownedCards().forEach(function(c){
         var free=extraCopies(c.id,o(c.id));
-        if(free>1){ spares.push({title:c.name,sub:c.id,value:"×"+(free-1)}); spareCount+=free-1; }
+        if(free>1){ spares.push({card:c,title:c.name,sub:c.id,value:"×"+(free-1)}); spareCount+=free-1; }
       });
     }
     if(order.indexOf("homeTrade")>=0){
@@ -19075,7 +19281,8 @@ label.acctsetrow { align-items:center; }
         var lines=tradeDraftLines(draft), bal=tradeBalance(lines.give,lines.get,mktOf);
         note=bal.unpriced?tradeUnpricedWords(bal.unpriced):tradeDiffText(bal,tradeCur(),tradeSideConv(draft.give,mktOf)||tradeSideConv(draft.get,mktOf));
       }
-      homeFeature("homeTrade",{title:summary,sub:note});
+      var tradeArt=pending?homeTradeArt(Object.keys(draft.give).map(cardById),Object.keys(draft.get).map(cardById)):homeCards(spares);
+      homeFeature("homeTrade",{title:summary,sub:note,art:tradeArt,item:"Large_Pouch"});
     }
     if(order.indexOf("homeSpares")>=0){
       var quantity=spareCount+(spareCount===1?" extra copy":" extra copies");
@@ -19085,7 +19292,7 @@ label.acctsetrow { align-items:center; }
     if(order.indexOf("homeInventory")>=0){
       var counts=collCounts(), copies=counts.cards+counts.graded;
       var total=copies+(copies===1?" card":" cards"), unique=ownedCards().length+" unique";
-      homeFeature("homeInventory",{title:total,sub:unique+" · "+counts.graded+" graded · "+counts.sealed+" sealed"});
+      homeFeature("homeInventory",{title:total,cards:ownedCards(),item:"Large_Pouch",sub:unique+" · "+counts.graded+" graded · "+counts.sealed+" sealed"});
     }
     if(order.indexOf("homeTrades")>=0){
       var trades=(Array.isArray(STATE.trades)?STATE.trades:[]).slice().sort(tradeNewer).slice(0,5);
@@ -19093,7 +19300,10 @@ label.acctsetrow { align-items:center; }
         return {title:t.note||t.colName||"Trade",sub:tradeHistCopies(t),value:t.at?relTime(t.at):""};
       });
       var recent=items[0];
-      homeExtraList("homeTrades",{title:recent?recent.sub:"No saved trades",details:"Trade history",
+      var last=trades[0];
+      function traded(line){ return line && cardById(line.id); }
+      var swapped=last?homeTradeArt((last.give||[]).map(traded),(last.get||[]).map(traded)):"";
+      homeExtraList("homeTrades",{title:recent?recent.sub:"No saved trades",details:"Trade history",art:swapped,item:"Large_Pouch",
         sub:recent?[recent.title,recent.value].filter(Boolean).join(" · "):"Completed trades will appear here."},items.slice(1));
     }
     if(order.indexOf("homeFavouritePals")>=0) renderHomeFavouritePals();
@@ -19106,7 +19316,7 @@ label.acctsetrow { align-items:center; }
   function renderHomeFocus(owned, sphere, closest, deck, wish, order){
     var pref=savedHomeGoal(), auto=pref.kind==="auto";
     var kind=homeTarget(pref.kind,owned,sphere,closest,deck,wish);
-    var goal=null, price=null, progress="", target=$("homeGoal");
+    var goal=null, price=null, target=$("homeGoal");
     if(kind==="sphere") goal=auto?sphere:chosenSphereGoal(pref.target);
     if(kind==="set") goal=auto?closest:(pref.target && SETS[pref.target]?selectedSetMissingGoal(pref.target):null);
     if(kind==="pal" && pref.target) goal=selectedPalMissingGoal(pref.target);
@@ -19127,28 +19337,38 @@ label.acctsetrow { align-items:center; }
     if(complete) label=kind==="sphere"?"Set Sphere earned":"Goal complete";
     if(price && price.met) label="Price goal reached";
     var invite=auto && currentHomeProfiles()[0]==="market" && !(SETTINGS.homeGoals||{})[homeCollectionKey()];
+    var dest=homeGoalDestination(kind,goal,price,invite);
+    var opts={action:dest.action,label:label,title:title,icon:({price:"chart",sphere:"sphere",deck:"layers",wishlist:"star",pal:"heart"}[kind]||"award")};
     if(invite){
-      label="Price goal"; title="No target set";
-      progress=homeReading("Track a card price or your collection value.");
+      opts.label="Price goal"; opts.title="No target set"; opts.icon="chart"; opts.item="Gold_Coin";
+      opts.sub="Track a card price or your collection value.";
     }else if(price){
-      progress=(price.paused?"":homeReading(price.reading+" · Goal "+price.target,price.known?price.percent:null)+homeTrack(price.percent,price.known))+
-        '<small>'+esc(price.note)+'</small>';
+      opts.cards=price.card?[price.card]:[];
+      opts.item="Gold_Coin";
+      opts.metric=price.paused?null:price.reading;
+      opts.pct=price.known?price.percent:null;
+      opts.sub=price.paused?price.note:"Goal "+price.target+" · "+price.note;
     }else if(goal && goal.total){
-      var pct=complete?100:Math.min(99,goal.percent);
+      opts.pct=complete?100:Math.min(99,goal.percent);
+      opts.unit="complete";
       var noun=kind==="deck"?(goal.total===1?" copy":" copies"):(goal.total===1?" card":" cards");
-      var counts=goal.owned+" / "+goal.total+noun+(complete?"":" · "+goal.remaining+" left");
-      progress='<div id="homeProgress">'+homeReading(counts,pct)+homeTrack(pct,true)+'</div>';
+      opts.sub=goal.owned+" / "+goal.total+noun+(complete?"":" · "+goal.remaining+" left");
+      if(kind==="sphere") opts.art=homeSphereArt(goal.track);
+      else opts.cards=homeGoalCards(kind,goal);
     }else{
-      progress=homeReading(kind==="start"?"Use Add to scan or enter a card.":kind==="deck"?"No cards in this deck.":
-        kind==="wishlist"?"Star a card to track it here.":"Choose another goal for this collection.");
+      opts.sub=kind==="start"?"Scan a card or find it by name.":kind==="deck"?"No cards in this deck.":
+        kind==="wishlist"?"Star a card to track it here.":"Choose another goal for this collection.";
+      if(kind==="start" && CARDS.length){
+        opts.art='<span class="home-scan">'+homeCards([cardById("EBP01-006")||CARDS[0]])+'</span>';
+      }
     }
-    $("homeGoalSummary").textContent=(auto?"Automatic":title)+" · "+activeCol().name;
+    $("homeGoalSummary").textContent=(auto?"Automatic":opts.title)+" · "+activeCol().name;
     $("homeGoalChoice").textContent=auto?"Choose goal":"Edit goal";
-    var symbol=invite?"chart":({price:"chart",sphere:"sphere",deck:"layers",wishlist:"star",pal:"heart"}[kind]||"award");
-    target.innerHTML=homeIcon(symbol)+'<div class="home-info"><h2>'+esc(label)+'</h2>'+
-      '<strong>'+esc(title)+'</strong>'+progress+'</div>'+
-      '<button type="button" id="homeChoose" aria-label="Choose goal, currently '+esc(title)+'" aria-haspopup="dialog">'+icon("pencil")+'</button>';
-    $("homeChoose").onclick=function(){ openGoalPicker(invite?"price":null); };
+    target.innerHTML='<button class="home-feature" type="button">'+homeSummaryBody(opts)+'</button>'+
+      (invite || (price && price.paused) || dest.action==="Choose goal"?"":'<button type="button" id="homeChoose" aria-label="Choose goal, currently '+
+        esc(title)+'" aria-haspopup="dialog">'+icon("pencil")+(auto?"Choose goal":"Edit goal")+'</button>');
+    target.querySelector(".home-feature").onclick=dest.click;
+    if($("homeChoose")) $("homeChoose").onclick=function(){openGoalPicker();};
     $("homeFocus").hidden=order.indexOf("homeGoal")<0;
   }
   function renderHomeUpdates(order){
@@ -19157,7 +19377,7 @@ label.acctsetrow { align-items:center; }
     if(!recent.hidden){
       var ids=Object.keys(recentIds()), n=ids.length;
       var rows=ids.sort(function(a,b){return addedAt(b)-addedAt(a);}).map(cardById).filter(Boolean).map(function(c){
-        return {title:c.name,sub:c.id,value:relTime(addedAt(c.id))};
+        return {card:c,title:c.name,sub:c.id,value:relTime(addedAt(c.id))};
       });
       homeExtraList("homeRecent",{title:rows.length?rows[0].title:"No recent additions",
         sub:rows.length?n+(n===1?" card":" cards")+" in your last session · "+rows[0].value:"New cards will appear here.",
@@ -19167,7 +19387,7 @@ label.acctsetrow { align-items:center; }
     release.hidden=!next;
     if(next){
       var date=next.days?shortReleaseDate(next.date)+" · "+next.days+(next.days===1?" day left":" days left"):"Today";
-      homeFeature("homeRelease",{title:next.title,sub:date});
+      homeFeature("homeRelease",{title:next.title,sub:date,art:next.art?'<img class="home-banner" src="'+esc(next.art)+'" alt="" loading="lazy">':""});
     }
   }
   // Only animate the initial bars on arrival. Price updates and edits also rerender Home.
@@ -19190,10 +19410,23 @@ label.acctsetrow { align-items:center; }
         var head=aRows[0], rest=aRows.slice(1,4);
         // Only what is on screen counts as told: rows past the fourth are not shown, so they stay news.
         if(!_awayRecorded){ _awayRecorded=true; awayRemember(aRows.slice(0,4).map(function(r){ return r.line; })); }
-        var bull=rest.length ? '<ul class="awaylist">'+rest.map(function(r){ return '<li><span>'+r.line+'</span></li>'; }).join("")+'</ul>' : "";
         away.hidden=false;
-        away.innerHTML='<div class="home-feature">'+homeIcon("refresh")+'<div class="home-info"><h2>While you were away</h2>'+
-          '<strong>'+head.line+'</strong>'+homeReading(missedVisitPhrase(Math.max(0, APP_OPENED_AT-PREVIOUS_VISIT)))+bull+'</div></div>';
+        var labels={releases:"View releases",sealed:"View sealed",paldex:"View PalDex",wishlist:"View wishlist"};
+        function follow(row){
+          if(row.go==="wishlist") homeCollectionMode("wishlist");
+          else if(row.go) showPage(row.go);
+          else FEATURED_CAROUSEL.open({kind:"update",version:_latestAppVersion});
+        }
+        homeFeature("homeAway",{titleHTML:head.line,sub:missedVisitPhrase(Math.max(0, APP_OPENED_AT-PREVIOUS_VISIT)),
+          action:labels[head.go]||"View update",click:function(){follow(head);}});
+        if(rest.length){
+          away.insertAdjacentHTML("beforeend",'<ul class="awaylist">'+rest.map(function(r,i){
+            return '<li><button type="button" data-update="'+i+'">'+r.line+'</button></li>';
+          }).join("")+'</ul>');
+          away.querySelector(".awaylist").onclick=function(e){
+            var b=e.target.closest("[data-update]"); if(b) follow(rest[+b.getAttribute("data-update")]);
+          };
+        }
       } else { away.hidden=true; away.innerHTML=""; }
     }
     document.documentElement.style.setProperty("--logo-c",rk.c);
@@ -19203,11 +19436,13 @@ label.acctsetrow { align-items:center; }
     applyHomeOrder(sections,order);
     renderHomeExtras(order,wish);
     if(order.indexOf("homeSphere")>=0) homeFeature("homeSphere",sphere?{
-      title:sphere.track.name,sub:sphere.track.sphere.name+" · "+sphere.remaining+" left",pct:sphere.percent
+      title:sphere.track.name,art:homeSphereArt(sphere.track),foot:sphere.track.sphere.name,
+      metric:sphere.remaining,unit:sphere.remaining===1?"card left":"cards left",pct:sphere.percent
     }:{title:"All available Set Spheres earned",icon:"award"});
     if(order.indexOf("homeClosest")>=0){
       var setTitle=closest?SETS[closest.set].name.replace(/^Booster · /,""):"Every set complete";
-      homeFeature("homeClosest",closest?{title:setTitle,sub:closest.owned+" / "+closest.total+" · "+closest.remaining+" left"+(closestIsSphere?" · Set Sphere":""),
+      homeFeature("homeClosest",closest?{label:"Closest set goal",title:setTitle,cards:closest.items,goal:closest,
+        foot:closest.owned+" / "+closest.total+(closestIsSphere?" · Set Sphere":""),metric:closest.remaining,unit:closest.remaining===1?"card left":"cards left",
         pct:closest.percent}:{title:setTitle,sub:ownedP+" cards collected",pct:100});
     }
     if(order.indexOf("homeDeck")>=0){
@@ -19215,16 +19450,18 @@ label.acctsetrow { align-items:center; }
       var deckName=hasDeck?(deck.deck.name||"Your deck"):playing?"No active deck":"Deck tools are off";
       var deckStatus=hasDeck?(deck.total?deck.owned+" / "+deck.total+" owned · "+deck.remaining+" needed":"Empty deck"):
         playing?"Your active deck will appear here.":"Enable player tools in Settings.";
-      homeFeature("homeDeck",{title:deckName,sub:deckStatus,pct:hasDeck && deck.total?deck.percent:null});
+      homeFeature("homeDeck",{title:deckName,sub:deckStatus,disabled:!playing,deck:hasDeck,
+        cards:homeGoalCards("deck",hasDeck),item:"Sword",pct:hasDeck && deck.total?deck.percent:null});
     }
     if(order.indexOf("homeWishlist")>=0){
       var want=wish.remaining, wishSignals=[];
-      if(wish.total) wishSignals.push(wish.owned+" / "+wish.total+" owned");
       if(sphereWish) wishSignals.push(sphereWish+" for next Sphere");
       if(playerToolsOn() && deckWish) wishSignals.push(deckWish+" for your deck");
       if(SETTINGS.mode!=="collector" && drops) wishSignals.push(drops+" price drop"+(drops===1?"":"s"));
-      homeFeature("homeWishlist",{title:want?want+(want===1?" card":" cards")+" to find":wish.total?"All collected":"No wanted cards",
-        sub:wishSignals.join(" · ")||"Star a card to track it here.",pct:wish.total?wish.percent:null});
+      homeFeature("homeWishlist",{title:wish.total?wish.total+(wish.total===1?" saved card":" saved cards"):"No wanted cards",
+        metric:want,unit:"to find",cards:homeGoalCards("wishlist",wish),icon:"heart",
+        sub:wish.total?wishSignals.join(" · "):"Star a card to track it here.",
+        foot:wish.total?wish.owned+" / "+wish.total+" owned":"",pct:wish.total?wish.percent:null});
     }
     if(order.indexOf("homeMarket")>=0) renderHomeMarket(value,marketMove,marketMoveCount);
     checkRewards();
@@ -19247,8 +19484,9 @@ label.acctsetrow { align-items:center; }
     var dots=twoFaced ? '<span class="hcfaces">'
         +'<button class="hcface'+(face?'':' on')+'" type="button" data-face="0" aria-label="Show everything you own"></button>'
         +'<button class="hcface'+(face?' on':'')+'" type="button" data-face="1" aria-label="Show the cards on their own"></button></span>' : '';
-    var title=unavailable?"No price yet":money(shown), summary=marketDetail+(moveText?" · "+moveText:"");
-    homeFeature("homeMarket",{label:faceName,title:title,sub:summary,chart:incomplete?"":(face?"":homeValueChart())});
+    var title=unavailable?"No price yet":money(shown), summary=marketDetail+(twoFaced && moveText?" · "+moveText:"");
+    homeFeature("homeMarket",{label:"Your market",title:faceName,metric:title,sub:summary,foot:twoFaced?"":moveText,
+      chart:incomplete?"":(face?"":homeValueChart()),item:"Gold_Coin"});
     if(!twoFaced) return;
     market.insertAdjacentHTML("beforeend",'<div class="market-faces"><button class="hcarrow prev" type="button" aria-label="Previous reading">'+icon('chev')+'</button>'+dots+
         '<button class="hcarrow next" type="button" aria-label="Next reading">'+icon('chev')+'</button></div>');

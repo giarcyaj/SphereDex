@@ -258,12 +258,13 @@ test('a version check that never lands gives its hour back instead of going quie
   assert.match(body.slice(end), /\.catch\(function\(\)\{\}\)/, 'the worker nudge is still allowed to fail quietly');
 });
 
-test('the Home collection weave can never climb over the card count above it', () => {
-  // It was absolute against a 55px band, so a bigger catalogue (Legends Awaken going to 164 cards) drew it
-  // over the title and the percentage. It now sits in the band's flow, and the band may not shrink below it.
-  const rule = (sel) => { const at = source.indexOf('  ' + sel + ' {'); assert.ok(at > 0, sel); return source.slice(at, source.indexOf('}', at)); };
-  assert.doesNotMatch(rule('.sdx-weave'), /position:absolute/);
-  assert.match(rule('.sdx-wband'), /justify-content:flex-end/);
-  assert.match(rule('.sdx-wband'), /flex-shrink:0/);
-  assert.match(appFunction('homeWeave'), /class="sdx-band sdx-wband"/);
+test('Home collection progress stays independent of catalogue size and colour settings', () => {
+  // The old grid grew with the catalogue and could overlap the total. The summary
+  // and set breakdown now show one bar apiece, even for returning users.
+  const home = source.slice(source.indexOf('id="page-home"'), source.indexOf('id="page-missing"'));
+  assert.doesNotMatch(home, /id="homeColours"|Show card colours/);
+  assert.doesNotMatch(source, /sdx-weave|sdx-wband|sdx-wset|function homeWeave\(/);
+  for (const render of ['renderHomeBinder', 'homeSetRows']) {
+    assert.doesNotMatch(appFunction(render), /SETTINGS\.homeCardColours/, render);
+  }
 });

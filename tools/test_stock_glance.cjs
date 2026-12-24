@@ -814,7 +814,7 @@ test('a product still on pre order follows the newest dated news, as before', ()
     'the flag is brought up to date before the news is read');
 });
 
-test('a released product is announced inline in the Home digest', () => {
+test('a released product is announced once in the Home digest and points to sealed products', () => {
   const sb = vm.createContext({
     PREVIOUS_VISIT: 10, APP_OPENED_AT: 20,
     SEALED: [{set:'Pack & Box', day:15}, {set:'Pack & Box', day:15}, {set:'Soon', day:21}],
@@ -823,8 +823,9 @@ test('a released product is announced inline in the Home digest', () => {
     lsGet: () => null, RELNEWS_KEY: 'news', _upcomingEntries: []
   });
   vm.runInContext(['awayRows', 'releaseName'].map(appFunction).join('\n'), sb);
-  assert.deepEqual(Array.from(sb.awayRows(), row => row.line), ['Pack &amp; Box is out now']);
-  assert.doesNotMatch(appFunction('renderHome'), /AWAY_GO|data-go=|showPage\(/);
+  const rows = sb.awayRows();
+  assert.deepEqual(Array.from(rows, row => row.line), ['Pack &amp; Box is out now']);
+  assert.equal(rows[0].go, 'sealed', 'a released box no longer belongs to upcoming releases');
 });
 
 test('the 2nd Edition box is announced as the 2nd Edition, not as the July set', () => {
