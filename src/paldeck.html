@@ -3477,8 +3477,18 @@ label.acctsetrow { align-items:center; }
   .home-template-row img { grid-area:1/1; width:48px; height:48px; object-fit:contain; }
   .home-template-row img + img { transform:scaleX(-1); }
   .home-template-row .ic { color:var(--accent-ink); margin:0; width:18px; height:18px; }
-  .home-template-row[aria-pressed=false]>.ic { visibility:hidden; }
+  .home-template-row[aria-pressed]>.ic { box-sizing:border-box; width:21px; height:21px; border-radius:6px;
+    border:1.5px solid var(--line-strong); padding:1px; color:transparent; stroke-width:2.6; }
+  .home-template-row[aria-pressed=true]>.ic { color:var(--bg); border-color:var(--accent-ink); background:var(--accent-ink); }
   .home-template-row[aria-pressed=true],.home-template-row:hover { color:var(--accent-ink); }
+  .home-template-row:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px; }
+  #homeTemplates .home-template-row:last-child { border-bottom:0; }
+  #homeProfilesCount { color:var(--ink-soft); font-size:.9rem; }
+  #homeProfileActions .ok { justify-self:stretch; }
+  .home-profile-art { display:grid; height:48px; }
+  .home-profile-art span { display:grid; grid-area:1/1; }
+  .home-profile-art span + span { place-self:end; }
+  .home-profile-art img { width:33px; height:33px; }
   #homeTemplateChoice { padding:4px 0 14px; }
   #homeTemplateChoice small { margin:0 0 2px; }
   #homeTemplateChoice .template-change { display:flex; align-items:center; color:var(--accent-ink); font:600 .88rem var(--font-body); }
@@ -3497,7 +3507,7 @@ label.acctsetrow { align-items:center; }
     #homeLayout { padding-left:16px; padding-right:16px; }
     #homeOrder .ordrow { grid-template-columns:29px minmax(0,1fr) repeat(3,44px); font-size:.86rem; }
     .home-template-row { grid-template-columns:42px minmax(0,1fr) auto; gap:10px; }
-    .home-template-row img { height:42px; width:42px; }
+    .home-template-row>img { height:42px; width:42px; }
   }
   .settings-group .qmpreview .htab { padding-inline:1px; }
   .qmpreview .htab { color:var(--ink-soft); }
@@ -4420,10 +4430,10 @@ label.acctsetrow { align-items:center; }
     <div class="obstep" id="obStep">Step 1 of 2</div>
     <section id="obInterests">
       <h1 class="obh">Choose your Home</h1>
-      <p class="obsub">Pick any that fit. Your first choice sets the layout. You can change everything below the carousel later.</p>
+      <p class="obsub">Pick one or more profiles. We’ll combine their sections in the order you choose and skip repeats.</p>
       <div class="obchoices obinterests" id="obHomeTemplates"></div>
       <div class="qmpreview hudtabs" id="obNavPreview" aria-label="Your bottom navigation"></div>
-      <button class="btn pri obnext" type="button" id="obInterestNext">Continue</button>
+      <button class="btn pri obnext" type="button" id="obInterestNext" aria-live="polite">Continue</button>
     </section>
     <section id="obMarket" hidden>
       <h1 class="obh">Set up price tracking</h1>
@@ -4520,6 +4530,10 @@ label.acctsetrow { align-items:center; }
     <div class="askbtns" id="homeLayoutActions">
       <button type="button" id="homeLayoutCancel">Cancel</button>
       <button type="button" class="ok" id="homeLayoutSave">Save layout</button>
+    </div>
+    <div class="askbtns" id="homeProfileActions" hidden>
+      <span id="homeProfilesCount" role="status"></span>
+      <button type="button" class="ok" id="homeProfilesApply">Use profiles</button>
     </div>
     <div id="homeLayoutStatus" role="status"></div>
   </div>
@@ -9367,6 +9381,7 @@ label.acctsetrow { align-items:center; }
     SETTINGS.trackPaid=intents.indexOf("market")!==-1 || intents.indexOf("seller")!==-1;
     SETTINGS.onboardIntents=intents.slice(); SETTINGS.onboardFirstAction=firstAction||"home";
     SETTINGS.homeTemplate=intents[0]||"collector";
+    SETTINGS.homeProfiles=intents.length?intents.slice():["collector"];
     var reg=$("obRegion"), cur=$("obCurrency");
     if(hasMarket && reg && reg.value){
       SETTINGS.ebayRegion=reg.value;
@@ -9403,7 +9418,7 @@ label.acctsetrow { align-items:center; }
     function show(id, label){ ["obInterests","obMarket","obAction"].forEach(function(x){ $(x).hidden=(x!==id); }); step.textContent=label; }
     function preview(){
       var first=intents[0]||"collector", keys=FIXED_NAV.concat(NAV_SLOTS_BY_INTENT[first]);
-      $("obInterestNext").textContent="Start with "+templates[first].label;
+      $("obInterestNext").textContent="Start with "+(intents.length>1?defaultHomeOrder(intents).length+" sections":templates[first].label);
       $("obNavPreview").innerHTML=keys.map(function(k){
         var tab=document.querySelector('#tabs [data-page="'+k+'"]');
         var text=k==="scan"?"Add":k==="collection"?"Cards":tab.querySelector(".tablabel").textContent;
@@ -18344,17 +18359,38 @@ label.acctsetrow { align-items:center; }
     // Cross two swords in one grid cell to make the Player icon legible at small sizes.
     return template.item==="Sword"?item+item:item;
   }
-  function currentHomeTemplate(){
-    var templates=homeTemplates(), intents=Array.isArray(SETTINGS.onboardIntents)?SETTINGS.onboardIntents:[];
-    var choices=[SETTINGS.homeTemplate].concat(intents);
-    for(var i=0;i<choices.length;i++){
-      if(typeof choices[i]==="string" && Object.prototype.hasOwnProperty.call(templates,choices[i])) return choices[i];
-    }
-    return "collector";
+  function validHomeProfiles(value){
+    var list=Array.isArray(value)?value:[value], templates=homeTemplates();
+    return list.filter(function(k,i){
+      return typeof k==="string" && Object.prototype.hasOwnProperty.call(templates,k) && list.indexOf(k)===i;
+    });
   }
-  function defaultHomeOrder(role){
+  function currentHomeProfiles(){
+    var selected=validHomeProfiles(SETTINGS.homeProfiles);
+    if(selected.length) return selected;
+    // Older installs used just one profile even when onboarding recorded several interests.
+    var previous=validHomeProfiles([SETTINGS.homeTemplate].concat(SETTINGS.onboardIntents||[]));
+    return [previous[0]||"collector"];
+  }
+  function homeProfileKey(profiles){
+    // The same group recalls its layout even if the user taps the profiles in a different order.
+    return profiles.slice().sort().join("+");
+  }
+  function homeProfileName(profiles){
     var templates=homeTemplates();
-    return templates[role || currentHomeTemplate()].order.slice();
+    return profiles.map(function(k){return templates[k].label;}).join(profiles.length===2?" + ":", ");
+  }
+  function combineHomeOrders(orders){
+    var result=[];
+    orders.forEach(function(order){
+      order.forEach(function(key){ if(result.indexOf(key)<0) result.push(key); });
+    });
+    return result;
+  }
+  function defaultHomeOrder(selection){
+    var templates=homeTemplates(), profiles=validHomeProfiles(selection);
+    if(!profiles.length) profiles=currentHomeProfiles();
+    return combineHomeOrders(profiles.map(function(k){return templates[k].order;}));
   }
   function cleanHomeOrder(order,sections){
     if(!Array.isArray(order)) return null;
@@ -18364,12 +18400,13 @@ label.acctsetrow { align-items:center; }
     // An intentionally empty Home, including old carousel only layouts, is a valid choice.
     return keys.length || !order.length || order.indexOf("homeFeatured")>=0 ? keys : null;
   }
-  function homeSectionOrder(sections,role){
-    var current=currentHomeTemplate();
-    role=role||current;
-    var saved=cleanHomeOrder((SETTINGS.homeLayouts||{})[role],sections);
+  function homeSectionOrder(sections,selection,drafts,base){
+    var current=currentHomeProfiles(), profiles=validHomeProfiles(selection);
+    if(!profiles.length) profiles=current;
+    var key=homeProfileKey(profiles);
+    var saved=cleanHomeOrder((drafts||{})[key],sections) || cleanHomeOrder((SETTINGS.homeLayouts||{})[key],sections);
     if(saved) return saved;
-    if(role===current){
+    if(key===homeProfileKey(current)){
       var legacy=cleanHomeOrder(SETTINGS.homeOrder,sections);
       if(legacy) return legacy;
       // Honour the original independent switches for users who have yet to edit a template.
@@ -18377,18 +18414,31 @@ label.acctsetrow { align-items:center; }
         return defaultHomeOrder("collector").concat(["homeRecent","homeRelease","homeAway"].filter(function(k){return SETTINGS[k]===true;}));
       }
     }
-    return defaultHomeOrder(role);
+    if(profiles.length===1) return defaultHomeOrder(profiles);
+    // Extend the open layout with new profiles without losing edits to the original group.
+    var parts=profiles;
+    if(base && base.length>1 && base.length<profiles.length && base.every(function(k,i){ return profiles[i]===k; })){
+      parts=[base].concat(profiles.slice(base.length));
+    }
+    return combineHomeOrders(parts.map(function(part){ return homeSectionOrder(sections,part,drafts); }));
   }
-  function saveHomeOrder(order,expand,role,drafts){
-    var sections=homeSections(), templates=homeTemplates(), layouts={};
-    if(typeof role!=="string" || !Object.prototype.hasOwnProperty.call(templates,role)) role=currentHomeTemplate();
-    Object.keys(templates).forEach(function(k){
-      layouts[k]=cleanHomeOrder(drafts && drafts[k],sections) || homeSectionOrder(sections,k);
+  function saveHomeOrder(order,expand,selection,drafts){
+    var sections=homeSections(), profiles=validHomeProfiles(selection), layouts={};
+    if(!profiles.length) profiles=currentHomeProfiles();
+    var key=homeProfileKey(profiles);
+    // Keep the outgoing legacy layout as well as any other combinations edited in this session.
+    layouts[homeProfileKey(currentHomeProfiles())]=homeSectionOrder(sections);
+    [SETTINGS.homeLayouts,drafts].forEach(function(source){
+      Object.keys(source||{}).forEach(function(k){
+        var group=validHomeProfiles(k.split("+")), layout=cleanHomeOrder(source[k],sections);
+        if(group.length && homeProfileKey(group)===k && layout) layouts[k]=layout;
+      });
     });
-    layouts[role]=cleanHomeOrder(order,sections) || defaultHomeOrder(role);
-    SETTINGS.homeTemplate=role;
+    layouts[key]=cleanHomeOrder(order,sections) || defaultHomeOrder(profiles);
+    SETTINGS.homeTemplate=profiles[0];
+    SETTINGS.homeProfiles=profiles;
     SETTINGS.homeLayouts=layouts;
-    SETTINGS.homeOrder=layouts[role].slice(); // Keep the active order readable by earlier app versions.
+    SETTINGS.homeOrder=layouts[key].slice(); // Keep the active order readable by earlier app versions.
     delete SETTINGS.homeFeatured;
     if(expand) SETTINGS.homeOverview=true;
     saveSettings();
@@ -18415,7 +18465,7 @@ label.acctsetrow { align-items:center; }
     place($("homeContent"),visible);
     $("homeEmpty").hidden=!!visible.length;
     $("homeEmpty").textContent=order.length?"No updates to show right now.":"Add a section below the carousel.";
-    var name=homeTemplates()[currentHomeTemplate()].label;
+    var name=homeProfileName(currentHomeProfiles());
     $("homeLayoutSummary").textContent=name+" · "+(order.length?order.length+(order.length===1?" section":" sections")+" below the carousel":"Carousel only");
   }
   function homeTemplateContent(template,order,sections){
@@ -18427,15 +18477,18 @@ label.acctsetrow { align-items:center; }
   function openHomeLayout(e){
     var sc=$("homeLayoutScrim"), host=$("homeOrder"), add=$("homeAdd"), body=$("homeLayoutBody");
     if(!sc.hidden) return;
-    var opener=e.currentTarget, sections=homeSections(), templates=homeTemplates(), role=currentHomeTemplate(), saved=false;
+    var opener=e.currentTarget, sections=homeSections(), templates=homeTemplates(), saved=false;
+    var profiles=currentHomeProfiles(), role=homeProfileKey(profiles), pending=[], previewOrder=[];
+    var applyProfiles=$("homeProfilesApply"), count=$("homeProfilesCount");
     var drafts={}, picker=$("homeTemplates"), choose=$("homeTemplateChoice"), more=$("homeAddChoice");
     var close=$("homeLayoutClose"), back=$("homeLayoutBack"), save=$("homeLayoutSave"), reset=$("homeLayoutReset"), status=$("homeLayoutStatus");
-    Object.keys(templates).forEach(function(k){ drafts[k]=homeSectionOrder(sections,k); });
+    drafts[role]=homeSectionOrder(sections,profiles);
     function view(id,title){
       $("homeLayoutTitle").textContent=title;
       [$("homeEditor"),picker,add].forEach(function(page){ page.hidden=page.id!==id; });
       back.hidden=id==="homeEditor";
       $("homeLayoutActions").hidden=!back.hidden;
+      $("homeProfileActions").hidden=id!=="homeTemplates";
       status.textContent="";
       body.scrollTop=0;
     }
@@ -18444,8 +18497,11 @@ label.acctsetrow { align-items:center; }
       return key==="homeDeck"?"Player tools are off":"Prices are off";
     }
     function draw(){
-      var draft=drafts[role], template=templates[role];
-      choose.innerHTML=homeTemplateIcon(template)+'<span><small>Template</small>'+esc(template.label)+
+      var draft=drafts[role], multi=profiles.length>1;
+      var art=multi?'<span class="home-profile-art">'+profiles.slice(0,2).map(function(k){
+        return '<span>'+homeTemplateIcon(templates[k])+'</span>';
+      }).join("")+'</span>':homeTemplateIcon(templates[profiles[0]]);
+      choose.innerHTML=art+'<span><small>'+(multi?"Profiles":"Profile")+'</small>'+esc(homeProfileName(profiles))+
         '</span><span class="template-change">Change'+icon("chevd")+'</span>';
       $("homeOrderEmpty").hidden=!!draft.length;
       host.innerHTML=draft.map(function(key,i){
@@ -18463,8 +18519,8 @@ label.acctsetrow { align-items:center; }
         moved(key);
       },body);
       more.hidden=draft.length===Object.keys(sections).length;
-      reset.hidden=draft.join(",")===template.order.join(",");
-      reset.innerHTML=icon("refresh")+"Reset to "+esc(template.label.toLowerCase())+" layout";
+      reset.hidden=draft.join(",")===defaultHomeOrder(profiles).join(",");
+      reset.innerHTML=icon("refresh")+(multi?"Reset combined layout":"Reset to "+esc(templates[profiles[0]].label.toLowerCase())+" layout");
     }
     function editor(){
       view("homeEditor","Customise Home");
@@ -18480,19 +18536,35 @@ label.acctsetrow { align-items:center; }
       status.textContent=sections[key].label+" moved to position "+(drafts[role].indexOf(key)+1)+" of "+drafts[role].length;
       if(dir) focusRow(key,dir);
     }
+    function previewProfiles(){
+      previewOrder=pending.length?homeSectionOrder(sections,pending,drafts,profiles):[];
+      var n=previewOrder.length;
+      count.textContent=!pending.length?"Pick a profile":!n?"Carousel only":n+(n===1?" section":" sections");
+      applyProfiles.disabled=!pending.length;
+      applyProfiles.textContent=pending.length>1?"Use "+pending.length+" profiles":"Use profile";
+    }
     choose.onclick=function(){
-      picker.innerHTML='<p>Each template remembers your layout. Your goal and Pal stay with you.</p>'+
+      pending=profiles.slice();
+      picker.innerHTML='<p>Choose one or more profiles. Shared sections appear once. Each combination remembers your layout.</p>'+
         Object.keys(templates).map(function(k){
-          return '<button type="button" class="home-template-row" data-template="'+k+'" aria-pressed="'+(role===k)+'">'+
-            homeTemplateContent(templates[k],drafts[k],sections)+icon("check")+'</button>';
+          return '<button type="button" class="home-template-row" data-template="'+k+'" aria-pressed="'+(pending.indexOf(k)>=0)+'">'+
+            homeTemplateContent(templates[k],homeSectionOrder(sections,k,drafts),sections)+icon("check")+'</button>';
         }).join("");
-      view("homeTemplates","Switch template"); back.focus({preventScroll:true});
+      view("homeTemplates","Choose profiles"); previewProfiles(); back.focus({preventScroll:true});
     };
     picker.onclick=function(ev){
       var b=ev.target.closest("[data-template]"); if(!b) return;
-      role=b.getAttribute("data-template");
+      var key=b.getAttribute("data-template"), i=pending.indexOf(key);
+      if(i<0) pending.push(key); else pending.splice(i,1);
+      b.setAttribute("aria-pressed",String(i<0));
+      previewProfiles();
+    };
+    applyProfiles.onclick=function(){
+      if(!pending.length) return;
+      profiles=pending.slice(); role=homeProfileKey(profiles);
+      drafts[role]=previewOrder.slice();
       editor(); choose.focus({preventScroll:true});
-      status.textContent=templates[role].label+" selected. Save layout to apply.";
+      status.textContent=homeProfileName(profiles)+" selected. Save layout to apply.";
     };
     host.onclick=function(ev){
       var b=ev.target.closest("button"); if(!b || b.disabled) return;
@@ -18525,11 +18597,11 @@ label.acctsetrow { align-items:center; }
       editor(); target.focus(); target.scrollIntoView({block:"nearest"});
     };
     reset.onclick=function(){
-      drafts[role]=defaultHomeOrder(role); editor(); choose.focus({preventScroll:true});
+      drafts[role]=defaultHomeOrder(profiles); editor(); choose.focus({preventScroll:true});
       status.textContent="Default order restored. Save layout to apply.";
     };
     save.onclick=function(){
-      saveHomeOrder(drafts[role],false,role,drafts); saved=true;
+      saveHomeOrder(drafts[role],false,profiles,drafts); saved=true;
       renderHome(); dismissOverlay(); toast("Home layout saved");
     };
     close.onclick=$("homeLayoutCancel").onclick=dismissOverlay;
@@ -18759,10 +18831,10 @@ label.acctsetrow { align-items:center; }
     };
   }
   function renderHomeQuick(){
-    var node=$("homeQuick"), key=currentHomeTemplate(), defaults=["scan","missing","wishlist"];
+    var node=$("homeQuick"), profiles=currentHomeProfiles(), key=homeProfileKey(profiles), defaults=["scan","missing","wishlist"];
     var items=navPages(true).filter(function(pg){ return pg.key!=="home"; });
     items.forEach(function(pg){ if(pg.key==="scan") pg.label="Add cards"; });
-    var saved=(SETTINGS.homeActions||{})[key], names=Array.isArray(saved)?saved:defaults;
+    var actions=SETTINGS.homeActions||{}, saved=actions[key]||actions[profiles[0]], names=Array.isArray(saved)?saved:defaults;
     var chosen=items.filter(function(pg){return names.indexOf(pg.key)>=0;});
     chosen.sort(function(a,b){return names.indexOf(a.key)-names.indexOf(b.key);});
     node.innerHTML=homeExtraHeader("Quick actions","hxEditQuick")+'<div class="hx-grid">'+chosen.map(function(pg,i){
@@ -19019,7 +19091,7 @@ label.acctsetrow { align-items:center; }
     }
     $("homeGoalSummary").textContent=auto?"Automatic · "+activeCol().name:title+" · "+activeCol().name;
     $("homeGoalChoice").textContent=auto?"Choose goal":"Edit goal";
-    var invite=auto && currentHomeTemplate()==="market" && !(SETTINGS.homeGoals||{})[homeCollectionKey()];
+    var invite=auto && currentHomeProfiles()[0]==="market" && !(SETTINGS.homeGoals||{})[homeCollectionKey()];
     target.classList.toggle("invite",invite);
     if(invite){
       target.innerHTML='<button type="button" class="price-invite" id="homeChoose" aria-haspopup="dialog">'+icon("award")+
