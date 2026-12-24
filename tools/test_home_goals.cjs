@@ -193,6 +193,26 @@ function homeLayout(settings = {}) {
   return { ctx, order: () => Array.from(ctx.homeSectionOrder(ctx.homeSections())) };
 }
 
+test('each Home profile uses a distinct bundled item icon and keeps its text label', () => {
+  const { ctx } = homeLayout();
+  ctx.esc = String;
+  vm.runInContext(['homeTemplateIcon','homeTemplateContent'].map(appFunction).join('\n'), ctx);
+  const icons = new Set();
+  const templates = Object.values(ctx.homeTemplates());
+  for (const template of templates) {
+    const row = ctx.homeTemplateContent(template, template.order, ctx.homeSections());
+    const match = row.match(/<img src="img\/(ITEM_\w+\.png)" alt="">/);
+    assert.ok(match && row.includes(template.label), template.label);
+    icons.add(match[1]);
+    const load = dir => fs.readFileSync(path.join(__dirname, '..', dir, 'img', match[1]));
+    const web = load('docs/app');
+    assert.equal(web.toString('hex', 0, 8), '89504e470d0a1a0a');
+    assert.deepEqual(load('app/src/main/assets'), web);
+    assert.deepEqual(load('ios/SphereDex/SphereDex/Resources'), web);
+  }
+  assert.equal(icons.size, templates.length);
+});
+
 test('Carousel precedes the editable Home sections and is never a layout option', () => {
   const html = source.slice(source.indexOf('id="page-home"'), source.indexOf('id="page-missing"'));
   assert.match(html, /id="page-home">\s*<div id="homeSpotlight">.*id="homeFeatured".*<\/div>\s*<div id="homeContent">/);

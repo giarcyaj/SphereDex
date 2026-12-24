@@ -3474,7 +3474,8 @@ label.acctsetrow { align-items:center; }
   .home-template-row { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:14px; align-items:center; width:100%;
     border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); text-align:left;
     font:650 1.05rem/1.25 var(--font-body); padding:12px 0; cursor:pointer; }
-  .home-template-row img { width:48px; height:48px; object-fit:contain; }
+  .home-template-row img { grid-area:1/1; width:48px; height:48px; object-fit:contain; }
+  .home-template-row img + img { transform:scaleX(-1); }
   .home-template-row .ic { color:var(--accent-ink); margin:0; width:18px; height:18px; }
   .home-template-row[aria-pressed=false]>.ic { visibility:hidden; }
   .home-template-row[aria-pressed=true],.home-template-row:hover { color:var(--accent-ink); }
@@ -18328,14 +18329,20 @@ label.acctsetrow { align-items:center; }
       homeQuick:{label:"Quick actions",icon:"bolt"}
     };
   }
+  // Palworld item icons © Pocketpair, from https://palworld.wiki.gg/wiki/File:<Item>_icon.png
   function homeTemplates(){
     return {
-      collector:{label:"Collector",pal:"Foxparks",order:["homeGoal","homeCollection"]},
-      trader:{label:"Trader",pal:"Chillet",order:["homeTrade","homeSpares","homeWishlist"]},
-      seller:{label:"Seller",pal:"Grizzbolt",order:["homeInventory","homeSpares","homeMarket"]},
-      player:{label:"Player",pal:"Katress",order:["homeDeck","homeWishlist","homeCollection"]},
-      market:{label:"Value tracker",pal:"Lamball",order:["homeMarket","homeGoal","homeRecent"]}
+      collector:{label:"Collector",item:"Pal_Sphere",order:["homeGoal","homeCollection"]},
+      trader:{label:"Trader",item:"Large_Pouch",order:["homeTrade","homeSpares","homeWishlist"]},
+      seller:{label:"Seller",item:"Gold_Coin",order:["homeInventory","homeSpares","homeMarket"]},
+      player:{label:"Player",item:"Sword",order:["homeDeck","homeWishlist","homeCollection"]},
+      market:{label:"Value tracker",item:"Ruby",order:["homeMarket","homeGoal","homeRecent"]}
     };
+  }
+  function homeTemplateIcon(template){
+    var item='<img src="img/ITEM_'+esc(template.item)+'.png" alt="">';
+    // Cross two swords in one grid cell to make the Player icon legible at small sizes.
+    return template.item==="Sword"?item+item:item;
   }
   function currentHomeTemplate(){
     var templates=homeTemplates(), intents=Array.isArray(SETTINGS.onboardIntents)?SETTINGS.onboardIntents:[];
@@ -18414,7 +18421,7 @@ label.acctsetrow { align-items:center; }
   function homeTemplateContent(template,order,sections){
     var names=order.slice(0,3).map(function(k){return sections[k].label;});
     var summary=names.join(", ")+(order.length>3?" +"+(order.length-3):"");
-    return '<img src="img/'+esc(PAL_ART[template.pal])+'" alt=""><span>'+esc(template.label)+
+    return homeTemplateIcon(template)+'<span>'+esc(template.label)+
       '<small>'+esc(summary||"Carousel only")+'</small></span>';
   }
   function openHomeLayout(e){
@@ -18438,7 +18445,7 @@ label.acctsetrow { align-items:center; }
     }
     function draw(){
       var draft=drafts[role], template=templates[role];
-      choose.innerHTML='<img src="img/'+esc(PAL_ART[template.pal])+'" alt=""><span><small>Template</small>'+esc(template.label)+
+      choose.innerHTML=homeTemplateIcon(template)+'<span><small>Template</small>'+esc(template.label)+
         '</span><span class="template-change">Change'+icon("chevd")+'</span>';
       $("homeOrderEmpty").hidden=!!draft.length;
       host.innerHTML=draft.map(function(key,i){
