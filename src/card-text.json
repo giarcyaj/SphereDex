@@ -1207,6 +1207,25 @@
       "text": "AUTO When this card is put into the graveyard, get 1 Ingredient.",
       "keywords": [],
       "sourceNumber": "TD02-024"
+    },
+    "EPR-030": {
+      "text": "CONT Legendary (Only 1 〈Legendary〉 Pal with the same card name can be put into your base)\nCONT Reduce the cost of Pals in your hand by 2. It does not become ◇0 or less from this ability. \nAUTO At the end of your turn, draw until your hand has 4 cards.",
+      "keywords": [
+        "Legendary"
+      ],
+      "sourceNumber": "EBP02-025"
+    },
+    "EPR-031": {
+      "text": "Look at the top 5 cards of your deck, choose up to 1 〈Legendary〉 Pal from among them and add it to hand, and shuffle the rest of the cards with the deck. If you chose 0 cards, return this card to hand.",
+      "keywords": [
+        "Legendary"
+      ],
+      "sourceNumber": "EBP02-100"
+    },
+    "EPR-032": {
+      "text": "Choose 1 Pal, and it gets Power -1000 until end of turn. If it is night, put it into the graveyard instead (It is not put into the graveyard even if Power becomes 0 or less).",
+      "keywords": [],
+      "sourceNumber": "EBP02-095"
     }
   }
 }
