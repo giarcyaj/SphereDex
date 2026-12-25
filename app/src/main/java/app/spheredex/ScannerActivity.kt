@@ -226,7 +226,8 @@ class ScannerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        mode = if (intent.getStringExtra("mode") == "code") "code" else "full"
+        // A turned or resized tablet recreates this screen, which rebinds the camera; the mode picked here comes along.
+        mode = if ((savedInstanceState?.getString("mode") ?: intent.getStringExtra("mode")) == "code") "code" else "full"
         val showToggle = intent.getBooleanExtra("toggle", true)
         // The app already sends this; nothing used to read it, so nobody scanning a stack could see where
         // the cards were landing.
@@ -373,6 +374,11 @@ class ScannerActivity : ComponentActivity() {
 
     /** Every touch passes here before any child view; feed the tap detector, then dispatch normally so
      *  the back button and mode toggle still work. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("mode", mode)
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         try { tapDetector.onTouchEvent(ev) } catch (_: Throwable) {}
         return super.dispatchTouchEvent(ev)

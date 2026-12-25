@@ -247,10 +247,10 @@ def english(text):
     if not re.search("[\u3040-\u30ff\u4e00-\u9fff]", text):
         return text
     text = unicodedata.normalize("NFKC", text)
-    text = re.sub(r"([A-Z])ブロック", r"Block \1", text)
+    text = re.sub(r"([A-Z])ブロック", r"Block \1 ", text)
     text = re.sub(r"第(\d+)回", lambda m: _nth(m.group(1)) + " ", text)
     text = re.sub(r"(\d+)位", lambda m: _nth(m.group(1)) + " place", text)
-    text = re.sub(r"\b(\d\d)-(\d\d)\b", r"\1/\2", text)
+    text = re.sub(r"(?<![\d-])(\d\d)-(\d\d)(?![\d-])", r"\1/\2", text)   # a season, not part of a date
     for ja, en in JA_WORDS:
         text = text.replace(ja, en)
     return " ".join(text.split())

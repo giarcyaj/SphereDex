@@ -176,10 +176,14 @@ final class CardImageMatcher {
         let orientedH = swapped ? w : h
         guard orientedW > 0, orientedH > 0 else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
 
-        let cw = cropWidth
+        var cw = cropWidth
         // roiW * orientedW / (roiH * orientedH) == cardAspectRatio  ->  solve for normalized roiH.
         var ch = cw * orientedW / (cardAspectRatio * orientedH)
-        ch = min(ch, maxCropHeight)
+        if ch > maxCropHeight {
+            // A frame wider than it is tall (iPad on its side): 0.7 of the height, like the reticle, and the card's shape.
+            ch = 0.7
+            cw = ch * cardAspectRatio * orientedH / orientedW
+        }
         let x = (1 - cw) / 2
         let y = (1 - ch) / 2
         return CGRect(x: x, y: y, width: cw, height: ch)

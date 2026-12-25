@@ -173,6 +173,7 @@ class BuildEventTests(unittest.TestCase):
         self.assertEqual(event["name"], "Masters League 26/27 Tokyo Autumn")
         self.assertEqual([ftd.english(s) for s in ("Aブロック 準優勝", "Bブロック 優勝", "Cブロック 3位", "全勝", "第２回木谷カップ 大阪会場")],
                          ["Block A Runner-up", "Block B Champion", "Block C 3rd place", "Undefeated", "2nd Kidani Cup Osaka"])
+        self.assertEqual([ftd.english(s) for s in ("Aブロック優勝", "2026-10-05 東京")], ["Block A Champion", "2026-10-05 Tokyo"])
         self.assertEqual(ftd.english("Masters League 26-27 - Osaka"), "Masters League 26-27 - Osaka", "English stays as published")
         self.assertEqual(event["decks"][0]["cards"][0]["number"], "EBP01-095")
         self.assertEqual(event["decks"][0]["source_url"], seen[0])

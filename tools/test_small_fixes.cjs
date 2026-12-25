@@ -320,21 +320,30 @@ test('Back from a Sealed category returns to the category tiles', () => {
 test('settings saved in another tab are taken in, so this tab does not undo them', () => {
   const m = /if\(e && e\.key==="palvault-settings" && !OTHER_TAB\)\{([\s\S]*?)\n        return;/.exec(source);
   assert.ok(m, 'the storage listener reads settings');
-  const sb = vm.createContext({ SETTINGS: { theme: 'dark', noFade: true }, valueBasis: '', basisOf: () => 'sold', applyTheme() {}, applyTextScale() {}, applySettings() {},
+  let reloads = 0;
+  const sb = vm.createContext({ SETTINGS: { theme: 'dark', noFade: true }, OTHER_TAB: false, location: { reload() { reloads++; } }, ebayReg() { return sb.SETTINGS.ebayRegion || 'com'; }, valueBasis: '', basisOf: () => 'sold', applyTheme() {}, applyTextScale() {}, applySettings() {},
     plainObj: (v) => !!v && typeof v === 'object' && !Array.isArray(v), e: { newValue: '{"theme":"light"}' } });
-  vm.runInContext(m[1], sb);
+  const hear = (newValue) => { sb.e = { newValue }; vm.runInContext('(function(){' + m[1] + '})()', sb); };
+  hear('{"theme":"light"}');
   assert.deepEqual({ ...sb.SETTINGS }, { theme: 'light', noFade: true });
-  sb.e = { newValue: null }; vm.runInContext(m[1], sb);
+  hear(null); hear('not json');
   assert.equal(sb.SETTINGS.theme, 'light');
+  assert.equal(reloads, 0);
+  hear('{"theme":"light","ebayRegion":"co.uk"}');
+  assert.equal(reloads, 1, 'another market means another currency: this tab starts again');
+  assert.equal(sb.OTHER_TAB, true, 'and writes nothing on the way out');
 });
 
 test('a scan that comes back while Android reloads the page is held, and the scanner survives a resize', () => {
   assert.match(ACTIVITY, /private fun runScanJs\(js: String\) \{\s*if \(pageLoaded\) web\.evaluateJavascript\(js, null\) else pendingScanJs \+= js/);
   assert.match(ACTIVITY, /pageLoaded = true[\s\S]{0,300}pendingScanJs\.forEach \{ web\.evaluateJavascript\(it, null\) \}\s*pendingScanJs\.clear\(\)/);
   assert.doesNotMatch(ACTIVITY.replace(/runScanJs\([^\n]*/g, ''), /window\.SDScan(Add|Mode)/);
+  // Recreating is what rebinds the camera to the new shape, so the scanner must not opt out of it; it keeps its mode instead.
   const manifest = fs.readFileSync(path.join(root, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
-  const changes = [...manifest.matchAll(/android:configChanges="([^"]*)"/g)].map((x) => x[1]);
-  assert.equal(changes.length, 2); assert.equal(changes[0], changes[1]);
+  assert.doesNotMatch(/<activity\s+android:name="\.ScannerActivity"[^>]*>/.exec(manifest)[0], /configChanges/);
+  const scanner = fs.readFileSync(path.join(root, 'app', 'src', 'main', 'java', 'app', 'spheredex', 'ScannerActivity.kt'), 'utf8');
+  assert.match(scanner, /outState\.putString\("mode", mode\)/);
+  assert.match(scanner, /savedInstanceState\?\.getString\("mode"\) \?: intent\.getStringExtra\("mode"\)/);
 });
 
 test('the web cache holds every picture with room for another set', () => {

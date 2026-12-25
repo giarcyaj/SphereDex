@@ -6475,7 +6475,8 @@ label.acctsetrow { align-items:center; }
   // weekly sold book. So live never shows a sold figure while a live book value exists, and vice-versa.
   // unitOfEntry reads a given owned entry (may be missing), so the scanner can price a card against the collection it is adding to.
   function unitOf(id, mode){ return unitOfEntry(id, mode, own[id]); }
-  // why, when given, gets why.k = the kind of figure chosen (see srcKind), for the Settings source breakdown.
+  // why, when given, gets why.k = the kind of figure chosen (see srcKind), for the Settings source breakdown, and
+  // why.own when it is the figure saved on the card rather than a row of the nightly books.
   function unitOfEntry(id, mode, e, why){ var sold=((mode||priceMode())==="sold"); why=why||{};
     // The lead replaces the bulk book only. A typed price, a fresh sold pull, and a Japanese owned
     // price still win where the automatic order already keeps them.
@@ -6498,8 +6499,8 @@ label.acctsetrow { align-items:center; }
           // is a precise pull and still wins. Japanese owned prices are not book copies.
           bookCopy = SEAL_ED!=="jp" && +e.sold>0 && PRICEBOOK_SOLD[id]!=null && +e.sold===+PRICEBOOK_SOLD[id];
           if(!bookCopy){
-            if(+e.sold>0){ why.k="sold"; return +e.sold; }
-            if(+e.mkt>0){ why.k=+e.pAt>0 ? (+e.list>0?"list":"sold") : "yours"; return +e.mkt; }
+            if(+e.sold>0){ why.k="sold"; why.own=1; return +e.sold; }
+            if(+e.mkt>0){ why.k=+e.pAt>0 ? (+e.list>0?"list":"sold") : "yours"; why.own=1; return +e.mkt; }
           }
         }
       }
@@ -6519,8 +6520,8 @@ label.acctsetrow { align-items:center; }
         why.k=srcKind(PRICESRC[id]); return +pbl;
       }
       if(e && !implausiblePull(id, e)){
-        if(+e.list>0){ why.k="list"; return +e.list; }
-        if(+e.mkt>0){ why.k=+e.pAt>0?"sold":"yours"; return +e.mkt; }
+        if(+e.list>0){ why.k="list"; why.own=1; return +e.list; }
+        if(+e.mkt>0){ why.k=+e.pAt>0?"sold":"yours"; why.own=1; return +e.mkt; }
       }
       if(lead){ why.k=srcKind(lead.source); return lead.market; }
     }
@@ -6586,7 +6587,7 @@ label.acctsetrow { align-items:center; }
   function isConverted(id, mode){
     var lead=(typeof leadInUse==="function") ? leadInUse(id, mode) : null;
     if(lead) return !!lead.converted;
-    var e=own[id]; if(e&&+e.mkt>0) return false;
+    var why={}; if(own[id]){ unitOfEntry(id, mode, own[id], why); if(why.own) return false; }
     return !!((mode||priceMode())==="sold" ? PRICEMETA_SOLD[id] : PRICEMETA[id]); }
   // Keep estimates honest in compact UI too: native prices name the observed market basis, while
   // converted fallbacks never masquerade as a direct listing or sold result.
@@ -8591,11 +8592,13 @@ label.acctsetrow { align-items:center; }
       // Card Price ladder: your-region sold average → your-region listings low → (US sold → US listings, if the setting is on).
       var BASIS_RANK={uslistings:1, ussold:2, listings:3, sold:4}, marketBasis=null;
       var BASIS_LABEL={sold:"average of last 5 sold", listings:"lower end of current listings", ussold:"average of last 5 US sold", uslistings:"lower end of US listings"};
-      function setMarket(v, basis){
+      function setMarket(v, basis, stale){
         if(v==null) return;
         if(marketBasis && BASIS_RANK[basis] < BASIS_RANK[marketBasis]) return;   // never downgrade to a lower rung
         marketBasis=basis; $("fMkt").value=v;
-        looked=+v>0 ? {v:+v, sold:basis==="sold"||basis==="ussold", at:Date.now()} : null;
+        // Only this market's own figure is saved: a US stand in is in dollars, and an old kept answer (stale) is
+        // no newer than the nightly book.
+        looked=(+v>0 && !stale && (basis==="sold"||basis==="listings")) ? {v:+v, sold:basis==="sold", at:Date.now()} : null;
         var pb=$("priceBasis"); if(pb) pb.textContent="Based on the "+BASIS_LABEL[basis];
         updateSum();
       }
@@ -8604,7 +8607,7 @@ label.acctsetrow { align-items:center; }
         return salesGet(salesUrl("soldcomps","",reg), !silent).then(function(r){ done(); if(!fresh()) return;
           if(!r.ok){ if(!silent) toast(priceErr()); return; }
           var b=r.body||{}, sales=b.sales||[];
-          setMarket((b.avg!=null?b.avg:b.market), basis);
+          setMarket((b.avg!=null?b.avg:b.market), basis, b.stale);
           if(sales.length){ soldUS=(basis==="ussold"); salesWork=sales.slice(0,5).map(function(x){ return {p:+x.p||0, url:x.url||"", date:x.date||""}; }); renderSales(); }
           refreshAvg();
           // The server already says when an answer is a kept copy rather than a fresh lookup (its daily
@@ -8635,7 +8638,7 @@ label.acctsetrow { align-items:center; }
             var lr=$("listRows"); if(lr) lr.innerHTML=listPillsHtml(rows.slice(0,5), "live");
             if(!silent) toast("Live listings loaded");
           } else { if(lh && !us) lh.textContent="No current listings found."; var gl2=$("glList"); if(gl2 && !us && (gl2.textContent==="…"||gl2.querySelector(".dspin"))) gl2.textContent='n/a'; if(!silent) toast(b.note||"No current listings"); }
-          setMarket(b.market, basis);
+          setMarket(b.market, basis, b.stale);
         }).catch(function(){ done(); if(!silent && fresh()) toast("Listings pull failed"); });
       }
       // Top-grade sold (grade 10 of the default grading company) → headline avg + expandable rows.
@@ -22908,7 +22911,7 @@ label.acctsetrow { align-items:center; }
       if(!v || v==="auto") delete SETTINGS.priceLead[ebayReg()];
       else SETTINGS.priceLead[ebayReg()]=v;
       saveSettings();
-      SOURCE_QUOTES=null;
+      SOURCE_QUOTES=null; storeSourceQuotes();   // or the old quotes would be back after a restart
       renderPriceSources();
       if(typeof fetchServerPrices==="function") fetchServerPrices(true);
       else { render(); if(typeof renderHome==="function") renderHome(); }
@@ -23941,7 +23944,11 @@ label.acctsetrow { align-items:center; }
       // Settings are saved whole, so take in what another tab saved or this tab's next change would undo it.
       if(e && e.key==="palvault-settings" && !OTHER_TAB){
         var d=null; try{ d=JSON.parse(e.newValue||"null"); }catch(_){}
-        if(plainObj(d)){ Object.assign(SETTINGS, d); valueBasis=basisOf(); applyTheme(); applyTextScale(); applySettings(); }
+        if(!plainObj(d)) return;
+        var reg=ebayReg(); Object.assign(SETTINGS, d);
+        // Another market means other prices in another currency: start again rather than mix the two.
+        if(ebayReg()!==reg){ OTHER_TAB=true; try{ location.reload(); }catch(_){} return; }
+        valueBasis=basisOf(); applyTheme(); applyTextScale(); applySettings();
         return;
       }
       if(!e || e.key!=="palvault-auth") return;

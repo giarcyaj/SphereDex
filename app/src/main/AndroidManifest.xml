@@ -184,7 +184,6 @@
             android:name=".ScannerActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale|density|smallestScreenSize|locale|layoutDirection"
             android:theme="@style/Theme.SphereDex" />
 
         <!-- Firebase Cloud Messaging. Dormant until google-services.json is added. -->

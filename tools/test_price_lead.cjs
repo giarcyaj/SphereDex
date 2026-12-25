@@ -318,15 +318,32 @@ test('the chosen source survives a restart, for its own market only', () => {
 
 test('a lookup on the card sheet is saved as a dated lookup, not as a price you typed', () => {
   const el = {}, sb = vm.createContext({ $: (k) => (el[k] = el[k] || { value: '', textContent: '' }), s: {}, c: {}, own: {}, STATE: { active: 'x' }, looked: null, marketBasis: '',
-    BASIS_RANK: { list: 1, sold: 2, ussold: 2 }, BASIS_LABEL: {}, updateSum() {}, addTargetCol: () => '', salesWork: [], gwork: [], avgLast5: () => 0,
+    BASIS_RANK: { uslistings: 1, ussold: 2, listings: 3, sold: 4 }, BASIS_LABEL: {}, updateSum() {}, addTargetCol: () => '', salesWork: [], gwork: [], avgLast5: () => 0,
     whereClean: () => '', save() {}, render() {}, buildColSel() {}, setOwnText: () => '', cloneSlab: (g) => g });
   vm.runInContext(['persist', 'setMarket'].map(appFunction).join('\n'), sb);
   sb.persist();
   assert.equal('mkt' in sb.s, false, 'closing the sheet untouched leaves the price alone');
-  sb.setMarket(30, 'list'); sb.persist();
+  sb.setMarket(30, 'listings'); sb.persist();
   assert.equal(sb.s.list, 30); assert.equal(sb.s.mkt, 30); assert.ok(sb.s.pAt > 0);
   sb.setMarket(22, 'sold'); sb.persist();
   assert.equal(sb.s.sold, 22); assert.equal(sb.s.mkt, 22);
-  sb.marketBasis = ''; sb.setMarket(35, 'list'); sb.persist();
+  sb.marketBasis = ''; sb.setMarket(35, 'listings'); sb.persist();
   assert.deepEqual([sb.s.list, sb.s.sold, sb.s.mkt], [35, 22, 22], 'a listing never replaces a sold headline');
+  sb.marketBasis = ''; sb.setMarket(9, 'sold', true); sb.persist();
+  assert.equal(sb.s.sold, 22, 'an old kept answer is shown, never saved as today');
+  sb.marketBasis = ''; sb.setMarket(14, 'ussold'); sb.persist();
+  sb.marketBasis = ''; sb.setMarket(13, 'uslistings'); sb.persist();
+  assert.deepEqual([sb.s.list, sb.s.sold, sb.s.mkt], [35, 22, 22], 'dollars are never saved as this market\'s money');
+  assert.match(source, /setMarket\(\(b\.avg!=null\?b\.avg:b\.market\), basis, b\.stale\)/);
+});
+
+test('a card that falls back to a converted book row is marked as an estimate', () => {
+  const T = Date.parse('2026-12-20'), id = 'EBP01-001';
+  const see = (own, mode) => { const sb = boot({ region: 'co.uk', mode, soldBook: { [id]: 6 }, soldAsOf: T, own: { [id]: own } });
+    sb.PRICEMETA_SOLD = { [id]: 1 }; sb.PRICEMETA = {}; vm.runInContext(['leadInUse', 'isConverted'].map(appFunction).join('\n'), sb);
+    return [sb.unitOfEntry(id, mode, own, {}), sb.isConverted(id, mode)]; };
+  assert.deepEqual(see({ mkt: 20, list: 20, pAt: T - 1000 }, 'sold'), [6, true], 'the aged listing gave way to the estimate');
+  assert.deepEqual(see({ mkt: 20, list: 20, sold: 8, pAt: T + 1000 }, 'sold'), [8, false]);
+  assert.deepEqual(see({ mkt: 20, pAt: 0 }, 'sold'), [20, false], 'your own price is never an estimate');
+  assert.match(source, /SOURCE_QUOTES=null; storeSourceQuotes\(\);/, 'choosing another source forgets the old quotes');
 });

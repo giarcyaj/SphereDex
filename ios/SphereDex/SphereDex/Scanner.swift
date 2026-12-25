@@ -211,10 +211,21 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         tap.cancelsTouchesInView = false
         tap.delegate = self
         view.addGestureRecognizer(tap)
+
+        // Turning an iPad straight from one side to the other keeps the same bounds, so no layout pass follows.
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        NotificationCenter.default.addObserver(self, selector: #selector(deviceTurned),
+                                               name: UIDevice.orientationDidChangeNotification, object: nil)
+    }
+
+    @objc private func deviceTurned() {
+        // The interface follows the device after its turning animation.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.applyOrientation() }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        UIDevice.current.endGeneratingDeviceOrientationNotifications()
         queue.async { if self.session.isRunning { self.session.stopRunning() } }
     }
 
