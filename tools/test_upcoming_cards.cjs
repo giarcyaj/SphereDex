@@ -380,3 +380,8 @@ test('bad art never injects markup or prevents an otherwise valid reveal from op
   const fresh=ctx.upcomingNormalise({entries:[{...good,art:{...a,media:'FutureArt1234'}}]}).entries[0];
   assert.match(ctx.revealFace(fresh),/src="https:\/\/spheredex\.app\/app\/img\/REVEAL_FutureArt1234\.jpg"/);
 });
+
+test('an upcoming card name uses the same dash as the catalogue', () => {
+  const names = JSON.parse(fs.readFileSync(feedPath, 'utf8')).entries.map((e) => e.card_name || '');
+  assert.deepEqual(names.filter((n) => / - /.test(n)), []);
+});

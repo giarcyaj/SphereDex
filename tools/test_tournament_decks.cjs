@@ -379,6 +379,15 @@ test('the Wishlist count line says when it shows only part of the wishlist', fun
   assert.equal(g.wishCountText(shown, total, '$5.00'), '2 of 3 on your wishlist · est. $5.00 for the 2 shown');
 });
 
+test('event names and placements are in English', function() {
+  const ja = /[\u3040-\u30ff\u4e00-\u9fff]/;
+  const bad = [];
+  JSON.parse(fs.readFileSync(path.join(root, 'docs', 'paldex', 'tournament-decks.json'), 'utf8')).events.forEach(function(e) {
+    [e.name].concat(e.decks.map(function(d) { return d.placement; })).forEach(function(s) { if (ja.test(s)) bad.push(s); });
+  });
+  assert.deepEqual(bad, [], 'add the word to JA_WORDS in tools/fetch_tournament_decks.py');
+});
+
 test('the published file is sound: real cards, positive counts, sources, no repeats', function() {
   const feed = published();
   const raw = fs.readFileSync(feedPath, 'utf8');

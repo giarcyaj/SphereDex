@@ -249,6 +249,10 @@ jobs:
         working-directory: tools
         run: python -m unittest discover -p 'test_*.py' -v
 
+      # The scanners read their own copy of the card list.
+      - name: Native card lists match the source
+        run: python tools/make_native_catalog.py --check
+
       # The canonical source and the three shipped bundles must move together (src/README.md).
       # rebuild.py is deterministic — same inputs, same bytes — so any real drift shows as a diff.
       - name: Regenerate bundles and fail on drift

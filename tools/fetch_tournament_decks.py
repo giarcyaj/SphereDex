@@ -40,6 +40,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 
@@ -217,7 +218,7 @@ def deck_from_detail(payload, recipe_id, source_url=""):
     if not cards:
         return None, "recipe has no card details"
     out = {
-        "placement": str(deck.get("ranking") or "").strip(),
+        "placement": english(deck.get("ranking")),
         "player": str(deck.get("handlename") or "").strip(),
     }
     code = str(deck.get("deck_code") or "").strip()
@@ -227,6 +228,32 @@ def deck_from_detail(payload, recipe_id, source_url=""):
     out["source_url"] = url
     out["cards"] = cards
     return out, ""
+
+
+# Words on the Japanese recipe pages. Longer ones first: the runner-up word contains the winner's.
+JA_WORDS = [("準優勝", "Runner-up"), ("優勝", "Champion"), ("全勝", "Undefeated"), ("木谷カップ", "Kidani Cup"),
+            ("東京", "Tokyo"), ("大阪", "Osaka"), ("名古屋", "Nagoya"), ("京都", "Kyoto"), ("福岡", "Fukuoka"),
+            ("札幌", "Sapporo"), ("仙台", "Sendai"), ("広島", "Hiroshima"), ("会場", "")]
+
+
+def _nth(n):
+    n = int(n)
+    return "%d%s" % (n, "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+
+
+def english(text):
+    """An event name or placement in English, worded like the official English pages. Other words stay as they are."""
+    text = str(text or "").strip()
+    if not re.search("[\u3040-\u30ff\u4e00-\u9fff]", text):
+        return text
+    text = unicodedata.normalize("NFKC", text)
+    text = re.sub(r"([A-Z])ブロック", r"Block \1", text)
+    text = re.sub(r"第(\d+)回", lambda m: _nth(m.group(1)) + " ", text)
+    text = re.sub(r"(\d+)位", lambda m: _nth(m.group(1)) + " place", text)
+    text = re.sub(r"\b(\d\d)-(\d\d)\b", r"\1/\2", text)
+    for ja, en in JA_WORDS:
+        text = text.replace(ja, en)
+    return " ".join(text.split())
 
 
 def saved_event(doc, page_url):
@@ -274,7 +301,7 @@ def build_event(page_url, page, get_json, held_date="", held_source="", saved=No
     saved_event is the event already in the file, whose held date is kept unless
     held_date or held_source replace it (see event_dates).
     """
-    title = parse_title(page)
+    title = english(parse_title(page))
     published = parse_published(page)
     template = detail_url_template(page)
     saved = saved or {}

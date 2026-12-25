@@ -795,7 +795,7 @@
       ]
     },
     {
-      "name": "Masters League 26-27 東京 Autumn",
+      "name": "Masters League 26/27 Tokyo Autumn",
       "date": "2026-10-03",
       "date_kind": "held",
       "date_source": "https://x.com/PalworldOCG/status/2107017957767283037",
@@ -803,7 +803,7 @@
       "source_url": "https://palworld-official-cardgame.com/deckrecipe/ml26-27_tokyo_autumn",
       "decks": [
         {
-          "placement": "Aブロック 優勝",
+          "placement": "Block A Champion",
           "player": "みみずく",
           "deck_code": "ZZWX2",
           "source_id": 37,
@@ -826,7 +826,7 @@
           ]
         },
         {
-          "placement": "Aブロック 準優勝",
+          "placement": "Block A Runner-up",
           "player": "ゆにたる",
           "deck_code": "2S4FUQ",
           "source_id": 38,
@@ -852,7 +852,7 @@
           ]
         },
         {
-          "placement": "Aブロック 3位",
+          "placement": "Block A 3rd place",
           "player": "ずぅ",
           "deck_code": "ME4U4",
           "source_id": 39,
@@ -876,7 +876,7 @@
           ]
         },
         {
-          "placement": "Bブロック 優勝",
+          "placement": "Block B Champion",
           "player": "羽柴秀吉",
           "deck_code": "XJXNG",
           "source_id": 40,
@@ -901,7 +901,7 @@
           ]
         },
         {
-          "placement": "Bブロック 準優勝",
+          "placement": "Block B Runner-up",
           "player": "REJ",
           "deck_code": "1T0HZ6",
           "source_id": 41,
@@ -923,7 +923,7 @@
           ]
         },
         {
-          "placement": "Bブロック 3位",
+          "placement": "Block B 3rd place",
           "player": "にー",
           "deck_code": "UBZ7J",
           "source_id": 42,
@@ -949,7 +949,7 @@
           ]
         },
         {
-          "placement": "Cブロック 優勝",
+          "placement": "Block C Champion",
           "player": "勝次",
           "deck_code": "Y3ETJ",
           "source_id": 43,
@@ -975,7 +975,7 @@
           ]
         },
         {
-          "placement": "Cブロック 準優勝",
+          "placement": "Block C Runner-up",
           "player": "とーしん",
           "deck_code": "UEANY",
           "source_id": 44,
@@ -998,7 +998,7 @@
           ]
         },
         {
-          "placement": "Cブロック 3位",
+          "placement": "Block C 3rd place",
           "player": "にし@パルカ",
           "deck_code": "JXNQQ",
           "source_id": 45,
@@ -1022,7 +1022,7 @@
           ]
         },
         {
-          "placement": "Dブロック 優勝",
+          "placement": "Block D Champion",
           "player": "ヤマダ",
           "deck_code": "PUHZS",
           "source_id": 46,
@@ -1046,7 +1046,7 @@
           ]
         },
         {
-          "placement": "Dブロック 準優勝",
+          "placement": "Block D Runner-up",
           "player": "アヤセ",
           "deck_code": "YCEFN",
           "source_id": 47,
@@ -1072,7 +1072,7 @@
           ]
         },
         {
-          "placement": "Dブロック 3位",
+          "placement": "Block D 3rd place",
           "player": "ELLY",
           "deck_code": "EK56L",
           "source_id": 48,
@@ -1099,7 +1099,7 @@
           ]
         },
         {
-          "placement": "Eブロック 優勝",
+          "placement": "Block E Champion",
           "player": "パル猫",
           "deck_code": "1M22J8",
           "source_id": 49,
@@ -1125,7 +1125,7 @@
           ]
         },
         {
-          "placement": "Eブロック 準優勝",
+          "placement": "Block E Runner-up",
           "player": "lyndis",
           "deck_code": "BZF08",
           "source_id": 50,
@@ -1149,7 +1149,7 @@
           ]
         },
         {
-          "placement": "Eブロック 3位",
+          "placement": "Block E 3rd place",
           "player": "フォル",
           "deck_code": "1LFRUG",
           "source_id": 51,
@@ -1179,7 +1179,7 @@
           ]
         },
         {
-          "placement": "Fブロック 優勝",
+          "placement": "Block F Champion",
           "player": "ひれ",
           "deck_code": "WYXSY",
           "source_id": 52,
@@ -1203,7 +1203,7 @@
           ]
         },
         {
-          "placement": "Fブロック 準優勝",
+          "placement": "Block F Runner-up",
           "player": "らっふぃ",
           "deck_code": "D2DNY",
           "source_id": 53,
@@ -1226,7 +1226,7 @@
           ]
         },
         {
-          "placement": "Fブロック 3位",
+          "placement": "Block F 3rd place",
           "player": "ぱち",
           "deck_code": "10808U",
           "source_id": 54,
@@ -1837,7 +1837,7 @@
       ]
     },
     {
-      "name": "Masters League 26-27 東京 Winter",
+      "name": "Masters League 26/27 Tokyo Winter",
       "date": "2026-12-06",
       "date_kind": "held",
       "date_source": "https://x.com/PalworldOCG/status/2132747501023428925",
@@ -1845,7 +1845,7 @@
       "source_url": "https://palworld-official-cardgame.com/deckrecipe/ml26-27_tokyo_winter",
       "decks": [
         {
-          "placement": "Aブロック 優勝",
+          "placement": "Block A Champion",
           "player": "ズッパニャン",
           "deck_code": "1GKSS0",
           "source_id": 65,
@@ -1868,7 +1868,7 @@
           ]
         },
         {
-          "placement": "Aブロック 準優勝",
+          "placement": "Block A Runner-up",
           "player": "Hiraoka",
           "deck_code": "2P4P16",
           "source_id": 66,
@@ -1895,7 +1895,7 @@
           ]
         },
         {
-          "placement": "Aブロック 3位",
+          "placement": "Block A 3rd place",
           "player": "カゲムシャ",
           "deck_code": "10LV48",
           "source_id": 67,
@@ -1917,7 +1917,7 @@
           ]
         },
         {
-          "placement": "Bブロック 優勝",
+          "placement": "Block B Champion",
           "player": "んだからす",
           "deck_code": "12WKMN",
           "source_id": 68,
@@ -1944,7 +1944,7 @@
           ]
         },
         {
-          "placement": "Bブロック 準優勝",
+          "placement": "Block B Runner-up",
           "player": "renka",
           "deck_code": "1VWSCU",
           "source_id": 69,
@@ -1966,7 +1966,7 @@
           ]
         },
         {
-          "placement": "Bブロック 3位",
+          "placement": "Block B 3rd place",
           "player": "板ロー",
           "deck_code": "17NXWC",
           "source_id": 70,
@@ -1988,7 +1988,7 @@
           ]
         },
         {
-          "placement": "Cブロック 優勝",
+          "placement": "Block C Champion",
           "player": "ゲンダ",
           "deck_code": "1R5Y3E",
           "source_id": 71,
@@ -2011,7 +2011,7 @@
           ]
         },
         {
-          "placement": "Cブロック 準優勝",
+          "placement": "Block C Runner-up",
           "player": "はうりんご",
           "deck_code": "245PE4",
           "source_id": 72,
@@ -2033,7 +2033,7 @@
           ]
         },
         {
-          "placement": "Cブロック 3位",
+          "placement": "Block C 3rd place",
           "player": "ざりがに",
           "deck_code": "2Q640U",
           "source_id": 73,
@@ -2057,7 +2057,7 @@
           ]
         },
         {
-          "placement": "Dブロック 優勝",
+          "placement": "Block D Champion",
           "player": "ゆゆゆ369",
           "deck_code": "ZPUJC",
           "source_id": 74,
@@ -2086,7 +2086,7 @@
           ]
         },
         {
-          "placement": "Dブロック 準優勝",
+          "placement": "Block D Runner-up",
           "player": "さく",
           "deck_code": "ET5B2",
           "source_id": 75,
@@ -2110,7 +2110,7 @@
           ]
         },
         {
-          "placement": "Dブロック 3位",
+          "placement": "Block D 3rd place",
           "player": "きぬにゃん",
           "deck_code": "19996L",
           "source_id": 76,
@@ -2135,7 +2135,7 @@
       ]
     },
     {
-      "name": "第２回木谷カップ 大阪会場",
+      "name": "2nd Kidani Cup Osaka",
       "date": "2026-12-12",
       "date_kind": "held",
       "date_source": "https://palworld-official-cardgame.com/events/kidanicup_2",
@@ -2143,7 +2143,7 @@
       "source_url": "https://palworld-official-cardgame.com/deckrecipe/kidani2_1",
       "decks": [
         {
-          "placement": "全勝",
+          "placement": "Undefeated",
           "player": "さくと",
           "deck_code": "260HEC",
           "source_id": 77,
@@ -2166,7 +2166,7 @@
           ]
         },
         {
-          "placement": "全勝",
+          "placement": "Undefeated",
           "player": "ぢゃぎ",
           "deck_code": "1WHNZ2",
           "source_id": 78,
@@ -2190,7 +2190,7 @@
           ]
         },
         {
-          "placement": "全勝",
+          "placement": "Undefeated",
           "player": "Rety",
           "deck_code": "17CTVW",
           "source_id": 79,

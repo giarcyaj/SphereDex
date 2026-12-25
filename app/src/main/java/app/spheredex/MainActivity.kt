@@ -55,6 +55,9 @@ class MainActivity : ComponentActivity() {
     }
     private var pendingPushUrl: String? = null
 
+    /** Scan results that came back while the page was loading (Android can close this screen behind the camera). */
+    private val pendingScanJs = mutableListOf<String>()
+
     // Android 13+ notification permission. Result ignored: if declined, the user can still opt in
     // later from system settings, and the app works fully without it.
     private val notifPermLauncher =
@@ -85,7 +88,7 @@ class MainActivity : ComponentActivity() {
             res.data?.getStringExtra("mode")?.let { m ->
                 // safeMode is one of two literals, not user data, so it needs no JSON quoting.
                 val safeMode = if (m == "code") "code" else "full"
-                web.evaluateJavascript("window.SDScanMode && window.SDScanMode('$safeMode')", null)
+                runScanJs("window.SDScanMode && window.SDScanMode('$safeMode')")
             }
             val number = res.data?.getStringExtra("number")
             if (res.resultCode == RESULT_OK && !number.isNullOrEmpty()) {
@@ -100,11 +103,13 @@ class MainActivity : ComponentActivity() {
                 val args = JSONArray().put(number).put(edition)
                     .put(if (gradedArg == "null") JSONObject.NULL else JSONObject(gradedArg))
                     .put(lowConf)
-                web.evaluateJavascript(
-                    "window.SDScanAdd && window.SDScanAdd.apply(null, ${args.toString()})", null
-                )
+                runScanJs("window.SDScanAdd && window.SDScanAdd.apply(null, ${args.toString()})")
             }
         }
+
+    private fun runScanJs(js: String) {
+        if (pageLoaded) web.evaluateJavascript(js, null) else pendingScanJs += js
+    }
 
     // Export "Save as" state (window.AndroidFiles.save). The text stays in this field, never in an Intent
     // extra (Binder transactions cap out around 1MB); saveBusy rejects a save while another is in progress.
@@ -237,6 +242,8 @@ class MainActivity : ComponentActivity() {
                     applyInsets()
                     pageLoaded = true
                     applyPendingPushUrl()   // a notification tapped before the page loaded
+                    pendingScanJs.forEach { web.evaluateJavascript(it, null) }
+                    pendingScanJs.clear()
                     reportNotificationsAllowed()
                 }
             }

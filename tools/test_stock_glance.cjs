@@ -540,7 +540,8 @@ test('the pre order wording follows the release date, so it agrees with the push
 
   assert.equal(sb.stockPre({ pre: true, date: 'Jan 29, 2027' }), true, 'a future date is still a pre order');
   assert.equal(sb.stockPre({ pre: true, date: 'Oct 16, 2024' }), false, 'a date that has passed is not');
-  assert.equal(sb.stockPre({ pre: true, date: 'late Oct 2026' }), true, 'no day means no opinion, the flag stands');
+  assert.equal(sb.stockPre({ pre: true, date: 'late Oct 2099' }), true, 'a month still to come is still a pre order');
+  assert.equal(sb.stockPre({ pre: true, date: 'late Oct 2026' }), false, 'a month that is over is not');
   assert.equal(sb.stockPre({ pre: true }), true, 'no date at all, the flag stands');
   assert.equal(sb.stockPre({ pre: false, date: 'Jan 29, 2027' }), false, 'a released product never reads as a pre order');
 
@@ -574,11 +575,13 @@ test('a date that has passed turns a pre order into a released product', () => {
   assert.equal(sealed[1].pre, true, 'the one still to come is untouched');
 });
 
-test('a date with no day leaves the declared flag alone', () => {
-  // "late Oct 2026" is not a date we can act on, so guessing from it would be worse than waiting.
-  const sealed = [{ id: 'vague', pre: true, date: 'late Oct 2026' }];
+test('a date with no day counts as passed only once its month is over', () => {
+  // The 2nd Edition box said "late Oct 2026" and was still sold as a preorder at Christmas.
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], now = new Date();
+  const sealed = ['late Oct 2026', 'October 2026', 'late ' + months[now.getMonth()] + ' ' + now.getFullYear(), 'late Oct 2099', 'soon', '2027']
+    .map((date, i) => ({ id: 'v' + i, pre: true, date }));
   releaseSandbox(sealed).applyReleased();
-  assert.equal(sealed[0].pre, true);
+  assert.deepEqual(sealed.map((p) => p.pre), [false, false, true, true, true, true]);
 });
 
 test('a released product that gets delayed becomes a pre order again', () => {

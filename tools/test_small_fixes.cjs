@@ -268,3 +268,83 @@ test('Home collection progress stays independent of catalogue size and colour se
     assert.doesNotMatch(appFunction(render), /SETTINGS\.homeCardColours/, render);
   }
 });
+
+// ---- 3.0.4 ---------------------------------------------------------------------------------------
+const CSS = source.slice(source.indexOf('<style>'), source.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('styles older WebViews cannot read have a plain version that still applies', () => {
+  assert.doesNotMatch(CSS, /(^|[\s;{])inset:/, 'inset needs Chrome 87: write top, right, bottom and left');
+  // With var() inside, an unsupported color-mix is dropped only when it is used, and takes the plain value above it along.
+  const dead = [];
+  CSS.replace(/([^{}]+)\{([^{}]*)\}/g, (_, sel, body) => {
+    const seen = {};
+    body.split(/;(?![^(]*\))/).forEach((d) => {
+      const i = d.indexOf(':'), k = d.slice(0, i).trim();
+      if (i > 0) { if (seen[k] && /color-mix/.test(d) && /var\(/.test(d)) dead.push(sel.trim() + ' ' + k); seen[k] = 1; }
+    });
+  });
+  assert.deepEqual(dead, [], 'move the color-mix version into an @supports block');
+  assert.match(CSS, /\.card \.art::before, \.martflo::before, \.reveal-face::before \{ content:""; display:block; padding-top:139\.68%; \}/);
+  assert.match(CSS, /\.scanbox\{[^}]*max-height:calc\(100vh - 40px\); max-height:calc\(100dvh - 40px\)/);
+  assert.match(CSS, /\.noov \.card \.landrare/, 'hiding number and rarity hides the caption pill too');
+});
+
+test('the saved theme is on the page before it is drawn', () => {
+  const code = /<script id="earlyTheme">([\s\S]*?)<\/script>/.exec(source);
+  assert.ok(code && code.index < source.indexOf('<style>'));
+  es5(code[1], 'early theme');
+  const theme = (saved) => { let got = null;
+    vm.runInNewContext(code[1], { localStorage: { getItem: () => saved }, document: { documentElement: { setAttribute: (k, v) => { got = v; } } } });
+    return got; };
+  assert.equal(theme(null), 'dark'); assert.equal(theme('{"theme":"light"}'), 'light');
+  assert.equal(theme('{"theme":"system"}'), null); assert.equal(theme('not json'), null);
+});
+
+test('Back from a Sealed category returns to the category tiles', () => {
+  const entries = [{ sd: 'home' }, { sd: 'sealed' }], shown = [];
+  const sb = vm.createContext({ sealCat: '', sealQ: '', _navDepth: 1, _histReady: true, _curPage: 'sealed', _pxSkipPop: 0, _ovStack: [], window: { scrollTo() {} },
+    $: () => null, closeTopOverlay: () => false, renderSealed: () => shown.push(sb.sealCat), showPage: (p) => { shown.push(p + ':' + sb.sealCat); },
+    history: { get state() { return entries[entries.length - 1]; }, pushState: (s) => entries.push(s), back() { entries.pop(); sb.onAppPopState({ state: entries[entries.length - 1] }); } } });
+  vm.runInContext(['pushAppEntry', 'openSealCat', 'closeSealCat', 'onAppPopState'].map(appFunction).join('\n'), sb);
+  sb.openSealCat('boxes');
+  assert.equal(shown.pop(), 'boxes'); assert.equal(entries.length, 3);
+  sb.history.back();
+  assert.equal(shown.pop(), 'sealed:', 'the tiles, not the page before');
+  sb.openSealCat('packs'); sb.closeSealCat();
+  assert.equal(shown.pop(), 'sealed:'); assert.equal(entries.length, 2, 'the on screen button uses up the same step');
+  sb.history.back();
+  assert.equal(shown.pop(), 'home:');
+  assert.match(source, /if \(p==="sealed"\)\{ if\(!_pop\) sealCat=""; renderSealed\(\); \}/);
+});
+
+test('settings saved in another tab are taken in, so this tab does not undo them', () => {
+  const m = /if\(e && e\.key==="palvault-settings" && !OTHER_TAB\)\{([\s\S]*?)\n        return;/.exec(source);
+  assert.ok(m, 'the storage listener reads settings');
+  const sb = vm.createContext({ SETTINGS: { theme: 'dark', noFade: true }, valueBasis: '', basisOf: () => 'sold', applyTheme() {}, applyTextScale() {}, applySettings() {},
+    plainObj: (v) => !!v && typeof v === 'object' && !Array.isArray(v), e: { newValue: '{"theme":"light"}' } });
+  vm.runInContext(m[1], sb);
+  assert.deepEqual({ ...sb.SETTINGS }, { theme: 'light', noFade: true });
+  sb.e = { newValue: null }; vm.runInContext(m[1], sb);
+  assert.equal(sb.SETTINGS.theme, 'light');
+});
+
+test('a scan that comes back while Android reloads the page is held, and the scanner survives a resize', () => {
+  assert.match(ACTIVITY, /private fun runScanJs\(js: String\) \{\s*if \(pageLoaded\) web\.evaluateJavascript\(js, null\) else pendingScanJs \+= js/);
+  assert.match(ACTIVITY, /pageLoaded = true[\s\S]{0,300}pendingScanJs\.forEach \{ web\.evaluateJavascript\(it, null\) \}\s*pendingScanJs\.clear\(\)/);
+  assert.doesNotMatch(ACTIVITY.replace(/runScanJs\([^\n]*/g, ''), /window\.SDScan(Add|Mode)/);
+  const manifest = fs.readFileSync(path.join(root, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  const changes = [...manifest.matchAll(/android:configChanges="([^"]*)"/g)].map((x) => x[1]);
+  assert.equal(changes.length, 2); assert.equal(changes[0], changes[1]);
+});
+
+test('the web cache holds every picture with room for another set', () => {
+  const max = +/const MAX_ASSETS = (\d+);/.exec(fs.readFileSync(path.join(root, 'docs', 'app', 'sw.js'), 'utf8'))[1];
+  assert.ok(max >= fs.readdirSync(path.join(root, 'docs', 'app', 'img')).length + 200);
+});
+
+test('a store build waits for the same checks as every push', () => {
+  const flow = (f) => fs.readFileSync(path.join(root, '.github', 'workflows', f), 'utf8');
+  assert.match(flow('release.yml'), /uses: \.\/\.github\/workflows\/tests\.yml/);
+  assert.match(flow('release.yml'), /needs: guards/);
+  assert.match(flow('tests.yml'), /make_native_catalog\.py --check/);
+});

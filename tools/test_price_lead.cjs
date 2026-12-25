@@ -280,3 +280,53 @@ test('the prices request asks for sourcePrices only when a lead is chosen', () =
   assert.match(roadmap, /asked for by u\/Holiday_Inspector177/);
   assert.match(roadmap, /Add Cardmarket as a price source once it lists Palworld cards/);
 });
+
+test('Last sold follows the nightly book and the chosen source once a pull is older than them', () => {
+  const T = Date.parse('2026-12-20'), id = 'EBP01-001';
+  const base = { region: 'com', mode: 'sold', soldBook: { [id]: 40 }, soldAsOf: T };
+  // refreshLastSold stamps e.sold and the date but leaves the headline on the live figure.
+  const pulled = { [id]: { mkt: 31, list: 31, sold: 25, pAt: T - 1000 } };
+  assert.equal(boot({ ...base, own: pulled }).unitOfEntry(id, 'sold', pulled[id], {}), 40);
+  const fresh = { mkt: 31, list: 31, sold: 25, pAt: T + 1000 };
+  assert.equal(boot(base).unitOfEntry(id, 'sold', fresh, {}), 25, 'a newer pull keeps its place');
+  assert.equal(boot(base).unitOfEntry(id, 'sold', { mkt: 99, pAt: 0 }, {}), 99, 'a price you typed always wins');
+  assert.equal(boot(base).unitOfEntry(id, 'sold', { mkt: 99, list: 31, pAt: T - 1000 }, {}), 99, 'even over an old listing pull');
+});
+
+test('the chosen source survives a restart, for its own market only', () => {
+  const store = {};
+  const sb = boot({ lead: { com: 'tcgplayer' }, quotes: quotes('com', 'USD', {
+    live: { tcgplayer: { market: 9, currency: 'USD', converted: 0, sales: ['x'] }, 'ebay-active': { market: 2.5, currency: 'USD', converted: 0 } }, sold: {},
+  }) });
+  sb.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } };
+  vm.runInContext(['storeSourceQuotes', 'loadSourceQuotes'].map(appFunction).join('\n'), sb);
+  sb.storeSourceQuotes();
+  assert.doesNotMatch(store['palvault-sourcequotes'], /ebay-active|sales/, 'only the chosen source is kept');
+  sb.SOURCE_QUOTES = null;
+  sb.SOURCE_QUOTES = sb.loadSourceQuotes();
+  assert.equal(sb.unitOfEntry('EBP01-001', 'live', null, {}), 9);
+  sb.SETTINGS.priceLead = { com: 'pokemon' };
+  assert.equal(sb.loadSourceQuotes(), null, 'another source never reads it');
+  sb.SETTINGS.priceLead = { com: 'tcgplayer', de: 'tcgplayer' }; sb.ebayReg = () => 'de';
+  assert.equal(sb.loadSourceQuotes(), null, 'nor another market');
+  sb.ebayReg = () => 'com'; sb.SETTINGS.priceLead = {};
+  sb.storeSourceQuotes();
+  assert.equal(store['palvault-sourcequotes'], undefined, 'automatic keeps nothing');
+  assert.match(appFunction('clearFetchedPrices'), /"sourcequotes"/);
+  assert.match(source, /SOURCE_QUOTES=loadSourceQuotes\(\);/, 'read back at startup');
+});
+
+test('a lookup on the card sheet is saved as a dated lookup, not as a price you typed', () => {
+  const el = {}, sb = vm.createContext({ $: (k) => (el[k] = el[k] || { value: '', textContent: '' }), s: {}, c: {}, own: {}, STATE: { active: 'x' }, looked: null, marketBasis: '',
+    BASIS_RANK: { list: 1, sold: 2, ussold: 2 }, BASIS_LABEL: {}, updateSum() {}, addTargetCol: () => '', salesWork: [], gwork: [], avgLast5: () => 0,
+    whereClean: () => '', save() {}, render() {}, buildColSel() {}, setOwnText: () => '', cloneSlab: (g) => g });
+  vm.runInContext(['persist', 'setMarket'].map(appFunction).join('\n'), sb);
+  sb.persist();
+  assert.equal('mkt' in sb.s, false, 'closing the sheet untouched leaves the price alone');
+  sb.setMarket(30, 'list'); sb.persist();
+  assert.equal(sb.s.list, 30); assert.equal(sb.s.mkt, 30); assert.ok(sb.s.pAt > 0);
+  sb.setMarket(22, 'sold'); sb.persist();
+  assert.equal(sb.s.sold, 22); assert.equal(sb.s.mkt, 22);
+  sb.marketBasis = ''; sb.setMarket(35, 'list'); sb.persist();
+  assert.deepEqual([sb.s.list, sb.s.sold, sb.s.mkt], [35, 22, 22], 'a listing never replaces a sold headline');
+});

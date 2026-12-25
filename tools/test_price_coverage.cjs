@@ -183,7 +183,26 @@ test('market history never attributes a mixed total to one side, or a partial va
   assert.deepEqual(values('cards','live'),[42,39,50]);
   assert.deepEqual(values('sealed','sold'),[25,29,50]);
   assert.deepEqual(values('sealed','live'),[35,50]);
-  assert.equal(ctx.homeMarketPoints('cards','sold',17,{priced:2,total:3}).length,0);
+  // With one holding unpriced, only the days that left out one holding as well are drawn, never a full or mixed total.
+  const part=(group,mode)=>Array.from(ctx.homeMarketPoints(group,mode,17,{priced:2,total:3}),p=>p.v);
+  assert.deepEqual(part('cards','sold'),[40,17]);
+  assert.deepEqual(part('sealed','sold'),[17]);
+  col.hist['2026-10-01'].cardsPartSold=[15,1];
+  col.hist['2026-10-03'].cardsPartSold=[999,2];
+  assert.deepEqual(part('cards','sold'),[40,15,17]);
+  assert.deepEqual(values('cards','sold'),[30,35,50],'and a full holding never plots a partial day');
+  assert.equal(ctx.homeMarketPoints('cards','sold',0,{priced:0,total:3}).length,0);
+});
+
+test('a card bought since is not shown as a market gain', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(appFunction('homeMarketGain'),ctx);
+  const gain=(pts)=>{ const g=ctx.homeMarketGain(pts); return g&&{...g}; };
+  assert.deepEqual(gain([{d:'a',v:10,n:2},{d:'b',v:12,n:2}]),{d:'a',v:2,all:true});
+  assert.deepEqual(gain([{d:'a',v:10,n:2},{d:'b',v:110,n:3},{d:'c',v:112,n:3}]),{d:'b',v:2,all:false});
+  assert.equal(gain([{d:'a',v:10,n:2},{d:'b',v:110,n:3}]),null,'bought today: nothing to compare yet');
+  assert.equal(gain([{d:'a',v:10,n:NaN},{d:'b',v:12,n:2}]),null,'a day with no count is never compared');
+  assert.equal(gain([{d:'b',v:12,n:2}]),null);
 });
 
 test('different currency or edition never becomes a second portfolio price history', () => {

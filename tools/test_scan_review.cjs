@@ -396,8 +396,9 @@ test('a photo of several cards keeps an unmatched row until it is picked or remo
   assert.equal(a.api.session.pending.length, 1);
   assert.equal(a.api.blocked(), false);
   a.api.stage([{ id: '', thumb: 'data:crop' }]);
-  a.api.assign(0, 'EBP01-002');
-  assert.equal(a.api.session.pending[0].id, 'EBP01-002');
+  assert.deepEqual(Array.from(a.api.session.pending, (r) => r.id), ['EBP01-001', ''], 'a second photo joins the rows still waiting');
+  a.api.assign(1, 'EBP01-002');
+  assert.equal(a.api.session.pending[1].id, 'EBP01-002');
   assert.equal(a.api.blocked(), false);
 });
 

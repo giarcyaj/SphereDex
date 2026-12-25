@@ -17,7 +17,12 @@ permissions:
   contents: read
 
 jobs:
+  # The same guards as every push to main: a store build must not come from a branch whose tests or bundles are broken.
+  guards:
+    uses: ./.github/workflows/tests.yml
+
   release:
+    needs: guards
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

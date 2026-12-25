@@ -495,7 +495,7 @@ test('each market graph starts on sold and switches in place without changing se
     homeFeature:(id,opts)=>{nodes[id].reading=opts;nodes[id].innerHTML='';}
   });
   vm.runInContext(source.match(/var homeMarketModes=.*?;/)[0]+'\n'+
-    ['renderHomeMarket','homeExtraPricesOff','homeMarketPage','homeMarketPoints','homeValueChart','clampMoney','pxDayNum'].map(appFunction).join('\n'),ctx);
+    ['renderHomeMarket','homeExtraPricesOff','homeMarketPage','homeMarketPoints','homeMarketGain','homeValueChart','clampMoney','pxDayNum'].map(appFunction).join('\n'),ctx);
   function render(){
     ctx.renderHomeMarket('homeMarketCards','cards');
     ctx.renderHomeMarket('homeMarketSealed','sealed');
@@ -526,7 +526,8 @@ test('each market graph starts on sold and switches in place without changing se
   coverage={priced:1,total:2};
   render();
   assert.match(cards.chart.innerHTML,/1 of 2 priced/);
-  assert.doesNotMatch(cards.chart.innerHTML,/market-dot|linearGradient/);
+  assert.match(cards.chart.innerHTML,/First reading today/,'an unpriced card no longer blanks the graph');
+  assert.doesNotMatch(cards.chart.innerHTML,/linearGradient/);
   ctx.SETTINGS.mode='collector';
   render();
   assert.ok(cards.reading.disabled && sealed.reading.disabled);

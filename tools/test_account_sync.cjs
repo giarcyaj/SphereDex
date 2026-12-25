@@ -60,7 +60,7 @@ const NEW_FUNCS = ['hasOwn', 'alertAt', 'alertEntOk', 'canonEnt', 'alertWins', '
   'joinLegacy', 'deleteAccountDone', 'absorbOtherTab', 'acctDefaults', 'milestoneKey', 'stockOfficialHtml'].concat(SYNC_FUNCS);
 const CHANGED_FUNCS = ['normTop', 'save', 'syncPushPrefs', 'stockAlertOn', 'toggleStockAlert', 'stockAlertBtn', 'priceWatch',
   'addPriceAlert', 'removePriceAlertAt', 'renderPriceAlertList', 'openPriceAlert', 'accountSettingsBlob', 'saveAuth', 'api',
-  'localHasCards', 'mergeCol', 'mergeStates', 'adoptRemote', 'pullState', 'pushCloud', 'doAuth', 'signOut',
+  'localHasCards', 'mergeCol', 'mergeStates', 'adoptRemote', 'homeCollectionKey', 'carryHomeChoices', 'pullState', 'pushCloud', 'doAuth', 'signOut',
   'handleSessionExpired', 'renderAccountSettings', 'renderAccount', 'onWake'];
 
 // ==== 1. startup ordering and other static guards ===========================================================
@@ -533,7 +533,7 @@ const REAL = ['plainObj', 'hasOwn', 'has', 'lsGet', 'lsSet', 'activeCol', 'clean
   'priceAlertByKey', 'notifPairs', 'paintNotifSwitches', 'alertsChanged', 'migrateDeviceAlerts', 'normPriceAlert', 'priceWatch',
   'addPriceAlert', 'removePriceAlertKey', 'removePriceAlertAt', 'renderPriceAlertList', 'accountSettingsBlob', 'acctBase', 'setAcctBase',
   'mergeAcct', 'sameAcct', 'clearFetchedPrices', 'applyAccountSettings', 'saveAuth', 'apiBase', 'api', 'colHasCards', 'localHasCards',
-  'localHasData', 'colHolds', 'slabSig', 'mergeEntry', 'mergeCol', 'eventIdOk', 'mergeEvents', 'mergeStates', 'adoptRemote', 'repaintAll', 'pullState', 'pushCloud',
+  'localHasData', 'colHolds', 'slabSig', 'mergeEntry', 'mergeCol', 'eventIdOk', 'mergeEvents', 'mergeStates', 'adoptRemote', 'homeCollectionKey', 'carryHomeChoices', 'repaintAll', 'pullState', 'pushCloud',
   'sessionStarted', 'doAuth', 'signOut', 'whenSynced', 'finishSignOut', 'handleSessionExpired', 'localOk', 'deriveLocal', 'loc',
   'writeStateRaw', 'freshState', 'readStash', 'writeStash', 'stashKeys', 'trimStashes', 'personPart', 'applyPerson', 'maskEmail',
   'switchOwner', 'beginSession', 'bootAccounts', 'joinLegacyIfOurs', 'joinLegacy', 'deleteAccountDone',
@@ -710,6 +710,20 @@ flow('a guest with only a wishlist keeps it when signing in to an account with c
   assert.equal(server.accounts['a@x.com'].blob.wishlist['EBP01-009'], true, 'it reached the account');
   assert.deepEqual(server.accounts['a@x.com'].blob.cols.map((c) => c.id), ['cA'], 'without a second, empty My Collection');
   assert.equal(p.ctx.STATE.active, 'cA');
+  noErrors(p);
+});
+
+flow('Home choices made before signing in follow to the account\'s collection, and never replace its own', async () => {
+  const server = new FakeServer();
+  server.account('a@x.com', null, { cols: [{ id: 'cA', name: 'Main', own: { 'EBP01-005': { qty: 1, graded: [] } } }], active: 'cA' }, 2);
+  const p = device(server), S = p.ctx.SETTINGS, was = 'col:' + p.ctx.STATE.active;
+  S.homeGoals = { [was]: { kind: 'set', target: 'EBP01' } };
+  S.homeIcons = { [was]: 'book', 'col:cA': 'star' };
+  await p.signIn('a@x.com');
+  await run(3000);
+  assert.equal(p.ctx.STATE.active, 'cA');
+  assert.deepEqual(JSON.parse(JSON.stringify(p.ctx.SETTINGS.homeGoals)), { 'col:cA': { kind: 'set', target: 'EBP01' } });
+  assert.deepEqual(JSON.parse(JSON.stringify(p.ctx.SETTINGS.homeIcons)), { 'col:cA': 'star' });
   noErrors(p);
 });
 
