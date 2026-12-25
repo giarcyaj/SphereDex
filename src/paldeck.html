@@ -5644,12 +5644,17 @@ label.acctsetrow { align-items:center; }
   var LS_WARN="Your browser is blocking storage, so changes will not be saved";
   // App version shown at the bottom of the app. Convention: bump +0.1 on every new build/push
   // Keep it in step with iOS MARKETING_VERSION and Android versionName.
-  var APP_VERSION = "3.0.4";
+  var APP_VERSION = "3.0.5";
   // Three short lines per version for the Home "latest update" headliner.
   // A behind install shows the newer version; everyone else sees this build's lines.
   // When a version ships, bump APP_VERSION above and APP_LATEST on the server to that
   // same number, and add the next version's 3 lines here so the *following* update is ready.
   var RELEASE_HIGHLIGHTS = {
+    "3.0.5": [
+      "See only your 1st or 2nd edition cards with the new Printing filter in Cards",
+      "The + button remembers the printing you last chose, and tells you which one it added",
+      "Scans use that printing too, and the 2nd edition box counts as released"
+    ],
     "3.0.4": [
       "A steadier market index, and Home graphs for cards and for sealed products",
       "PalDex pictures Pals instead of cards, and photo scan reads sideways Structure cards",
@@ -5781,7 +5786,8 @@ label.acctsetrow { align-items:center; }
     "2.4.11": "img/UPDATE_2_4_11.webp",
     "3.0.0": "img/UPDATE_3_0_0.webp",
     "3.0.2": "img/UPDATE_3_0_2.webp",
-    "3.0.4": "img/UPDATE_3_0_4.webp"
+    "3.0.4": "img/UPDATE_3_0_4.webp",
+    "3.0.5": "img/UPDATE_3_0_5.webp"
   };
   // Where someone whose store build is newer than this one goes to get it. Both wrappers hand http(s)
   // links to the system (Android shouldOverrideUrlLoading / onCreateWindow, iOS decidePolicyFor), so
