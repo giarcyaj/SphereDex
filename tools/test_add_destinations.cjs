@@ -28,7 +28,7 @@ function app() {
     active, other, cards, draft, quick,
     STATE: { cols: [active, other], active: 'a' }, SETTINGS: { defaultAddCol: 'b' },
     _curPage: 'collection', ADD_BASE: { a: {}, b: {} }, RAW_LANGS: { jp: 1, cn: 1 },
-    RAW_KNOWN: ['1', '2', 'jp', 'cn'],
+    RAW_KNOWN: ['1', '2', 'jp', 'cn'], EDITION_SETS: { EBP01: 1 },
     activeCol: () => active, $: id => ({ qBatchCol: draft, qAddCol: quick }[id] || {}),
     defaultEditionFor: () => '1', render() {}, goBack() {}, refreshAddViews() {},
     save() { ctx.saves++; }, saves: 0,
@@ -39,7 +39,7 @@ function app() {
   const functions = ['scanColById', 'addDestination', 'quickDestination', 'addEntry',
     'addSnapshot', 'beforeAdd', 'undoAdd', 'addedToast', 'addGridCopy', 'addToChosen',
     'parseAddList', 'commitAddDraft', 'rawCounts', 'rawEditionKey', 'rawCount',
-    'rawKnownTotal', 'setRawCounts', 'changeRaw'];
+    'rawKnownTotal', 'setRawCounts', 'changeRaw', 'canEdition', 'rememberedEdition', 'addEditionFor', 'editionNote', 'rawEditionLabel'];
   vm.runInNewContext(src.match(/var ADD_FIELDS=\[[^\]]+\];/)[0] + '\n' + functions.map(fn).join('\n'), ctx);
   return ctx;
 }

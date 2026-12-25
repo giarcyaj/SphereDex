@@ -420,7 +420,7 @@ test('retaking a photo can start from an empty list, and keeps the cards already
 test('committing a reviewed photo adds each picked card and clears the pending list', () => {
   const added = [];
   const a = withCards(app({
-    defaultEditionFor: () => '1',
+    addEditionFor: () => '1',
     addToCollection(colId, id){ added.push({ colId, id }); a.col.own[id] = { qty: 1 }; },
   }));
   a.api.stage([{ id: 'EBP01-001', lowConf: false }, { id: 'EBP01-002', lowConf: true }]);
@@ -434,7 +434,7 @@ test('committing a reviewed photo adds each picked card and clears the pending l
 
 test('commit refuses to add while an unmatched card is still in the list', () => {
   const a = app({
-    defaultEditionFor: () => null,
+    addEditionFor: () => null,
     addToCollection(){ throw new Error('should not add'); },
   });
   a.api.stage([{ id: 'EBP01-001' }, { id: '' }]);

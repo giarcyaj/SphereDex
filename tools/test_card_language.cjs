@@ -198,7 +198,7 @@ function scanApp() {
   const opened = [];
   const sb = {
     CARDS: [], byNumberIdx: {}, opened,
-    EDITION_SETS: { EBP01: 1, ETD01: 1, ETD02: 1 },
+    EDITION_SETS: { EBP01: 1, ETD01: 1, ETD02: 1 }, SETTINGS: {},
     openScanModal: (card, edition, graded, lowConf) => { opened.push({ id: card.id, edition, graded, lowConf }); },
     window: {},
   };
@@ -208,7 +208,7 @@ function scanApp() {
     sb.byNumberIdx[c.number.toUpperCase()] = card;
   }
   vm.createContext(sb);
-  vm.runInContext(['readCardNumber', 'canEdition', 'scanEditionOf', 'scanAddEdition', 'scanAddById'].map(appFunction).join('\n'), sb);
+  vm.runInContext(['readCardNumber', 'canEdition', 'defaultEditionFor', 'rememberedEdition', 'addEditionFor', 'scanEditionOf', 'scanAddEdition', 'scanAddById'].map(appFunction).join('\n'), sb);
   return sb;
 }
 

@@ -88,7 +88,7 @@ test('the stepper is in the foot at 0 and at 3, and + stays the same control', (
   assert.equal(three.includes('wishbtn'), false);
   assert.match(source, /cardFootHTML\(owned, s\.qty, wished, hl\)/);
   assert.doesNotMatch(source, /s\.qty>0\?'<div class="qty"/);
-  assert.match(source, /if\(!\(s\.qty>0\) && !has\(s\)\)\{ addToChosen\(c\); return; \}/);
+  assert.match(source, /if\(!\(s\.qty>0\) && !has\(s\)\)\{ addToChosen\(c, lens\); return; \}/);
 });
 
 test('a graded card at 0 still has the stepper, with the collected tick in the side slot', () => {

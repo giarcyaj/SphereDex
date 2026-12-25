@@ -11,11 +11,15 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
 
 /**
- * Detects the Palworld 2nd-edition mark: a standalone Roman numeral "II" printed next to the
- * copyright line in the BOTTOM-RIGHT corner of a card that is otherwise identical to the 1st
- * edition. Everything else about the card (number, art, layout) is the same, so this is the only
- * signal. False positives are worse than misses, so the match is deliberately strict and the
- * default is always 1st edition.
+ * Detects the Palworld 2nd-edition mark: a Roman numeral "II" printed immediately before the
+ * copyright line ("II  ©PALWORLD") in the bottom-right corner of the card. A 1st edition has
+ * nothing there. Everything else about the card (number, art, layout) is the same, so this is the
+ * only signal. False positives are worse than misses, so the two strokes only count when PALWORLD
+ * follows them, and the default is always 1st edition.
+ *
+ * Measured on 2nd Edition cards: the mark is 0.8% of the card height, at 83% across and 98% down.
+ * A card in the on-screen guide fills the middle of the frame, so its corner is about three
+ * quarters of the way down the FRAME, not in the frame's own corner.
  *
  * Uses ML Kit's on-device Latin text recognizer (already a project dependency). Heavy work runs on
  * a single background thread; the callback is always delivered on the main thread. Any failure
@@ -24,21 +28,25 @@ import java.util.concurrent.Executors
 object EditionDetector {
 
     // --- Tunables ---------------------------------------------------------------------------------
-    /** Portion of the card WIDTH, measured in from the right edge, to inspect. */
-    private const val RIGHT_FRACTION = 0.30f
-    /** Portion of the card HEIGHT, measured up from the bottom edge, to inspect. */
-    private const val BOTTOM_FRACTION = 0.14f
-    /** Small crops are upscaled to roughly this long-edge (px) so the tiny glyphs give OCR more to read. */
-    private const val TARGET_LONG_EDGE = 260
+    /** The part of the FRAME that can hold the card's corner, for a whole card in the guide, a card held
+     *  closer than that, and a card number lined up in the short box (its corner is then mid frame). */
+    private const val LEFT = 0.45f
+    private const val TOP = 0.40f
+    private const val BOTTOM = 0.95f
+    /** The crop is enlarged to about this long edge (px) so the tiny strokes give OCR more to read. */
+    private const val TARGET_LONG_EDGE = 2200
     /** Cap on that upscale so we never blow up a large crop. */
     private const val MAX_UPSCALE = 3.0f
-    /** The exact accepted mark: two capital-I Roman numerals. */
-    private const val MARK = "II"
+
+    /** Two strokes, then the copyright line. OCR reads the strokes as I, l, 1 or a bar, which is safe to
+     *  accept because PALWORLD has to follow. tools/test_edition_mark.cjs runs these three patterns. */
+    private val MARK_LINE = Regex("(?:^|\\s)[Il1|]\\s?[Il1|](?:\\s+|(?=[^\\w\\s]))\\S{0,3}\\s?PA[LlI1]W")
+    /** The same strokes when OCR returns them as a line of their own. */
+    private val MARK_ONLY = Regex("^[Il1|]\\s?[Il1|]$")
+    private val COPYRIGHT = Regex("PA[LlI1]W")
 
     private const val FIRST_EDITION = 1
     private const val SECOND_EDITION = 2
-
-    private val WHITESPACE = Regex("\\s+")
 
     /** One reusable recognizer for the app lifetime; ML Kit clients are thread-safe for process(). */
     private val recognizer: TextRecognizer by lazy {
@@ -48,9 +56,9 @@ object EditionDetector {
     private val main = Handler(Looper.getMainLooper())
 
     /**
-     * @param bitmap upright, full-card frame (caller has already de-rotated the camera frame).
-     * @param callback invoked once on the MAIN thread with 2 only when a standalone "II" is clearly
-     *   found in the bottom-right corner, otherwise 1.
+     * @param bitmap upright camera frame (caller has already de-rotated it).
+     * @param callback invoked once on the MAIN thread with 2 only when the mark is found before the
+     *   copyright line, otherwise 1.
      */
     fun detect(bitmap: Bitmap, callback: (Int) -> Unit) {
         worker.execute {
@@ -70,16 +78,16 @@ object EditionDetector {
         }
     }
 
-    /** Crops the bottom-right corner and upscales it if it is small, so OCR has enough pixels. */
+    /** Crops the area that holds the card's corner and upscales it if it is small, so OCR has enough pixels. */
     private fun cornerCrop(src: Bitmap): Bitmap? {
         val w = src.width
         val h = src.height
         if (w < 4 || h < 4) return null
 
-        val left = (w - w * RIGHT_FRACTION).toInt().coerceIn(0, w - 1)
-        val top = (h - h * BOTTOM_FRACTION).toInt().coerceIn(0, h - 1)
-        val cw = (w - left).coerceIn(1, w - left)   // stay inside bounds
-        val ch = (h - top).coerceIn(1, h - top)
+        val left = (w * LEFT).toInt().coerceIn(0, w - 1)
+        val top = (h * TOP).toInt().coerceIn(0, h - 1)
+        val cw = w - left
+        val ch = ((h * BOTTOM).toInt() - top).coerceIn(1, h - top)
 
         val crop = Bitmap.createBitmap(src, left, top, cw, ch)
 
@@ -97,25 +105,19 @@ object EditionDetector {
         return crop
     }
 
-    /** True only if some recognised token, trimmed of surrounding punctuation, is exactly "II". */
+    /** True only when the two strokes are read directly before the copyright line. */
     private fun hasMark(text: Text): Boolean {
-        for (block in text.textBlocks)
-            for (line in block.lines)
-                for (element in line.elements)
-                    if (isMark(element.text)) return true
-        return false
-    }
-
-    /**
-     * Strict, case-sensitive check. Splits on whitespace, strips leading/trailing non-alphanumerics,
-     * then requires an exact "II". This rejects "11" (digits), "ll" (lowercase L), "H", "III", and any
-     * token with adjacent characters like "II2024".
-     */
-    private fun isMark(raw: String): Boolean {
-        for (token in raw.split(WHITESPACE)) {
-            if (token.trim { !it.isLetterOrDigit() } == MARK) return true
+        val lines = text.textBlocks.flatMap { it.lines }
+        if (lines.any { MARK_LINE.containsMatchIn(it.text) }) return true
+        // The gap before the copyright sign can split one printed line into two. Accept a lone pair of
+        // strokes only when PALWORLD starts just to its right, at the same height.
+        val copyright = lines.filter { COPYRIGHT.containsMatchIn(it.text) }.mapNotNull { it.boundingBox }
+        return lines.filter { MARK_ONLY.matches(it.text.trim()) }.mapNotNull { it.boundingBox }.any { m ->
+            copyright.any { c ->
+                val gap = c.left - m.right
+                m.centerY() in c.top..c.bottom && gap > -c.height() && gap < 3 * c.height()
+            }
         }
-        return false
     }
 
     /** Recycles a bitmap we created, never the caller's input. */

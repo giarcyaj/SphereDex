@@ -4100,6 +4100,7 @@ label.acctsetrow { align-items:center; }
       <div class="chiprow" id="stapleChips" hidden><span class="grouplab">Tournament</span></div>
       <div class="chiprow" id="setChips"><span class="grouplab">Set</span></div>
       <div class="chiprow" id="prodChips" hidden><span class="grouplab">Product</span></div>
+      <div class="chiprow" id="edChips" hidden><span class="grouplab">Printing</span></div>
       <div class="chiprow" id="promoChips" hidden><span class="grouplab">Promo type</span></div>
       <div class="chiprow" id="colorChips"><span class="grouplab">Color</span></div>
       <div class="chiprow" id="elChips"><span class="grouplab">Type</span></div>
@@ -6130,6 +6131,25 @@ label.acctsetrow { align-items:center; }
     } else out[rawEditionKey(e&&e.edition)]=q;
     return out;
   }
+  // PRINTING VIEW (Filters > Printing). filters.ed is "1" or "2": the Cards page then reads as a view of that one
+  // printing. Owned, Missing, the copy counts and the + and - buttons all mean that printing, and only the sets
+  // that were reprinted are listed. It never changes a saved copy by itself.
+  function editionView(){
+    var m=colMode(), ed=(typeof filters!=="undefined" && filters) ? filters.ed : "";
+    return ((m==="col" || m==="collected") && (ed==="1" || ed==="2")) ? ed : "";
+  }
+  // One entry as the printing view sees it: only the raw copies, slabs and cards at the grader of that printing.
+  // A copy, so nothing here can write to the collection. Any printing (ed empty) is the entry itself.
+  function editionEntry(e, ed){
+    if(!ed || !e) return e;
+    var out={}, k; for(k in e){ if(Object.prototype.hasOwnProperty.call(e,k)) out[k]=e[k]; }
+    var n=rawCounts(e)[ed]||0, b={"1":0,"2":0,unknown:0}; b[ed]=n;
+    out.away=awayList(e).filter(function(a){ return rawEditionKey(a.ed==null?"unknown":a.ed)===ed; });
+    out.qty=n; out.rawEditions=b; out.edition=ed;
+    out.graded=(Array.isArray(e.graded)?e.graded:[]).filter(function(g){ return g && rawEditionKey(g.edition)===ed; });
+    return out;
+  }
+  function viewEntry(id){ var e=o(id), ed=(typeof editionView==="function") ? editionView() : ""; return ed ? editionEntry(e, ed) : e; }
   function rawKnownTotal(c){ return RAW_KNOWN.reduce(function(a,k){ return a+(c[k]||0); },0); }
   function setRawCounts(e, counts){
     var b={"1":rawCount(counts["1"]),"2":rawCount(counts["2"]),unknown:rawCount(counts.unknown)};
@@ -6383,8 +6403,8 @@ label.acctsetrow { align-items:center; }
   function ebayUrl(c, sold){ if(sold===undefined) sold=true; var r=ebayReg(); var q=encodeURIComponent((c.name||"").replace(/–/g,"-")+" "+edCode(c.id)+(edKw()?" "+edKw():"")+" palworld card"); return "https://www.ebay."+r+"/sch/i.html?_nkw="+q+(sold?"&LH_Sold=1&LH_Complete=1":"")+"&_ipg=60"; }
   function cardValue(s){ var v=rawCount(s&&s.qty)*(+s.mkt||0); (s.graded||[]).forEach(function(g){ v+=(+g.value||0); }); return v; }
   // Mode-aware owned-card value (qty * the active-mode unit + graded), so a card tile matches the portfolio total.
-  function cardValueMode(id, mode, coverage){
-    var e=o(id), qty=rawCount(e.qty), v=qty?qty*unitOf(id,mode):0;
+  function cardValueMode(id, mode, coverage, entry){
+    var e=entry||o(id), qty=rawCount(e.qty), v=qty?qty*unitOf(id,mode):0;
     if(coverage){ coverage.total+=qty; if(v>0) coverage.priced+=qty; }
     (e.graded||[]).forEach(function(g){
       v+=(+g.value||0);
@@ -6670,7 +6690,7 @@ label.acctsetrow { align-items:center; }
                       : '<div class="apill nolink">'+inner+'</div>';
   }
   function listPillsHtml(items, kind){ return (items||[]).map(function(x){ return listPillHtml(x, kind); }).join(""); }
-  var filters = { q:"", exps:{}, sets:{}, colors:{}, els:{}, kinds:{}, work:{}, keywords:{}, rares:{}, promos:{}, staples:{}, view:"all", sort:"num" };   // exps = chosen FILTER_SETS keys, sets = chosen product codes within them
+  var filters = { q:"", exps:{}, sets:{}, colors:{}, els:{}, kinds:{}, work:{}, keywords:{}, rares:{}, promos:{}, staples:{}, ed:"", view:"all", sort:"num" };   // exps = chosen FILTER_SETS keys, sets = chosen product codes within them
   // Tournament staples is the one filter kept per Collection mode (staples[colMode()]), so turning it on in
   // Cards never silently narrows Wishlist, Favourites or Graded. Every other filter stays shared.
   function staplesOn(mode){ return !!filters.staples[mode||colMode()]; }
@@ -7297,6 +7317,13 @@ label.acctsetrow { align-items:center; }
       b.onclick = function(){ filters.rares[r]=!filters.rares[r]; b.setAttribute("aria-pressed",filters.rares[r]?"true":"false"); render(); };
       $("rareChips").appendChild(b);
     });
+    var edHost=$("edChips");
+    if(edHost) ["1","2"].forEach(function(ed){
+      var b = chip(rawEditionLabel(ed), "", "var(--accent)", false); b.classList.add("solid"); b.setAttribute("data-ed", ed);
+      b.title = ed==="2" ? "Cards marked II in the bottom right corner" : "Cards with no II mark";
+      b.onclick = function(){ filters.ed=(filters.ed===ed) ? "" : ed; render(); };   // one at a time, tap again to clear
+      edHost.appendChild(b);
+    });
     [["all","All"],["owned","Owned"],["partial","Playset incomplete"],["extras","Extras"],["missing","Missing"],["wish","Wishlist"],["recent","Recently added"]].forEach(function(v){
       var b = chip(v[1], "", "var(--accent)", v[0]==="all"); b.classList.add("solid");
       b.setAttribute("data-view",v[0]);
@@ -7515,11 +7542,13 @@ label.acctsetrow { align-items:center; }
     var promos=sets.indexOf("PR2026")!==-1 ? keysOn(filters.promos||{}) : [];
     var mode=colMode();
     RECENT=recentIds();
+    var ev=(typeof editionView==="function") ? editionView() : "";
     var out = CARDS.filter(function(c){
+      if (ev && !canEdition(c)) return false;   // a set with one printing has nothing to show here
       if (wishMode && !isWished(c.id)) return false;
       if (favMode && !isFav(c.id)) return false;
       if (gradedMode){ var g=o(c.id); if(!(g.graded && g.graded.length)) return false; }
-      if (collectedMode){ var cm=o(c.id); if(!has(cm)) return false; if(!ownShowGraded && (+cm.qty||0)===0 && cm.graded && cm.graded.length) return false; }
+      if (collectedMode){ var cm=ev?viewEntry(c.id):o(c.id); if(!has(cm)) return false; if(!ownShowGraded && (+cm.qty||0)===0 && cm.graded && cm.graded.length) return false; }
       if (q && !cardMatchesQuery(c, filters.q) && !(typeof whereMatches==="function" && whereMatches(o(c.id), filters.q))) return false;
       var kws=keysOn(filters.keywords||{});
       if (kws.length && !kws.some(function(k){ return (c.keywords||[]).indexOf(k)!==-1; })) return false;
@@ -7531,18 +7560,18 @@ label.acctsetrow { align-items:center; }
       if (rares.length && rares.indexOf(c.rare)===-1) return false;
       if (els.length && !els.some(function(e){return c.els.indexOf(e)!==-1;})) return false;
       if (!workMatches(c, works)) return false;
-      var s=o(c.id);
+      var s=ev?viewEntry(c.id):o(c.id);
       var held=has(s);
-      if(typeof printViewCollapses==="function" && printViewCollapses()) held=!!viewOwns(c);
+      if(!ev && typeof printViewCollapses==="function" && printViewCollapses()) held=!!viewOwns(c);
       if (mode==="col" && filters.view==="owned" && !held) return false;
       if (mode==="col" && filters.view==="missing" && held) return false;
       if ((mode==="col" || mode==="collected") && filters.view==="partial") {
         var copies=rawCount(s.qty)+(Array.isArray(s.graded)?s.graded.length:0);
         if(copies<1 || copies>=4) return false;
       }
-      if ((mode==="col" || mode==="collected") && filters.view==="extras" && extraCopies(c.id, s)<2) return false;
+      if ((mode==="col" || mode==="collected") && filters.view==="extras" && (ev ? editionExtras(c.id, s) : extraCopies(c.id, s))<2) return false;
       if (mode==="col" && filters.view==="wish" && !isWished(c.id)) return false;
-      if (recentFilterOn() && !RECENT[c.id]) return false;   // only cards from the latest adding session
+      if (recentFilterOn() && (!RECENT[c.id] || (ev && !held))) return false;   // only cards from the latest adding session
       if (sinceVisitOn() && !SINCE_VISIT[c.id]) return false;   // only the printings the home catch-up counted
       return true;
     });
@@ -7552,7 +7581,7 @@ label.acctsetrow { align-items:center; }
       var pr=(a.set==="PR2026"?1:0)-(b.set==="PR2026"?1:0);
       // Price sorts compare all sets, including promos. Keep unit prices separate from owned totals.
       if (s==="value" || s==="total"){
-        var price=s==="total"?cardValueMode:mktOf;
+        var price=s==="total"?(ev?function(id){ return cardValueMode(id, undefined, null, viewEntry(id)); }:cardValueMode):mktOf;
         return (price(b.id)-price(a.id)) || a.setIdx-b.setIdx || a.seq-b.seq;
       }
       if (s==="recent") return (addedAt(b.id)-addedAt(a.id)) || pr || a.setIdx-b.setIdx || a.seq-b.seq;   // newest add first, so a promo you just added stays with its session
@@ -7562,7 +7591,7 @@ label.acctsetrow { align-items:center; }
       if (s==="name") return (a.nameEn||a.name).localeCompare(b.nameEn||b.name) || a.setIdx-b.setIdx || a.seq-b.seq;
       if (s==="rarity") return (RARE_ORDER[b.rare]-RARE_ORDER[a.rare]) || a.setIdx-b.setIdx || a.seq-b.seq;
       if (s==="cost") return ((+b.cost||0)-(+a.cost||0)) || a.setIdx-b.setIdx || a.seq-b.seq;
-      if (s==="owned") return ((has(o(b.id))?1:0)-(has(o(a.id))?1:0)) || a.setIdx-b.setIdx || a.seq-b.seq;
+      if (s==="owned") return ((has(ev?viewEntry(b.id):o(b.id))?1:0)-(has(ev?viewEntry(a.id):o(a.id))?1:0)) || a.setIdx-b.setIdx || a.seq-b.seq;
       return a.setIdx-b.setIdx || a.seq-b.seq || RARE_ORDER[a.rare]-RARE_ORDER[b.rare];
     });
     if (sortDir<0) out.reverse();
@@ -7592,6 +7621,13 @@ label.acctsetrow { align-items:center; }
     var names=chosen.map(function(x){ return x.name; }), one=names.length===1;
     var bx=one && typeof BROWSE_EXPANSIONS!=="undefined" ? BROWSE_EXPANSIONS.filter(function(b){ return b.name===names[0]; })[0] : null;
     return "<b>"+esc(names.join(" and "))+(one?" is":" are")+" not out yet</b>"+(one?"Its":"Their")+" cards show up here once "+(one?"it releases":"they release")+(bx&&bx.release?" on "+esc(bx.release):"")+".";
+  }
+  function editionEmptyMsg(){
+    var codes=setFilterCodes(), what=rawEditionLabel(editionView());
+    if(codes.length && !codes.some(function(k){ return EDITION_SETS[k]; })) return "<b>This set has one printing so far</b>Only Dawn of Palpagos has a 1st and a 2nd edition. Clear Printing in Filters to see these cards.";
+    if((colMode()==="collected" || filters.view==="owned") && !CARDS.some(function(c){ return canEdition(c) && has(viewEntry(c.id)); }))
+      return "<b>No "+what+" cards yet</b>Open a card, choose "+what+" next to its number and tap Add. Copies you already have can be moved to "+what+" under Condition, copies and grading.";
+    return "";
   }
   // One card that fails to build (an entry in a shape this build does not expect) used to throw out of
   // render() and leave the whole grid unshown. It now becomes a plain name tile and the rest still draw.
@@ -7628,7 +7664,7 @@ label.acctsetrow { align-items:center; }
         ? "<b>No graded slabs yet</b>Open a card, tap Condition, copies and grading, then choose Graded. Pick the grader and grade and tap Add."
         : noExtras
         ? "<b>No extras</b>Cards you own two or more copies of show up here, ready to trade."
-        : (soonMsg() || "<b>No cards match those filters</b>Clear a colour, type, or rarity to widen the search.");
+        : ((typeof editionView==="function" && editionView() && editionEmptyMsg()) || soonMsg() || "<b>No cards match those filters</b>Clear a colour, type, or rarity to widen the search.");
       grid.appendChild(e);
       // An empty wishlist or favourites list offers the way to the catalogue, the same place the Collection tab opens.
       var wb=e.querySelector("#wishBrowse"); if(wb) wb.onclick=function(){ showPage("collection"); };
@@ -7689,6 +7725,18 @@ label.acctsetrow { align-items:center; }
     if(!shown) return "0 of " + total + " on your wishlist shown";
     return shown + " of " + total + " on your wishlist · est. " + est + " for the " + shown + " shown";
   }
+  // The count line while one printing is on show. All reads "12 of 153 collected in 2nd edition". Copies saved
+  // before printings were recorded belong to neither, so say how many cards have some instead of calling them missing.
+  function editionCountText(cards, plain){
+    var ed=editionView(), what=rawEditionLabel(ed), n=cards.length, out;
+    if(sinceVisitOn()) out=plain+" · "+what;
+    else if(colMode()==="col" && filters.view==="all") out=cards.filter(function(c){ return has(viewEntry(c.id)); }).length+" of "+n+" collected in "+what;
+    else if(colMode()==="col" && filters.view==="missing") out=n+(n===1?" card":" cards")+" missing in "+what;
+    else if(colMode()==="col" && filters.view==="owned") out=n+(n===1?" card":" cards")+" collected in "+what;
+    else out=plain+" · "+what;
+    var loose=CARDS.filter(function(c){ return canEdition(c) && rawCounts(o(c.id)).unknown>0; }).length;
+    return out+(loose ? ". "+loose+(loose===1?" card has":" cards have")+" copies with no printing chosen" : "");
+  }
   function renderCountAndStats(cards){
     var m=colMode();
     var wb=$("whereBtn"); if(wb){ wb.hidden=!(m==="col" || m==="collected") || !whereGroups(activeCol().own||{}, CARDS).length; wb.onclick=openWhere; }
@@ -7703,6 +7751,7 @@ label.acctsetrow { align-items:center; }
     else if((m==="col" || m==="collected") && filters.view==="extras") $("countLine").textContent = cards.length + (cards.length===1?" extra":" extras");
     else if(m==="collected") $("countLine").textContent = cards.length + (cards.length===1?" card":" cards") + " collected";
     else $("countLine").textContent = cards.length + (cards.length===1?" card":" cards") + " shown of " + ((typeof printViewCollapses==="function" && printViewCollapses())?printKeyTotal():TOTAL);
+    if(typeof editionView==="function" && editionView()) $("countLine").textContent=editionCountText(cards, $("countLine").textContent);
     if(collectedMode){ syncCollectedTogs(); renderCollectedSealed(); }
     paintPromoScope();
     try{ renderValueGuess(); }catch(e){ reportError(e, "value guess"); }
@@ -7819,7 +7868,7 @@ label.acctsetrow { align-items:center; }
   }
 
   function cardEl(c){
-    var s=o(c.id), owned=has(s);
+    var lens=(typeof editionView==="function") ? editionView() : "", real=o(c.id), s=lens?editionEntry(real, lens):real, owned=has(s);   // lens: the printing on show, "" for any
     var colored = SETTINGS.noFade || owned;
     var el=document.createElement("div");
     var hl = owned && recentOn() && RECENT[c.id];   // tick fills blue for the latest adding session
@@ -7831,7 +7880,7 @@ label.acctsetrow { align-items:center; }
     if (c.cost!=="") costPow.push('◇<b>'+c.cost+'</b>');
     if (c.power!=="") costPow.push('◈<b>'+c.power+'</b>');
     if (c.atk!=="") costPow.push(icon('sword')+'<b>'+c.atk+'</b>');
-    var val = cardValueMode(c.id);   // mode-aware, matches the portfolio/binder totals
+    var val = lens ? cardValueMode(c.id, undefined, null, s) : cardValueMode(c.id);   // mode-aware, matches the portfolio/binder totals
     var refUnit = mktOf(c.id);
     var fbSrc=(typeof activePriceSrc==="function") ? activePriceSrc(c.id) : "";
     var fb=typeof isFallbackSrc==="function" && isFallbackSrc(fbSrc);
@@ -7881,13 +7930,13 @@ label.acctsetrow { align-items:center; }
     // At 0 the + is already in the stepper. The first copy still goes through addToChosen
     // (the collection picker); the next taps hit the same button and just add one.
     if (p) p.addEventListener("click", function(ev){ ev.stopPropagation();
-      if(!(s.qty>0) && !has(s)){ addToChosen(c); return; }
-      var col=addDestination(), entry=col.own[c.id]||{}, b=rawCounts(entry), keys=Object.keys(b).filter(function(k){return b[k]>0;});
-      var ed=keys.length===1?keys[0]:defaultEditionFor(c);
+      if(!(s.qty>0) && !has(s)){ addToChosen(c, lens); return; }
+      var col=addDestination(), ed=lens||plusEdition(c, col.own[c.id]);
       if(col.id!==STATE.active){ addGridCopy(c,col,ed); return; }
-      var changes=beforeAdd(col,[c.id]); changeRaw(s,1,ed); save(); patchCard(c); addedToast(col,changes,1); });
+      var changes=beforeAdd(col,[c.id]); changeRaw(real,1,ed); save(); patchCard(c); addedToast(col,changes,1,null,editionNote([c],ed)); });
     if (m) m.addEventListener("click", function(ev){ ev.stopPropagation();
       if(!(s.qty>0)) return;
+      if(lens){ changeRaw(real,-1,lens); save(); patchCard(c); return; }   // the view says which printing goes
       var b=rawCounts(s), keys=Object.keys(b).filter(function(k){return b[k]>0;}); if(keys.length>1){ openDetail(c); $("bubColl").click(); toast("Choose the printing to remove"); return; } changeRaw(s,-1,keys[0]); save(); patchCard(c); });
     tapTarget(el.querySelector(".art"), c.name+", "+c.id).addEventListener("click", function(){ openDetail(c); });
     el.querySelector(".cbody").addEventListener("click", function(){ openDetail(c); });
@@ -7895,12 +7944,13 @@ label.acctsetrow { align-items:center; }
   }
   // Repaint just one card after a quantity change, instead of tearing down and rebuilding every card cell.
   function patchCard(c){
+    var shown=(typeof viewEntry==="function") ? viewEntry(c.id) : o(c.id), ev=(typeof editionView==="function") ? editionView() : "";
     // A quantity change can alter both membership and order in these views.
-    if(filters.sort==="total" || (colMode()==="col" && ((filters.view==="owned" && !has(o(c.id))) || (filters.view==="missing" && has(o(c.id)))))){ render(); return; }
+    if(filters.sort==="total" || (colMode()==="col" && ((filters.view==="owned" && !has(shown)) || (filters.view==="missing" && has(shown))))){ render(); return; }
     // In the "collected" view a card that drops to 0 must leave the list, so fall back to a full render there.
-    if(collectedMode && (+o(c.id).qty||0)<=0){ render(); return; }
-    if(filters.view==="extras" && extraCopies(c.id, o(c.id))<2){ render(); return; }
-    if(filters.view==="partial") { var totalCopies=rawCount(o(c.id).qty)+(Array.isArray(o(c.id).graded)?o(c.id).graded.length:0); if(totalCopies<1 || totalCopies>=4){ render(); return; } }
+    if(collectedMode && (+shown.qty||0)<=0){ render(); return; }
+    if(filters.view==="extras" && (ev ? editionExtras(c.id, shown) : extraCopies(c.id, shown))<2){ render(); return; }
+    if(filters.view==="partial") { var totalCopies=rawCount(shown.qty)+(Array.isArray(shown.graded)?shown.graded.length:0); if(totalCopies<1 || totalCopies>=4){ render(); return; } }
     // With the Recently added filter or sort on, redraw the grid when the card leaves the filtered list, or when
     // other cards join or leave the latest session (a new session began, a removal split it, or removing the only
     // card of the latest session made the one before it the latest). Otherwise patch in place like every other
@@ -7912,8 +7962,10 @@ label.acctsetrow { align-items:center; }
     var old=grid.querySelector('.card[data-cid="'+c.id+'"]');
     if(!old){ render(); return; }
     old.parentNode.replaceChild(cardEl(c), old);   // replaceWith is missing on Android 7 WebViews
-    stats();   // keep the Collection dashboard (completion, sets, binder value) in sync
-    if(recentFilterOn()) recentCountLine(Array.prototype.map.call(grid.querySelectorAll(".card[data-cid]"), function(el){ return el.getAttribute("data-cid"); }));
+    // Keep the Collection dashboard (completion, sets, binder value) in sync. The printing view's count line
+    // counts that printing's copies, so it is read again too.
+    if(ev) renderCountAndStats(visible()); else stats();
+    if(recentFilterOn() && !ev) recentCountLine(Array.prototype.map.call(grid.querySelectorAll(".card[data-cid]"), function(el){ return el.getAttribute("data-cid"); }));
   }
 
   // ---- Stats ----
@@ -8139,7 +8191,7 @@ label.acctsetrow { align-items:center; }
     if (c.cost!=="") statBoxes.push('<div class="statbox"><span class="n">'+c.cost+'</span><span class="l">Cost</span></div>');
     if (c.power!=="") statBoxes.push('<div class="statbox"><span class="n">'+c.power+'</span><span class="l">Power</span></div>');
     if (c.atk!=="") statBoxes.push('<div class="statbox"><span class="n">'+c.atk+'</span><span class="l">Attack</span></div>');
-    var detailName=c.name.split(/\s+[–—]\s+/), editionDefault=defaultEditionFor(c)||"unknown";
+    var detailName=c.name.split(/\s+[–—]\s+/), editionDefault=(_curPage==="collection" && editionView()) || addEditionFor(c) || "unknown", edPicked=false;
     var kv = '<dl class="kv">'+
       '<dt>Card no.</dt><dd>'+c.id+'</dd>'+
       '<dt>Colour</dt><dd>'+c.color+'</dd>'+
@@ -8438,14 +8490,14 @@ label.acctsetrow { align-items:center; }
     $("detPlus").onclick=function(){ $("addQty").value=rawCount($("addQty").value)+1; paintAddSummary(); };
     // A sheet reopened on the same card has its own working copies. Never leave that
     // sheet pointing at a slab or count that Undo removed.
-    function afterDetailAdd(col, changes, n){
+    function afterDetailAdd(col, changes, n, note){
       paintAddSummary(); refreshAddViews();
       addedToast(col,changes,n,function(){
         if(myGen!==detailGen) return;
         $("fQty").value=s.qty; gwork=(s.graded||[]).map(cloneSlab);
         syncAddCondition(); renderGrades(); updateSum(); paintOwn(); paintBubbles();
         var line=$("setOwnLine"); if(line) line.textContent=setOwnText(c);
-      });
+      },note);
     }
     paintBubbles();
     $("bubColl").onclick=function(){
@@ -8464,6 +8516,8 @@ label.acctsetrow { align-items:center; }
       };
     });
     function detailEdition(){ return $("addEdition")?$("addEdition").value:"unknown"; }
+    if($("addEdition")) $("addEdition").onchange=function(){ edPicked=true; };
+    function keepEdition(){ if(edPicked) rememberEdition(c, detailEdition()); return editionNote([c], detailEdition()); }
     $("addRawBtn").onclick=function(){
       var n=rawCount($("addQty").value), cond=$("fCond").value, colId=addTargetCol();
       var col=scanColById(colId); if(!col || !n) return;
@@ -8472,7 +8526,7 @@ label.acctsetrow { align-items:center; }
       function applyPaid(e){ if(paid==null || !trackPaidOn()) return; if(!e.paidRaw || typeof e.paidRaw!=="object") e.paidRaw={}; e.paidRaw[rawEditionKey(detailEdition())]=paid; }
       if(colId===STATE.active){ changeRaw(s,n,detailEdition()); applyPaid(s); $("fQty").value=s.qty; s.cond=cond; updateSum(); persist(); paintBubbles(); paintOwn(); }
       else { var e=addEntry(col,c.id); changeRaw(e,n,detailEdition()); applyPaid(e); e.cond=cond; save(); render(); buildColSel(); }
-      afterDetailAdd(col,changes,n);
+      afterDetailAdd(col,changes,n,keepEdition());
     };
     $("addGradedBtn").onclick=function(){
       var n=Math.max(1,parseInt($("addGQty").value,10)||1), gr=$("fGrader").value, gd=$("fGradeSel").value, colId=addTargetCol();
@@ -8481,7 +8535,7 @@ label.acctsetrow { align-items:center; }
       function newSlab(){ var g={grader:gr,grade:gd,value:guess}, ed=detailEdition(); if(ed!=="unknown") g.edition=ed; var paid=paidNumber(($("addGPaid")||{}).value); if(paid!=null && trackPaidOn()) g.paid=paid; return g; }
       if(colId===STATE.active){ for(var i=0;i<n;i++) gwork.push(newSlab()); renderGrades(); updateSum(); persist(); paintBubbles(); paintOwn(); }
       else { var e=addEntry(col,c.id); if(!e.graded) e.graded=[]; for(var j=0;j<n;j++) e.graded.push(newSlab()); save(); render(); buildColSel(); }
-      afterDetailAdd(col,changes,n);
+      afterDetailAdd(col,changes,n,keepEdition());
     };
     $("mClose").onclick = dismissOverlay;
     var mf=$("mMain").querySelector(".martflo");
@@ -10692,11 +10746,12 @@ label.acctsetrow { align-items:center; }
     { id:"demo-deck",  set:"Promo Cards", name:"Demo Deck", sub:"Sealed demo starter deck", box:"DECK_DEMO", q:"Palworld Demo Deck" },
     // Upcoming products, open for pre-order (no images or market yet).
     // 2nd Edition = a reprint of the "Dawn of Palpagos" set; identical cards, each marked with a "II" in the
-    // bottom-right corner (announced Sep 4 2026, ships late Oct). Per-card 1st/2nd edition tracking is a future add.
+    // bottom-right corner. Announced 4 Sep 2026 for late October, then moved to mid December, when shops sent it out.
+    // It is out, so no pre flag. The date stays month only because no exact day was published.
     // nk = distinctive news keywords: a news item mentioning one of these + a "Month D, YYYY" date overrides
     // this product's release date automatically (see buildReleaseOverrides). "2nd Edition" / "Card Set Vol"
     // are used instead of the set name so they don't match the 1st-edition set's news.
-    { id:"box-ebp01-2e", set:"Dawn of Palpagos", rel:"Dawn of Palpagos 2nd Edition", name:"Booster Box · 2nd Edition", sub:"12 packs · cards marked “II”", box:"BOX_BANNER_EBP01_2E", banner:"BOX_BANNER_EBP01", q:"Palworld Dawn of Palpagos 2nd Edition Booster Box", nk:["2nd Edition"], pre:true, date:"late Oct 2026" },
+    { id:"box-ebp01-2e", set:"Dawn of Palpagos", rel:"Dawn of Palpagos 2nd Edition", name:"Booster Box · 2nd Edition", sub:"12 packs · cards marked “II”", box:"BOX_BANNER_EBP01_2E", banner:"BOX_BANNER_EBP01", q:"Palworld Dawn of Palpagos 2nd Edition Booster Box", nk:["2nd Edition"], date:"mid Dec 2026" },
     { id:"box-bp02", set:"Legends Awaken", name:"Booster Box", sub:"12 packs", box:"BOX_EBP02", banner:"BOX_BANNER_BP02", code:"BP02", q:"Palworld Legends Awaken Booster Box", nk:["Legends Awaken"], pre:true, date:"Oct 30, 2026" },
     { id:"pack-bp02", set:"Legends Awaken", name:"Booster Pack", sub:"7 cards", box:"PACK_EBP02", q:"Palworld Legends Awaken Booster Pack", nk:["Legends Awaken"], pre:true, date:"Oct 30, 2026" },
     { id:"ss-vol1", set:"Sleeve & Card Set Vol. 1", name:"", sub:"75 sleeves · 10 cards", box:"BOX_SS01", banner:"BOX_BANNER_SS01", code:"SS01", q:"Palworld Sleeve Card Set Vol 1", nk:["Card Set Vol"], pre:true, date:"Oct 16, 2026" },
@@ -12912,6 +12967,8 @@ label.acctsetrow { align-items:center; }
     return Math.max(0, have-deckLockedQty(id, exceptId)); }
   // Copies beyond one that no built deck needs, for the Extras view (two or more = extra).
   function extraCopies(id, s){ return copiesOf(s)-deckLockedQty(id); }
+  // Spares of one printing: never more than the copies free after decks, because a deck does not care which printing it holds.
+  function editionExtras(id, shown){ return Math.min(copiesOf(shown), extraCopies(id, o(id))); }
   function deckNeedLabel(d){ var n=deckNeedCount(d.cards, activeCol().own, d.id);
     return n<0 ? "" : (n===0 ? "Ready to build" : "Need "+n+" "+(n===1?"card":"cards")); }
   // Tournament check for official events outside Japan. Masters League (Bushiroad): only English
@@ -17813,7 +17870,7 @@ label.acctsetrow { align-items:center; }
     view=view||"all";
     clearSinceVisit();
     resetCardQuery();
-    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.rares[r]=true; filters.view=view;
+    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.ed=""; filters.rares[r]=true; filters.view=view;
     document.querySelectorAll("#filterPanel .chip").forEach(function(ch){ ch.setAttribute("aria-pressed","false"); });
     syncSetChips();
     Array.prototype.forEach.call($("rareChips").querySelectorAll(".chip"), function(ch){
@@ -20063,7 +20120,7 @@ label.acctsetrow { align-items:center; }
   // Enter the binder with the Missing filter already selected. Optional text narrows the result to one Pal.
   function openMissingCollection(query){
     clearSinceVisit();
-    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view="missing";
+    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.ed=""; filters.view="missing";
     filters.q=query||"";   // setting the box's value fires no input event, so the filter is set here too
     var input=$("search"); if(input) input.value=filters.q;
     document.querySelectorAll("#filterPanel .chip").forEach(function(ch){ ch.setAttribute("aria-pressed","false"); });
@@ -20076,7 +20133,7 @@ label.acctsetrow { align-items:center; }
     var set={};
     CARDS.forEach(function(c){ var t=addedAt(c.id); if(PREVIOUS_VISIT && t>PREVIOUS_VISIT && t<APP_OPENED_AT) set[c.id]=true; });
     SINCE_VISIT=set;
-    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view="all";
+    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.ed=""; filters.view="all";
     filters.q="";
     var input=$("search"); if(input) input.value="";
     document.querySelectorAll("#filterPanel .chip").forEach(function(ch){ ch.setAttribute("aria-pressed","false"); });
@@ -20091,7 +20148,7 @@ label.acctsetrow { align-items:center; }
   function openAllCards(){
     clearSinceVisit();
     resetCardQuery();
-    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view="all";
+    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.ed=""; filters.view="all";
     document.querySelectorAll("#filterPanel .chip").forEach(function(ch){ ch.setAttribute("aria-pressed","false"); });
     syncSetChips();
     var allChip=$("viewChips").querySelector(".chip"); if(allChip) allChip.setAttribute("aria-pressed","true");
@@ -20103,7 +20160,7 @@ label.acctsetrow { align-items:center; }
     clearSinceVisit();
     resetCardQuery();
     // Start clean so a leftover color/rarity/element filter doesn't ride along.
-    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view=view;
+    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.ed=""; filters.view=view;
     var x=filterSetOf(k); if(x){ filters.exps[x.key]=true; if(x.products.length>1) filters.sets[k]=true; }   // one product: pick it under its set
     if(k==="PR2026" && promoTypeDef(promo)) filters.promos[promo]=true;   // a Releases promo box opens on its own type
     document.querySelectorAll("#filterPanel .chip").forEach(function(ch){ ch.setAttribute("aria-pressed","false"); });
@@ -20122,7 +20179,7 @@ label.acctsetrow { align-items:center; }
     if(typeof ensurePrintingSets==="function") ensurePrintingSets();
     clearSinceVisit();
     resetCardQuery();
-    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view=view;
+    filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.ed=""; filters.view=view;
     FILTER_SETS.forEach(function(x){   // choose each set in the group; pick products only when the group is part of a set
       var inSet=setCodesOf(x).filter(function(k){ return sets.indexOf(k)!==-1; }); if(!inSet.length) return;
       filters.exps[x.key]=true; if(inSet.length<x.products.length) inSet.forEach(function(k){ filters.sets[k]=true; }); });
@@ -20670,9 +20727,9 @@ label.acctsetrow { align-items:center; }
     if(_curPage==="home") renderHome();
     if(_curPage==="scan") renderQuick();
   }
-  function addedToast(col, changes, n, repaint){
+  function addedToast(col, changes, n, repaint, note){
     changes.forEach(function(x){ x.after=addSnapshot(col,x.id); });
-    toast("Added "+n+(n===1?" card":" cards")+" to "+col.name, function(){
+    toast("Added "+n+(n===1?" card":" cards")+" to "+col.name+(note||""), function(){
       if(!undoAdd(col, changes)){ toast("These cards changed. Check your collection."); return; }
       save(); render(); refreshAddViews();
       if(repaint) repaint();
@@ -20682,7 +20739,7 @@ label.acctsetrow { align-items:center; }
   function addGridCopy(card, col, edition){
     var changes=beforeAdd(col, [card.id]);
     addToCollection(col.id,card.id,null,edition);
-    addedToast(col, changes, 1);
+    addedToast(col, changes, 1, null, editionNote([card], edition));
   }
 
   // Text entry is always a draft. Keep unrecognised input visible and group duplicate numbers.
@@ -20757,9 +20814,9 @@ label.acctsetrow { align-items:center; }
     if(!col || !addDraft || !addDraft.rows.length) return;
     var rows=addDraft.rows, changes=beforeAdd(col,rows.map(function(r){return r.card.id;})), n=0;
     addDraft=null; $("qCommitBtn").disabled=true;
-    rows.forEach(function(r){ changeRaw(addEntry(col,r.card.id), r.qty, defaultEditionFor(r.card)); n+=r.qty; });
+    rows.forEach(function(r){ changeRaw(addEntry(col,r.card.id), r.qty, addEditionFor(r.card)); n+=r.qty; });
     save(); render(); $("qBatchText").value=""; $("qAddCol").value=col.id;
-    goBack(); addedToast(col,changes,n);
+    goBack(); addedToast(col,changes,n,null,editionNote(rows.map(function(r){ return r.card; })));
   }
   // ---- Price a list ----
   // Paste card numbers with optional quantities (4 EBP01-001, EBP01-001 x4) and see what the list is worth.
@@ -20905,7 +20962,7 @@ label.acctsetrow { align-items:center; }
       w.onclick=function(){ toggleWish(c.id); save(); buildColSel(); paint(); };
       row.querySelector(".qplus").onclick=function(){
         if(scanColById(col.id)!==col){ renderQuick(); return; }
-        addGridCopy(c,col,defaultEditionFor(c));
+        addGridCopy(c,col,addEditionFor(c));
       };
       box.appendChild(row);
     });
@@ -20968,9 +21025,9 @@ label.acctsetrow { align-items:center; }
     }
   }
   function colName(id){ var col=STATE.cols.filter(function(x){return x.id===id;})[0]; return col?col.name:""; }
-  function addToChosen(c){
-    if(STATE.cols.length>1 && !scanColById(SETTINGS.defaultAddCol)){ chooseCollection(c); return; }
-    addGridCopy(c,addDestination(),defaultEditionFor(c));
+  function addToChosen(c, edition){
+    if(STATE.cols.length>1 && !scanColById(SETTINGS.defaultAddCol)){ chooseCollection(c, edition); return; }
+    addGridCopy(c,addDestination(),edition||addEditionFor(c));
   }
   function buildDefaultAddSel(){
     var sel=$("setDefaultAddSel"); if(!sel) return; sel.innerHTML="";
@@ -21016,7 +21073,7 @@ label.acctsetrow { align-items:center; }
 
   // ---- Collect → choose collection ----
   var chooser=$("chooser");
-  function chooseCollection(c){
+  function chooseCollection(c, edition){
     $("chooseTitle").textContent="Add “"+c.name+"”";
     $("chooseSub").textContent="Choose a collection to add this card to.";
     var list=$("chooseList"); list.innerHTML="";
@@ -21026,7 +21083,7 @@ label.acctsetrow { align-items:center; }
       b.innerHTML='<span>'+esc(col.name)+(col.id===STATE.active?' <span class="ct">· active</span>':'')+'</span><span class="ct">'+(q>0?'have ×'+q:'add')+'</span>';
       b.onclick=function(){
         chooser.classList.remove("open");
-        addGridCopy(c,col,defaultEditionFor(c));
+        addGridCopy(c,col,edition||addEditionFor(c));
       };
       list.appendChild(b);
     });
@@ -21037,7 +21094,7 @@ label.acctsetrow { align-items:center; }
     var col=STATE.cols.filter(function(x){return x.id===colId;})[0]; if(!col) return;
     var card=byNumberIdx[(cardId||"").toUpperCase()]||null;
     if(card && canEdition(card) && (edition===undefined || edition===null || String(edition)==="unknown")){
-      var def=defaultEditionFor(card); if(def) edition=def;
+      var def=addEditionFor(card); if(def) edition=def;
     }
     var e=addEntry(col, cardId);
     changeRaw(e,1,edition);
@@ -21185,8 +21242,8 @@ label.acctsetrow { align-items:center; }
       var card=item.id ? byNumberIdx[String(item.id).toUpperCase()] : null;
       if(!card){ left.push(item); return; }
       var ed=null;
-      if(typeof canEdition==="function" && canEdition(card) && typeof defaultEditionFor==="function"){
-        var def=defaultEditionFor(card); if(def) ed=def;
+      if(typeof canEdition==="function" && canEdition(card) && typeof addEditionFor==="function"){
+        var def=addEditionFor(card); if(def) ed=def;
       }
       addToCollection(colId, card.id, null, ed);
       var col=scanColById(colId), entry=col&&col.own[card.id];
@@ -22378,14 +22435,41 @@ label.acctsetrow { align-items:center; }
     $("scanGradeWrap").hidden=!(isColl && scanState.type==="graded");
   }
   // The 2nd Edition reprint only covers the Dawn of Palpagos sets, so the edition choice only shows for those.
-  // Dawn of Palpagos (EBP01) is 1st edition only until the 2nd print ships.
-  var EBP01_SECOND_RELEASED = false;
   var EDITION_SETS={EBP01:1,ETD01:1,ETD02:1};
   function canEdition(card){ return !!(card && EDITION_SETS[card.set]); }
   function defaultEditionFor(card){
     if(!card || !canEdition(card)) return null;
-    if(card.set==="EBP01" && !EBP01_SECOND_RELEASED) return "1";
+    if(card.set==="EBP01") return "1";
     return null;
+  }
+  // The printing someone last chose by hand, on a card or in the scan sheet, when they added a copy. Both printings
+  // are on sale, so a quick add (+, a card number, a scan with no II found) follows that choice instead of always
+  // saying 1st edition. Kept per set, because 2nd edition boosters say nothing about the trial deck beside them,
+  // and on this device only, in SETTINGS.addEditions. Every add names the printing it used.
+  function rememberEdition(card, ed){
+    ed=String(ed);
+    if(!canEdition(card) || (ed!=="1" && ed!=="2") || rememberedEdition(card)===ed) return;
+    var all=SETTINGS.addEditions; if(!all || typeof all!=="object") all=SETTINGS.addEditions={};
+    all[card.set]=ed; saveSettings();
+  }
+  function rememberedEdition(card){
+    var all=SETTINGS.addEditions, ed=(canEdition(card) && all && typeof all==="object") ? all[card.set] : "";
+    return (ed==="1" || ed==="2") ? ed : "";
+  }
+  function addEditionFor(card){ return rememberedEdition(card) || defaultEditionFor(card); }
+  // The + on a tile. A card held only in Japanese or Chinese keeps adding that language. Otherwise the remembered
+  // choice wins, even over a card held only in the other printing: that is somebody opening a new box.
+  function plusEdition(card, entry){
+    var b=rawCounts(entry), keys=Object.keys(b).filter(function(k){ return b[k]>0; }), one=keys.length===1 ? keys[0] : "";
+    if(RAW_LANGS[one]===1) return one;
+    return rememberedEdition(card) || one || defaultEditionFor(card);
+  }
+  // " · 2nd edition" for the note after an add, so a wrong printing is seen at once. Nothing for cards with one printing.
+  function editionNote(cards, ed){
+    var list=(cards||[]).filter(canEdition), n=list.length; if(!n) return "";
+    if(ed===undefined){ ed=addEditionFor(list[0]); if(list.some(function(c){ return addEditionFor(c)!==ed; })) return " · mixed printings"; }
+    ed=rawEditionKey(ed); if(ed==="unknown") return "";
+    return " · "+(n<cards.length ? "Dawn of Palpagos as " : "")+rawEditionLabel(ed);
   }
   // Quick price glance in the scan popup. Convention (matches the rest of the app): blue = last sold, green = live listings.
   // Sold + Live are priced against the collection picked in the popup (plus the popup's fresh pull), so they show
@@ -22555,13 +22639,14 @@ label.acctsetrow { align-items:center; }
     Array.prototype.forEach.call(vs.querySelectorAll(".scanvar"), function(b){ b.onclick=function(){ var c=byNumberIdx[(b.getAttribute("data-id")||"").toUpperCase()]; if(c){ scanSetCard(c); vs.hidden=true; wb.setAttribute("aria-expanded","false"); } }; });
     scanPaintVariantOwned(scanTargetCol());
   }
-  // The printing the scan sheet starts on: Japanese when the number came off a Japanese card, else the
-  // edition the scanner detected (1st unless it read 2nd), or English for a set with no editions.
+  // The printing the scan sheet starts on: Japanese when the number came off a Japanese card, 2nd when the scanner
+  // read the II mark, or English for a set with no editions. The scanner answers 1 whenever it did not see a mark,
+  // which is not the same as seeing a 1st edition, so then the printing last chosen by hand comes first.
   function scanEditionOf(edition, card){
     var e=String(edition==null?"":edition);
     if(e==="jp") return "jp";
     if(!canEdition(card)) return "en";
-    return e==="2" ? "2" : "1";
+    return e==="2" ? "2" : (addEditionFor(card)||"1");
   }
   // What Add stores for that choice: null means "no edition", as before, for a card with none.
   function scanAddEdition(card, ed){
@@ -22575,7 +22660,7 @@ label.acctsetrow { align-items:center; }
     // card they cannot see the count of, cannot value and cannot convert back. Add it as a raw copy.
     scanState.dest="collection"; scanState.type=(SETTINGS.mode!=="collector" && graded && (graded.grader||graded.grade||graded.cert))?"graded":"raw";
     scanState.edition=scanEditionOf(edition, card);
-    scanState.jpRow=(scanState.edition==="jp");
+    scanState.jpRow=(scanState.edition==="jp"); scanState.edPicked=false;
     var scanPaidEl=$("scanPaid"); if(scanPaidEl) scanPaidEl.value="";
     // "Add cards to" default sticks; fall back to the active collection. Filled before the card so the price row reads the right target.
     var cs=$("scanColSel"); cs.innerHTML="";
@@ -22642,7 +22727,7 @@ label.acctsetrow { align-items:center; }
     ["scanGraderSel","scanGradeSel"].forEach(function(id){ var s=$(id); if(s) s.addEventListener("change", function(){
       clearTimeout(scanGpTimer); scanGpTimer=setTimeout(function(){ scanGpTimer=null; scanPriceRow(scanState.card); }, 500);
       scanPriceRow(scanState.card, true); }); });
-    $("scanEdition").addEventListener("click", function(e){ var b=e.target.closest(".seg"); if(!b)return; scanState.edition=b.getAttribute("data-edition"); paintScan(); });
+    $("scanEdition").addEventListener("click", function(e){ var b=e.target.closest(".seg"); if(!b)return; scanState.edition=b.getAttribute("data-edition"); scanState.edPicked=true; paintScan(); });
     // dismissOverlay goes through history.back(), so the sheet is still on screen and scanState is still
     // set until the popstate task runs. A second press in that window used to add the card twice. The flag
     // that closes that window lives beside scanState, and is cleared when the sheet opens and closes: as a
@@ -22675,6 +22760,7 @@ label.acctsetrow { align-items:center; }
       } else {
         var colId=$("scanColSel").value;
         var ed=scanAddEdition(card, scanState.edition);
+        if(scanState.edPicked) rememberEdition(card, ed);
         var rec=SCAN_PX[card.id]||null, added=0;   // the popup's price pull (never a second pull on Add)
         var slabId="";
         if(scanState.type==="graded"){
@@ -22816,6 +22902,13 @@ label.acctsetrow { align-items:center; }
       // The common choices live outside Filters. Keep All in Collected to clear its special views.
       if(b.parentNode===group) b.hidden=key==="owned" || key==="missing" || (plain && key==="all") || (!plain && key==="wish");
     });
+    // Printing: only where copies are listed, and only while a set that has two printings can be on show.
+    var edRow=$("edChips");
+    if(edRow){
+      var scope=setFilterCodes();
+      edRow.hidden=!(plain || m==="collected") || (!filters.ed && scope.length>0 && !scope.some(function(k){ return EDITION_SETS[k]; }));
+      Array.prototype.forEach.call(edRow.querySelectorAll(".chip"), function(b){ b.setAttribute("aria-pressed", filters.ed===b.getAttribute("data-ed")?"true":"false"); });
+    }
     layout.title=inList?"Grid view":"List view";
     layout.setAttribute("aria-label",layout.title);
     layout.innerHTML=icon(inList?"grid":"menu");
@@ -22854,7 +22947,7 @@ label.acctsetrow { align-items:center; }
     });
     $("clearFilters").onclick=function(){
       clearSinceVisit(); resetCardQuery();
-      filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.view="all";
+      filters.exps={}; filters.sets={}; filters.colors={}; filters.els={}; filters.kinds={}; filters.work={}; filters.rares={}; filters.keywords={}; filters.promos={}; filters.staples={}; filters.ed=""; filters.view="all";
       document.querySelectorAll("#filterPanel .chip").forEach(function(ch){ ch.setAttribute("aria-pressed","false"); });
       syncSetChips();
       var allChip=$("viewChips").querySelector(".chip"); if(allChip) allChip.setAttribute("aria-pressed","true");
@@ -22866,6 +22959,7 @@ label.acctsetrow { align-items:center; }
     if(colMode()==="col" && ["all","owned","missing"].indexOf(filters.view)===-1) n++;
     if(colMode()==="collected" && ["partial","extras","recent"].indexOf(filters.view)!==-1) n++;
     if(staplesOn()) n++;
+    if(typeof editionView==="function" && editionView()) n++;
     var st=$("stapleChip"); if(st) st.setAttribute("aria-pressed", staplesOn()?"true":"false");   // the chip follows the mode now showing
     var fc=$("filterCount"); if(!fc) return; if(n){ fc.textContent=n; fc.hidden=false; } else { fc.hidden=true; }
   }
