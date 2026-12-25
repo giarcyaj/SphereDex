@@ -312,8 +312,13 @@ test('Back from a Sealed category returns to the category tiles', () => {
   assert.equal(shown.pop(), 'sealed:', 'the tiles, not the page before');
   sb.openSealCat('packs'); sb.closeSealCat();
   assert.equal(shown.pop(), 'sealed:'); assert.equal(entries.length, 2, 'the on screen button uses up the same step');
+  const box = { value: 'palpagos' }; sb.$ = (id) => id === 'sealSearch' ? box : null;
+  sb.openSealCat('packs'); sb.sealQ = 'palpagos'; sb.history.back();
+  assert.deepEqual([sb.sealQ, box.value, shown.pop()], ['', '', 'sealed:'], 'a search typed inside a category ends with it');
+  sb.sealQ = 'box';
   sb.history.back();
   assert.equal(shown.pop(), 'home:');
+  assert.equal(sb.sealQ, 'box', 'a search made on the tiles is kept');
   assert.match(source, /if \(p==="sealed"\)\{ if\(!_pop\) sealCat=""; renderSealed\(\); \}/);
 });
 
@@ -332,6 +337,8 @@ test('settings saved in another tab are taken in, so this tab does not undo them
   hear('{"theme":"light","ebayRegion":"co.uk"}');
   assert.equal(reloads, 1, 'another market means another currency: this tab starts again');
   assert.equal(sb.OTHER_TAB, true, 'and writes nothing on the way out');
+  hear('{"theme":"light","ebayRegion":"co.uk","mode":"collector"}');
+  assert.equal(reloads, 2, 'hiding prices takes pages away, so this tab starts again too');
 });
 
 test('a scan that comes back while Android reloads the page is held, and the scanner survives a resize', () => {

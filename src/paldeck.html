@@ -4997,6 +4997,7 @@ label.acctsetrow { align-items:center; }
     <h3 id="scanReviewTitle">Review scan</h3>
     <label class="adddest" id="scanReviewColWrap" hidden>Adding to<select id="scanReviewCol" aria-label="Collection for these cards"></select></label>
     <p class="scanreviewintro" id="scanReviewIntro" role="status"></p>
+    <button type="button" class="btn sec" id="scanReviewClear" hidden>Remove all</button>
     <div class="scanreviewlist" id="scanReviewList"></div>
     <button type="button" class="btn primary" id="scanReviewDone">Done</button>
   </div>
@@ -11036,10 +11037,12 @@ label.acctsetrow { align-items:center; }
   }
   // Has this product's release date passed? A vague "late Oct 2026" has no day, so it counts once that month
   // is over. sealDate is news aware, so a corrected date counts here too.
+  function monthOverTime(d){
+    var m=/^\s*(?:early |mid |late )?([a-z]{3})[a-z]*\.?\s+(20\d{2})\s*$/i.exec(d||""), mo=m && _MONIX[m[1].toLowerCase()];
+    return mo!=null ? new Date(+m[2], mo+1, 1).getTime() : 0; }
   function sealShipped(p){
     var d=sealDate(p); if(!d) return false;
-    var vague=/^\s*(?:early |mid |late )?([a-z]{3})[a-z]*\.?\s+(20\d{2})\s*$/i.exec(d), vmo=vague && _MONIX[vague[1].toLowerCase()];
-    if(vmo!=null) return Date.now()>=new Date(+vague[2], vmo+1, 1).getTime();
+    var over=monthOverTime(d); if(over) return Date.now()>=over;
     var m=/^\s*([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})/i.exec(d);
     if(!m) return false;
     var mo=_MONIX[m[1].toLowerCase()]; if(mo==null) return false;
@@ -11181,7 +11184,7 @@ label.acctsetrow { align-items:center; }
       // story or tournament post cannot turn an owned box back into a pre order, but a delay announced in time
       // still counts on a phone that first sees it after the day. The day is the later of the build's date and
       // a remembered news date, so a too early date taken from a headline can still be put right.
-      var outT = p.pre ? 0 : Math.max(releaseDayTime(p.date), releaseDayTime(sealDate(p)));
+      var outT = p.pre ? 0 : Math.max.apply(null, [p.date, sealDate(p)].map(function(d){ return releaseDayTime(d) || monthOverTime(d); }));
       var keys=(p.nk&&p.nk.length)?p.nk:[p.set||p.name];
       for(var i=0;i<items.length;i++){ var it=items[i]||{};
         if(outT && !(monDateTime(it.date) < outT)) continue;   // posted on or after release day, or undated
@@ -16308,7 +16311,9 @@ label.acctsetrow { align-items:center; }
     if(_ovStack.length){ var top=_ovStack.pop(); try{ top.hide(); }catch(e){} return; }
     if(closeTopOverlay()){ pushAppEntry({sd:_curPage}); return; }
     var st=(ev && ev.state) || {};
-    sealCat=(st.sd==="sealed" && st.cat) || "";
+    var cat=(st.sd==="sealed" && st.cat) || "";
+    if(sealCat && !cat){ sealQ=""; var si=$("sealSearch"); if(si) si.value=""; }   // or the tiles open as a search of everything
+    sealCat=cat;
     showPage(st.sd || "home", true);
   }
   window.addEventListener("popstate", onAppPopState);
@@ -21152,6 +21157,7 @@ label.acctsetrow { align-items:center; }
     scanSession.pending.splice(index, 1);
     refreshScanSessionUI(); renderScanReview();
   }
+  function scanClearPending(){ scanSession.pending=[]; refreshScanSessionUI(); renderScanReview(); }
   function scanStagePending(items){
     // A second photo joins the rows still waiting from the first.
     scanSession.pending=(scanSession.pending||[]).concat((items||[]).map(function(it){
@@ -21201,6 +21207,7 @@ label.acctsetrow { align-items:center; }
         : "You can change a printing, add a copy or undo a scan before you finish.";
     }
     if(colWrap) colWrap.hidden=!pending.length;
+    var clear=$("scanReviewClear"); if(clear) clear.hidden=pending.length<2;   // one row has its own remove button
     if(done) done.textContent = pending.length ? "Add "+pending.length+(pending.length===1?" card":" cards") : "Done";
     if(!scanSession.items.length && !pending.length){ host.innerHTML='<div class="scanreviewempty">No scans are waiting for review.</div>'; return; }
     host.innerHTML="";
@@ -21249,7 +21256,7 @@ label.acctsetrow { align-items:center; }
     restore: scanRestore, moveVariant: scanMoveVariant,
     render: renderScanReview, open: openScanReview, close: closeScanReview,
     refresh: refreshScanSessionUI,
-    stage: scanStagePending, assign: scanAssignPending, drop: scanDropPending,
+    stage: scanStagePending, assign: scanAssignPending, drop: scanDropPending, clear: scanClearPending,
     blocked: scanPendingBlocked, commit: commitPending
   };
   if(typeof window!=="undefined") window.SCAN_REVIEW = SCAN_REVIEW;
@@ -22703,6 +22710,7 @@ label.acctsetrow { align-items:center; }
     };
     var reviewClose=$("scanReviewClose"), reviewDone=$("scanReviewDone");
     if(reviewClose) reviewClose.onclick=function(){ dismissOverlay(); };
+    var reviewClear=$("scanReviewClear"); if(reviewClear) reviewClear.onclick=function(){ SCAN_REVIEW.clear(); };
     if(reviewDone) reviewDone.onclick=function(){
       var pend=SCAN_REVIEW.session.pending||[];
       if(pend.length){
@@ -23945,9 +23953,10 @@ label.acctsetrow { align-items:center; }
       if(e && e.key==="palvault-settings" && !OTHER_TAB){
         var d=null; try{ d=JSON.parse(e.newValue||"null"); }catch(_){}
         if(!plainObj(d)) return;
-        var reg=ebayReg(); Object.assign(SETTINGS, d);
-        // Another market means other prices in another currency: start again rather than mix the two.
-        if(ebayReg()!==reg){ OTHER_TAB=true; try{ location.reload(); }catch(_){} return; }
+        var reg=ebayReg(), mode=SETTINGS.mode; Object.assign(SETTINGS, d);
+        // Another market means other prices in another currency, and hiding prices takes pages away: start again
+        // rather than show half of each.
+        if(ebayReg()!==reg || SETTINGS.mode!==mode){ OTHER_TAB=true; try{ location.reload(); }catch(_){} return; }
         valueBasis=basisOf(); applyTheme(); applyTextScale(); applySettings();
         return;
       }

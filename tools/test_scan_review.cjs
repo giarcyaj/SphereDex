@@ -68,7 +68,7 @@ test('the SCAN_REVIEW API seam stays intact', () => {
   const a = app();
   assert.deepEqual(
     Object.keys(a.window.SCAN_REVIEW).sort(),
-    ['assign', 'blocked', 'close', 'commit', 'drop', 'moveVariant', 'open', 'record', 'refresh', 'render', 'reset', 'restore', 'session', 'stage', 'total'].sort()
+    ['assign', 'blocked', 'clear', 'close', 'commit', 'drop', 'moveVariant', 'open', 'record', 'refresh', 'render', 'reset', 'restore', 'session', 'stage', 'total'].sort()
   );
 });
 
@@ -136,6 +136,7 @@ function app(opts) {
     scanSess: el('scanSess'),
     scanReviewBtn: el('scanReviewBtn'),
     qMultiReview: el('qMultiReview'),
+    scanReviewClear: el('scanReviewClear'),
   };
   ids.scanReviewList = list;
   const document_ = { getElementById: (id) => ids[id] || null, createElement: (t) => makeNode(t) };
@@ -400,6 +401,20 @@ test('a photo of several cards keeps an unmatched row until it is picked or remo
   a.api.assign(1, 'EBP01-002');
   assert.equal(a.api.session.pending[1].id, 'EBP01-002');
   assert.equal(a.api.blocked(), false);
+});
+
+test('retaking a photo can start from an empty list, and keeps the cards already added', () => {
+  const a = withCards(app());
+  a.api.record({ id: 'EBP01-002', colId: 'test', dest: 'collection', type: 'raw', qty: 1, edition: '1', value: 1 });
+  a.api.stage([{ id: 'EBP01-001' }, { id: '' }]);
+  assert.equal(a.ids.scanReviewClear.hidden, false);
+  a.api.clear();
+  assert.equal(a.api.session.pending.length, 0);
+  assert.equal(a.api.session.items.length, 1);
+  assert.equal(a.ids.scanReviewClear.hidden, true);
+  a.api.stage([{ id: 'EBP01-001' }]);
+  assert.equal(a.ids.scanReviewClear.hidden, true, 'one row has its own remove button');
+  assert.match(fs.readFileSync(FILES.src, 'utf8'), /reviewClear\.onclick=function\(\)\{ SCAN_REVIEW\.clear\(\); \}/);
 });
 
 test('committing a reviewed photo adds each picked card and clears the pending list', () => {

@@ -30,7 +30,7 @@ const data = vm.runInNewContext(section('  var RAW = ', '  var SETS = ') +
   '({cards:RAW.concat(RAW2).map(a => ({id:a[0], set:a[12] || "EBP01"})), products:SEALED})');
 const logic = section('  var SPHERE_TIERS = ', '  function sphereRank(') +
   src.match(/var _MONIX=\{[^}]+\};/)[0] + '\n' +
-  ['sealDate', 'sealShipped', 'has', 'ownsForCompletion', 'nextSphereMissingGoal', 'pctOf',
+  ['sealDate', 'monthOverTime', 'sealShipped', 'has', 'ownsForCompletion', 'nextSphereMissingGoal', 'pctOf',
     'renderRewards', 'renderAchievements', 'openSetSphere', 'checkRewards',
     'hasOwn', 'plainObj', 'mergeCol'].map(fn).join('\n');
 

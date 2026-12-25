@@ -41,7 +41,7 @@ function releaseSandbox(sealed, expansions) {
   };
   vm.createContext(sb);
   vm.runInContext([
-    'monDateTime', 'releaseDayTime', 'sealKind', 'sweepOwnsDisplayedDay', 'retireHeadlineDay',
+    'monDateTime', 'releaseDayTime', 'monthOverTime', 'sealKind', 'sweepOwnsDisplayedDay', 'retireHeadlineDay',
     'saveReleaseOverrides', 'loadReleaseOverrides', 'sealDate', 'sealPreRaw', 'asofMs', 'adoptServerDate',
     'releaseAlias', 'relNews', 'applyReleases', 'parseNewsDate', 'buildReleaseOverrides'
   ].map(appFunction).join('\n'), sb);
@@ -560,4 +560,14 @@ test('an unstamped legacy product still accepts an unstamped feed day', () => {
   assert.equal(sealed.filter((p) => p.id === 'box-bp02')[0].date, 'Nov 2, 2026');
   assert.equal(sealed.filter((p) => p.id === 'box-bp02')[0].srcAt, undefined);
   assert.equal(sealed.filter((p) => p.id === 'box-bp03')[0].date, 'Jan 30, 2027');
+});
+
+test('a product dated only by its month is not put back on pre order by later news', () => {
+  const box = { id: 'box-ebp01-2e', set: 'Dawn of Palpagos', name: 'Booster Box', preRaw: true, pre: false, date: 'late Oct 2026', nk: ['2nd Edition'] };
+  const sb = releaseSandbox([box], []);
+  const news = (date) => [{ title: '2nd Edition reprint ships January 22, 2027', summary: '', date }];
+  sb.buildReleaseOverrides(news('2026-12-10T00:00:00Z'));
+  assert.equal(sb.RELEASE_OVERRIDES[box.id], undefined, 'it is already out');
+  sb.buildReleaseOverrides(news('2026-10-20T00:00:00Z'));
+  assert.ok(sb.RELEASE_OVERRIDES[box.id], 'a delay announced before the month was over still counts');
 });
