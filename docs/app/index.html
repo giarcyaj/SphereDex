@@ -5642,14 +5642,19 @@ label.acctsetrow { align-items:center; }
   var LS_WARN="Your browser is blocking storage, so changes will not be saved";
   // App version shown at the bottom of the app. Convention: bump +0.1 on every new build/push
   // Keep it in step with iOS MARKETING_VERSION and Android versionName.
-  var APP_VERSION = "3.0.3";
+  var APP_VERSION = "3.0.4";
   // Three short lines per version for the Home "latest update" headliner.
   // A behind install shows the newer version; everyone else sees this build's lines.
   // When a version ships, bump APP_VERSION above and APP_LATEST on the server to that
   // same number, and add the next version's 3 lines here so the *following* update is ready.
   var RELEASE_HIGHLIGHTS = {
+    "3.0.4": [
+      "A steadier market index, Pals on every PalDex tile, and card and sealed graphs on Home",
+      "Photo scan can read Structure cards, which are printed sideways",
+      "A card you remove on one device stays removed on the others once they are updated"
+    ],
     "3.0.3": [
-      "A redesigned Home with a personal goal and a Pal beside your collection progress",
+      "A redesigned Home with a personal goal beside your collection progress",
       "Move or hide the sections below the featured carousel, then restore them",
       "Price goals follow your market, and missing prices no longer look like zero"
     ],
@@ -5773,7 +5778,8 @@ label.acctsetrow { align-items:center; }
     "2.4.10": "img/UPDATE_2_4_10.webp",
     "2.4.11": "img/UPDATE_2_4_11.webp",
     "3.0.0": "img/UPDATE_3_0_0.webp",
-    "3.0.2": "img/UPDATE_3_0_2.webp"
+    "3.0.2": "img/UPDATE_3_0_2.webp",
+    "3.0.4": "img/UPDATE_3_0_4.webp"
   };
   // Where someone whose store build is newer than this one goes to get it. Both wrappers hand http(s)
   // links to the system (Android shouldOverrideUrlLoading / onCreateWindow, iOS decidePolicyFor), so
