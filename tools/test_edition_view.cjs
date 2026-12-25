@@ -117,7 +117,7 @@ test('the printing is ignored on Wishlist, Favourites and Graded', () => {
 test('the count line names the printing and mentions copies with no printing chosen', () => {
   const a = app({ 'EBP01-001': raw(0, 1), 'EBP01-002': raw(0, 0, 2) });
   a.filters.ed = '2';
-  assert.equal(a.editionCountText(a.visible(), 'x'), '1 of 4 collected in 2nd edition. 1 card has copies with no printing chosen');
+  assert.equal(a.editionCountText(a.visible(), 'x'), '1 of 4 collected in 2nd edition. 1 card in your collection has copies with no printing chosen');
   a.filters.view = 'missing';
   assert.match(a.editionCountText(a.visible(), 'x'), /^3 cards missing in 2nd edition\. /);
   a.own['EBP01-002'] = raw(1, 0);
@@ -252,4 +252,47 @@ test('with no printing chosen the buttons behave as they always have', () => {
 
 test('trades, prizes and trial decks do not borrow the remembered printing', () => {
   ['tradeApplyToOwn', 'addEventPrize', 'addTrialDeck'].forEach((n) => assert.doesNotMatch(fn(n), /addEditionFor|plusEdition/, n));
+});
+
+test('the note counts slabs with no printing, and a one printing set just says so', () => {
+  const a = app({ 'EBP01-001': raw(0, 0, 2), 'EBP01-002': { qty: 0, graded: [{ grader: 'PSA', grade: '10' }] }, 'EBP01-003': { qty: 0, graded: [{ grader: 'PSA', grade: '9', edition: '2' }] } });
+  a.filters.ed = '2';
+  assert.match(a.editionCountText(a.visible(), 'x'), /\. 2 cards in your collection have copies with no printing chosen$/);
+  a.scope = ['EBP02'];
+  assert.equal(a.editionCountText(a.visible(), 'x'), 'No cards in 2nd edition');
+});
+
+// Found by the 3.0.5 review. Each was reproduced in the real app before it was fixed.
+test('the card sheet opened from Collected starts on the printing on show', () => {
+  assert.match(src, /editionDefault=\(\(_curPage==="collection" \|\| _curPage==="owned"\) && editionView\(\)\) \|\| addEditionFor\(c\) \|\| "unknown"/);
+});
+
+test('Recently added redraws when the last copy of the printing on show goes', () => {
+  assert.match(fn('patchCard'), /recentFilterOn\(\) && \(!RECENT\[c\.id\] \|\| \(ev && !has\(shown\)\)\)/);
+});
+
+test('a scan switched from a promo to a set card asks for, stores and records a printing', () => {
+  const block = src.slice(src.indexOf('if(c){ scanSetCard(c);'), src.indexOf('if(c){ scanSetCard(c);') + 420);
+  assert.match(block, /if\(!scanState\.edPicked && scanState\.edition!=="jp"\) scanState\.edition=scanEditionOf\(scanState\.read, c\);/);
+  assert.match(block, /paintScan\(\);/);
+  assert.match(src, /scanState\.read=edition; scanState\.edition=scanEditionOf\(edition, card\);/, 'a II read on the first match is not lost');
+  assert.match(src, /var ed=scanAddEdition\(card, scanState\.edition\);\s*if\(ed===null\) ed=addEditionFor\(card\);/);
+});
+
+test('the remembered printing belongs to the person, and Undo takes a wrong pick back', () => {
+  assert.match(src, /PERSON_KEYS=\[[^\]]*"addEditions"\]/);
+  const make = (all, page) => {
+    let undo = null;
+    const a = app({}); a.SETTINGS.addEditions = all;
+    Object.assign(a, { c: CARDS[0], s: { qty: 0 }, gwork: [], myGen: 1, detailGen: page, edPicked: true, picked: '2', detailEdition: () => a.picked,
+      paintAddSummary() {}, refreshAddViews() {}, addedToast: (col, ch, n, back) => { undo = back; }, $: () => ({}), cloneSlab: (g) => g,
+      syncAddCondition() {}, renderGrades() {}, updateSum() {}, paintOwn() {}, paintBubbles() {}, setOwnText: () => '' });
+    vm.runInContext('var edWas="";' + fn('keepEdition') + fn('afterDetailAdd'), a);
+    a.keepEdition(); a.afterDetailAdd({}, [], 1, '');
+    return { a, undo: () => undo() };
+  };
+  let m = make({}, 1); assert.equal(m.a.rememberedEdition(CARDS[0]), '2'); m.undo(); assert.equal(m.a.rememberedEdition(CARDS[0]), '');
+  m = make({ EBP01: '1' }, 2); m.undo(); assert.equal(m.a.rememberedEdition(CARDS[0]), '1', 'also when the sheet has been closed');
+  m = make({ EBP01: '2' }, 1); m.undo(); assert.equal(m.a.rememberedEdition(CARDS[0]), '2', 'an add that taught nothing takes nothing back');
+  m = make({}, 1); m.a.rememberEdition(CARDS[1], '1'); m.undo(); assert.equal(m.a.rememberedEdition(CARDS[0]), '1', 'a choice made since then stays');
 });

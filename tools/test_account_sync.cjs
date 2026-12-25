@@ -126,7 +126,7 @@ test('every new top level var is a literal declared before STATE', () => {
       ALERTS_MOVED: sb.ALERTS_MOVED, STASH_PRE: sb.STASH_PRE, ACCT_BASE_KEY: sb.ACCT_BASE_KEY },
     { ALERT_AT_MAX: 4102444800000, ALERT_OFF_KEEP: 200, PUSH_GEN: 0, OTHER_TAB: false, SIGNING_OUT: false, ALERTS_MOVED: false,
       STASH_PRE: 'palvault-stash:', ACCT_BASE_KEY: 'palvault-acct-base' });
-  assert.deepEqual(Array.from(sb.PERSON_KEYS), ['displayName', 'defaultAddCol', 'sphere', 'sphereSeen', 'homeGoals', 'ringPals', 'homePalPicks', 'homeIcons']);
+  assert.deepEqual(Array.from(sb.PERSON_KEYS), ['displayName', 'defaultAddCol', 'sphere', 'sphereSeen', 'homeGoals', 'ringPals', 'homePalPicks', 'homeIcons', 'addEditions']);
   assert.deepEqual(Array.from(sb.PERSON_NOTIF), ['weeklyDigest', 'milestones', 'availability']);
   assert.doesNotMatch(m[1], /\(/, 'no call of any kind in the initialisers');
   ['ALERT_AT_MAX', 'PUSH_GEN', 'OTHER_TAB', 'SIGNING_OUT', 'ALERTS_MOVED', 'STASH_PRE', 'ACCT_BASE_KEY', 'PERSON_KEYS', 'PERSON_NOTIF']

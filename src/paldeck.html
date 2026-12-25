@@ -5634,7 +5634,7 @@ label.acctsetrow { align-items:center; }
   var ALERT_AT_MAX=4102444800000, ALERT_OFF_KEEP=200, PUSH_GEN=0, OTHER_TAB=false, SIGNING_OUT=false, ALERTS_MOVED=false,
       LAST_LS_WRITE=null,
       STASH_PRE="palvault-stash:", ACCT_BASE_KEY="palvault-acct-base",
-      PERSON_KEYS=["displayName","defaultAddCol","sphere","sphereSeen","homeGoals","ringPals","homePalPicks","homeIcons"], PERSON_NOTIF=["weeklyDigest","milestones","availability"];
+      PERSON_KEYS=["displayName","defaultAddCol","sphere","sphereSeen","homeGoals","ringPals","homePalPicks","homeIcons","addEditions"], PERSON_NOTIF=["weeklyDigest","milestones","availability"];
   // Guarded localStorage for the small prefs: a browser that blocks site data throws on every access, which
   // would stop the whole app at startup. A write that fails is kept in memory so this session still reads it back.
   var LS_MEM={};
@@ -7734,8 +7734,11 @@ label.acctsetrow { align-items:center; }
     else if(colMode()==="col" && filters.view==="missing") out=n+(n===1?" card":" cards")+" missing in "+what;
     else if(colMode()==="col" && filters.view==="owned") out=n+(n===1?" card":" cards")+" collected in "+what;
     else out=plain+" · "+what;
-    var loose=CARDS.filter(function(c){ return canEdition(c) && rawCounts(o(c.id)).unknown>0; }).length;
-    return out+(loose ? ". "+loose+(loose===1?" card has":" cards have")+" copies with no printing chosen" : "");
+    if(!n && setFilterCodes().length && !setFilterCodes().some(function(k){ return EDITION_SETS[k]; })) return "No cards in "+what;
+    // The whole collection on purpose: Owned and Collected hide these copies, so counting only the list would hide the note.
+    var loose=CARDS.filter(function(c){ if(!canEdition(c)) return false; var e=o(c.id);
+      return rawCounts(e).unknown>0 || (Array.isArray(e.graded)?e.graded:[]).some(function(g){ return g && rawEditionKey(g.edition)==="unknown"; }); }).length;
+    return out+(loose ? ". "+loose+(loose===1?" card in your collection has":" cards in your collection have")+" copies with no printing chosen" : "");
   }
   function renderCountAndStats(cards){
     var m=colMode();
@@ -7957,7 +7960,7 @@ label.acctsetrow { align-items:center; }
     // sort, so the card does not jump away from under the tap.
     if(recentOn()){ var before=RECENT; RECENT=recentIds();
       var moved=function(a, b){ return Object.keys(a).some(function(id){ return id!==c.id && !b[id]; }); };
-      if((recentFilterOn() && !RECENT[c.id]) || moved(before, RECENT) || moved(RECENT, before)){ render(); return; }
+      if((recentFilterOn() && (!RECENT[c.id] || (ev && !has(shown)))) || moved(before, RECENT) || moved(RECENT, before)){ render(); return; }
     }
     var old=grid.querySelector('.card[data-cid="'+c.id+'"]');
     if(!old){ render(); return; }
@@ -8191,7 +8194,7 @@ label.acctsetrow { align-items:center; }
     if (c.cost!=="") statBoxes.push('<div class="statbox"><span class="n">'+c.cost+'</span><span class="l">Cost</span></div>');
     if (c.power!=="") statBoxes.push('<div class="statbox"><span class="n">'+c.power+'</span><span class="l">Power</span></div>');
     if (c.atk!=="") statBoxes.push('<div class="statbox"><span class="n">'+c.atk+'</span><span class="l">Attack</span></div>');
-    var detailName=c.name.split(/\s+[–—]\s+/), editionDefault=(_curPage==="collection" && editionView()) || addEditionFor(c) || "unknown", edPicked=false;
+    var detailName=c.name.split(/\s+[–—]\s+/), editionDefault=((_curPage==="collection" || _curPage==="owned") && editionView()) || addEditionFor(c) || "unknown", edPicked=false;
     var kv = '<dl class="kv">'+
       '<dt>Card no.</dt><dd>'+c.id+'</dd>'+
       '<dt>Colour</dt><dd>'+c.color+'</dd>'+
@@ -8491,8 +8494,11 @@ label.acctsetrow { align-items:center; }
     // A sheet reopened on the same card has its own working copies. Never leave that
     // sheet pointing at a slab or count that Undo removed.
     function afterDetailAdd(col, changes, n, note){
+      var was=edWas, now=rememberedEdition(c);
       paintAddSummary(); refreshAddViews();
       addedToast(col,changes,n,function(){
+        // Undoing the add takes back the printing it taught the + button, unless another was chosen since.
+        if(now!==was && rememberedEdition(c)===now){ if(was) SETTINGS.addEditions[c.set]=was; else delete SETTINGS.addEditions[c.set]; saveSettings(); }
         if(myGen!==detailGen) return;
         $("fQty").value=s.qty; gwork=(s.graded||[]).map(cloneSlab);
         syncAddCondition(); renderGrades(); updateSum(); paintOwn(); paintBubbles();
@@ -8517,7 +8523,8 @@ label.acctsetrow { align-items:center; }
     });
     function detailEdition(){ return $("addEdition")?$("addEdition").value:"unknown"; }
     if($("addEdition")) $("addEdition").onchange=function(){ edPicked=true; };
-    function keepEdition(){ if(edPicked) rememberEdition(c, detailEdition()); return editionNote([c], detailEdition()); }
+    var edWas="";
+    function keepEdition(){ edWas=rememberedEdition(c); if(edPicked) rememberEdition(c, detailEdition()); return editionNote([c], detailEdition()); }
     $("addRawBtn").onclick=function(){
       var n=rawCount($("addQty").value), cond=$("fCond").value, colId=addTargetCol();
       var col=scanColById(colId); if(!col || !n) return;
@@ -22636,7 +22643,9 @@ label.acctsetrow { align-items:center; }
     wb.hidden=false; vs.hidden=false;
     wb.setAttribute("aria-expanded","true");
     vs.innerHTML=variants.map(function(c){ return '<button type="button" class="scanvar'+(c.id===card.id?' on':'')+'" data-id="'+esc(c.id)+'"><img src="'+imgSrc(c)+'" alt=""><span class="vn">'+esc(c.id)+'</span><span class="vo" hidden></span><span class="vr">'+esc(c.rare)+'</span></button>'; }).join("");
-    Array.prototype.forEach.call(vs.querySelectorAll(".scanvar"), function(b){ b.onclick=function(){ var c=byNumberIdx[(b.getAttribute("data-id")||"").toUpperCase()]; if(c){ scanSetCard(c); vs.hidden=true; wb.setAttribute("aria-expanded","false"); } }; });
+    Array.prototype.forEach.call(vs.querySelectorAll(".scanvar"), function(b){ b.onclick=function(){ var c=byNumberIdx[(b.getAttribute("data-id")||"").toUpperCase()]; if(c){ scanSetCard(c);
+      if(!scanState.edPicked && scanState.edition!=="jp") scanState.edition=scanEditionOf(scanState.read, c);   // a promo has no printing row, the set card does
+      paintScan(); vs.hidden=true; wb.setAttribute("aria-expanded","false"); } }; });
     scanPaintVariantOwned(scanTargetCol());
   }
   // The printing the scan sheet starts on: Japanese when the number came off a Japanese card, 2nd when the scanner
@@ -22659,7 +22668,7 @@ label.acctsetrow { align-items:center; }
     // Collector mode hides every graded control, so filing a scan as a slab there leaves the user with a
     // card they cannot see the count of, cannot value and cannot convert back. Add it as a raw copy.
     scanState.dest="collection"; scanState.type=(SETTINGS.mode!=="collector" && graded && (graded.grader||graded.grade||graded.cert))?"graded":"raw";
-    scanState.edition=scanEditionOf(edition, card);
+    scanState.read=edition; scanState.edition=scanEditionOf(edition, card);
     scanState.jpRow=(scanState.edition==="jp"); scanState.edPicked=false;
     var scanPaidEl=$("scanPaid"); if(scanPaidEl) scanPaidEl.value="";
     // "Add cards to" default sticks; fall back to the active collection. Filled before the card so the price row reads the right target.
@@ -22760,6 +22769,7 @@ label.acctsetrow { align-items:center; }
       } else {
         var colId=$("scanColSel").value;
         var ed=scanAddEdition(card, scanState.edition);
+        if(ed===null) ed=addEditionFor(card);   // so the note, the review row and Undo all know what was stored
         if(scanState.edPicked) rememberEdition(card, ed);
         var rec=SCAN_PX[card.id]||null, added=0;   // the popup's price pull (never a second pull on Add)
         var slabId="";
