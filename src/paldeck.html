@@ -309,7 +309,9 @@
   .card:hover { transform:translateY(-4px) rotate(-.35deg); box-shadow:var(--shadow); border-color:var(--_col); }
   /* The English name under the Japanese one on the card sheet, so a card is never unidentifiable. */
   .mtitlealt { margin:-6px 0 0; font-size:13px; font-weight:500; color:var(--muted); letter-spacing:.01em; }
-  .card.locked .art { filter:saturate(.78) brightness(.8); transition:filter .18s; }
+  /* Uncollected cards stay easy to tell apart from the ones you own. A light dim is not enough. */
+  .card.locked .art { filter:grayscale(1) brightness(.17) contrast(1.05); transition:filter .18s; }
+  .card.locked .cbody { opacity:.55; transition:opacity .18s; }
   .card.locked { border-style:dashed; border-color:var(--line-strong); }
   .card.locked:hover .art { filter:none; }
   .card.locked:hover .cbody { opacity:1; }
@@ -6403,7 +6405,7 @@ label.acctsetrow { align-items:center; }
   // Shallow copy of a graded slab that keeps every field (cert, edition, anything added later),
   // so editors that rebuild the slab list never silently drop what the scanner saved.
   function cloneSlab(g){ var x={}, k; if(g && typeof g==="object"){ for(k in g){ if(Object.prototype.hasOwnProperty.call(g,k)) x[k]=g[k]; } } return x; }
-  // Owned in ANY collection, drives the colour/fade of a card, regardless of which collection is active.
+  // Owned in ANY collection. Fade and the card tick follow the collection on screen, not this helper.
   function hasAny(id){ for(var i=0;i<STATE.cols.length;i++){ var e=STATE.cols[i].own[id]; if(e && (e.qty>0 || (e.graded && e.graded.length>0))) return true; } return false; }
   // eBay "sold listings" search for a card, on the region set in Settings.
   function ebayUrl(c, sold){ if(sold===undefined) sold=true; var r=ebayReg(); var q=encodeURIComponent((c.name||"").replace(/–/g,"-")+" "+edCode(c.id)+(edKw()?" "+edKw():"")+" palworld card"); return "https://www.ebay."+r+"/sch/i.html?_nkw="+q+(sold?"&LH_Sold=1&LH_Complete=1":"")+"&_ipg=60"; }
