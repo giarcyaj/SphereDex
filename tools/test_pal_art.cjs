@@ -18,7 +18,7 @@ const imgDir = path.join(root, 'docs', 'app', 'img');
 // remove it in the same change that adds the file.
 const PRINTED_WITHOUT_RENDER = [];
 // The same, for Pals with an announced card and no render on the wiki yet.
-const UPCOMING_WITHOUT_RENDER = [];
+const UPCOMING_WITHOUT_RENDER = ['Bastigor'];
 
 function jsMap(name) {
   const match = new RegExp('var ' + name + ' = (\\{.*?\\});').exec(source);
