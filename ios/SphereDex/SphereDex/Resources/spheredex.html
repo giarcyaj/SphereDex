@@ -5646,12 +5646,17 @@ label.acctsetrow { align-items:center; }
   var LS_WARN="Your browser is blocking storage, so changes will not be saved";
   // App version shown at the bottom of the app. Convention: bump +0.1 on every new build/push
   // Keep it in step with iOS MARKETING_VERSION and Android versionName.
-  var APP_VERSION = "3.0.5";
+  var APP_VERSION = "3.0.6";
   // Three short lines per version for the Home "latest update" headliner.
   // A behind install shows the newer version; everyone else sees this build's lines.
   // When a version ships, bump APP_VERSION above and APP_LATEST on the server to that
   // same number, and add the next version's 3 lines here so the *following* update is ready.
   var RELEASE_HIGHLIGHTS = {
+    "3.0.6": [
+      "Uncollected cards fade to a dark grayscale silhouette again when Fade is on",
+      "The caption under a missing card fades with the art, so owned cards stand out",
+      "Fade still follows the printing on show when Cards is filtered to one edition"
+    ],
     "3.0.5": [
       "See only your 1st or 2nd edition cards with the new Printing filter in Cards",
       "The + button remembers the printing you last chose, and tells you which one it added",
