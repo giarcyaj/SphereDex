@@ -20,8 +20,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // CI sets VERSION_CODE from the build number so each upload is unique; local builds fall back to 15.
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 31
-        versionName = "3.0.6"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 32
+        versionName = "3.0.7"
     }
     signingConfigs {
         create("release") {
