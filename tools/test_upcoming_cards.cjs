@@ -131,7 +131,7 @@ test('a Pal with no cards names the soonest unreleased set', function() {
   assert.equal(anubis.entries.length, 2);
   const quivern = ctx.upcomingMatch('Quivern', [], entries, now);
   assert.equal(ctx.upcomingPhrase(quivern.set), 'Card upcoming in Sleeve & Card Set Vol.1');
-  assert.equal(ctx.upcomingMatch('Lamball', [], entries, now), null);
+  assert.equal(ctx.upcomingMatch('Vixy', [], entries, now), null);
   assert.equal(ctx.upcomingMatch('Anubis', [{set:'EBP02', id:'EBP02-049'}], entries, now), null);
   assert.ok(ctx.upcomingMatch('Anubis', [], entries, Date.parse('2026-10-30T23:00:00Z')));
   assert.equal(ctx.upcomingMatch('Anubis', [], entries, Date.parse('2026-10-31T00:00:00Z')), null);
