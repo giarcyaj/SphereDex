@@ -41,7 +41,7 @@ function releaseSandbox(sealed, expansions) {
   };
   vm.createContext(sb);
   vm.runInContext([
-    'monDateTime', 'releaseDayTime', 'sealKind', 'sweepOwnsDisplayedDay', 'retireHeadlineDay',
+    'monDateTime', 'releaseDayTime', 'monthOverTime', 'sealKind', 'sweepOwnsDisplayedDay', 'retireHeadlineDay',
     'saveReleaseOverrides', 'loadReleaseOverrides', 'sealDate', 'sealPreRaw', 'asofMs', 'adoptServerDate',
     'releaseAlias', 'relNews', 'applyReleases', 'parseNewsDate', 'buildReleaseOverrides'
   ].map(appFunction).join('\n'), sb);
@@ -57,6 +57,55 @@ function baked() {
     { id: 'box-bp02', set: 'Legends Awaken', name: 'Booster Box', code: 'BP02', pre: true, date: 'Oct 30, 2026', nk: ['Legends Awaken'] }
   ];
 }
+
+test('timeline dates keep the local day and year, and only precise days can be next', () => {
+  const sb = releaseSandbox([], []);
+  const today = new Date(2026, 11, 24, 17);
+  sb.Date = class extends Date {
+    constructor(...args) { super(...(args.length ? args : [today.getTime()])); }
+    static now() { return today.getTime(); }
+  };
+  sb.esc = String;
+  vm.runInContext(['releaseYmd', 'releaseDaysUntil', 'releaseTrackDate'].map(appFunction).join('\n'), sb);
+  const past = sb.releaseTrackDate('Dec 18, 2026');
+  const now = sb.releaseTrackDate('2026-12-24');
+  const future = sb.releaseTrackDate('Jan 30, 2027');
+  assert.equal(past.live, true);
+  assert.equal(past.upcoming, false);
+  assert.equal(now.status, 'Releases today');
+  assert.equal(now.upcoming, true);
+  assert.equal(now.live, true);
+  assert.equal(future.live, false);
+  assert.equal(future.upcoming, true);
+  assert.equal(future.status, 'Releases in 37 days');
+  assert.match(future.html, /datetime="2027-01-30"/);
+  assert.match(future.html.replace(/<[^>]*>/g, ''), /30 Jan 2027/);
+  assert.ok(past.order < now.order && now.order < future.order);
+  const month = sb.releaseTrackDate('late Oct 2026');
+  const tba = sb.releaseTrackDate('');
+  assert.match(month.html, /late Oct 2026/);
+  assert.match(tba.html, /Date TBA/);
+  assert.ok(month.order < past.order && tba.order > future.order);
+  for (const partial of [month, tba]) {
+    assert.doesNotMatch(partial.html, /datetime=/);
+    assert.equal(partial.status, 'Day unconfirmed');
+    assert.ok(!partial.upcoming && !partial.live);
+  }
+});
+
+test('the release track matches packs and boxes to their sets and keeps reprints separate', () => {
+  const sb = releaseSandbox([], []);
+  sb.OPEN_WORTH = {
+    'box-bp03': { set: 'EBP03' },
+    'pack-bp03': { set: 'EBP03' },
+    'box-ebp01-2e': { set: 'EBP01', reprint: 1 }
+  };
+  sb.TRIAL_DECKS = { ETD01: { sealed: 'td-rb' } };
+  vm.runInContext(['trialDeckSetOfSealed', 'releaseProductSet'].map(appFunction).join('\n'), sb);
+  assert.equal(sb.releaseProductSet({ id: 'td-rb' }), 'ETD01');
+  assert.equal(sb.releaseProductSet({ id: 'box-ebp01-2e' }), '');
+  assert.deepEqual(baked().map(sb.releaseProductSet), ['ETD03', 'ETD04', 'EBP03', 'EBP03', 'EBP02']);
+});
 
 const DELAY = 'Notice of Release Date Delay for Booster Pack "Eternal Ascent" The booster was originally scheduled for release on Friday, January 29, 2027. (Before) Scheduled for release on Friday, January 29, 2027 (After) Scheduled for release on Saturday, January 30, 2027';
 const MIXED = 'Trial Deck "Eternal Ascent Red・Green" release date December 18, 2026. Booster Pack Eternal Ascent release date January 30, 2027.';
@@ -511,4 +560,14 @@ test('an unstamped legacy product still accepts an unstamped feed day', () => {
   assert.equal(sealed.filter((p) => p.id === 'box-bp02')[0].date, 'Nov 2, 2026');
   assert.equal(sealed.filter((p) => p.id === 'box-bp02')[0].srcAt, undefined);
   assert.equal(sealed.filter((p) => p.id === 'box-bp03')[0].date, 'Jan 30, 2027');
+});
+
+test('a product dated only by its month is not put back on pre order by later news', () => {
+  const box = { id: 'box-ebp01-2e', set: 'Dawn of Palpagos', name: 'Booster Box', preRaw: true, pre: false, date: 'late Oct 2026', nk: ['2nd Edition'] };
+  const sb = releaseSandbox([box], []);
+  const news = (date) => [{ title: '2nd Edition reprint ships January 22, 2027', summary: '', date }];
+  sb.buildReleaseOverrides(news('2026-12-10T00:00:00Z'));
+  assert.equal(sb.RELEASE_OVERRIDES[box.id], undefined, 'it is already out');
+  sb.buildReleaseOverrides(news('2026-10-20T00:00:00Z'));
+  assert.ok(sb.RELEASE_OVERRIDES[box.id], 'a delay announced before the month was over still counts');
 });

@@ -13,7 +13,7 @@ point to the exact canonical used for their previous build. All pages are checke
 
 Artwork: every platform loads card and Pal art from img/ files, never inline base64 (an 18MB inline
 Android html tripped Play's "Memory usage: bad behavior" vital). docs/app/img + the WEB CARD_IMG block
-and the page's PAL_ART map are the single source of truth, and the script now refuses to produce a
+and the page's PAL_ART map and upcoming reveal data are the source of truth. The script refuses to produce a
 bundle whose artwork it cannot resolve: it checks every declared entry against the web folder BEFORE
 writing, and against all three img/ folders after mirroring. A missing file never throws at runtime -
 the tile just falls back to a card image or a gradient - so without this the loss is silent.
@@ -116,6 +116,7 @@ def extract_wrapper(D, baselines):
 ART_FOLDERS = [("web", WEB_IMG)] + [(name.lower(), rel) for name, rel in APP_IMG]
 CARD_IMG_AT = re.compile(r"window\.CARD_IMG\s*=")
 PAL_ART_AT = re.compile(r"var\s+PAL_ART\s*=\s*\{.*?\};", re.S)
+UPCOMING_AT = re.compile(r"var\s+UPCOMING_CARDS_FALLBACK\s*=\s*")
 PALDEX_PAGE = 'id="page-paldex"'
 INLINE = "data:"
 
@@ -189,6 +190,27 @@ def art_refs(page, note=None):
                            "tile would fall back to one of its cards")
     else:
         refs += [("PAL_ART", k, v) for k, v in pals.items()]
+    # New prints can be announced before any artwork exists. When the offline snapshot
+    # specifies art, its media id must resolve to the same local file on every platform.
+    m = UPCOMING_AT.search(page)
+    if m:
+        try:
+            feed, _ = json.JSONDecoder().raw_decode(page, m.end())
+        except ValueError as exc:
+            raise ArtError("could not read UPCOMING_CARDS_FALLBACK") from exc
+        if not isinstance(feed, dict) or not isinstance(feed.get("entries"), list):
+            raise ArtError("UPCOMING_CARDS_FALLBACK must contain an entries list")
+        for i, entry in enumerate(feed["entries"]):
+            if not isinstance(entry, dict):
+                raise ArtError(f"invalid upcoming card at index {i}")
+            if "art" not in entry:
+                continue
+            art = entry["art"]
+            media = art.get("media") if isinstance(art, dict) else None
+            key = entry.get("card_number") or entry.get("pal") or i
+            if not isinstance(media, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", media):
+                raise ArtError(f"invalid reveal media id for upcoming card {key}")
+            refs.append(("REVEAL", key, f"REVEAL_{media}.jpg"))
     return refs
 
 

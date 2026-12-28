@@ -1,6 +1,6 @@
 # Upcoming PalDex cards
 
-This file is the contract for PalDex tiles that have no printed card yet. The app reads it live, so a daily reveal update is a pull request that changes the JSON only. Do not rebuild the app, and do not edit the Android, iOS, or web bundles, for a reveal-only change.
+This file is the contract for upcoming PalDex printings, including new cards for Pals with older prints. The app reads it live. For a text only reveal, update the JSON without editing the app bundles. When adding verified art, include the original image and refresh the offline copy as described below. Publishing an X post to News does not add it here. Verify each Pal against the official announcement before adding a record.
 
 ## Location and live URL
 
@@ -11,7 +11,7 @@ This file is the contract for PalDex tiles that have no printed card yet. The ap
 
 `docs/` is the GitHub Pages site for spheredex.app. A file at `docs/paldex/upcoming-cards.json` is served at `https://spheredex.app/paldex/upcoming-cards.json` once it is on `main`. Pages sends `Access-Control-Allow-Origin: *`, so the web app and the store WebViews can read it.
 
-The app also ships a copy inside `src/paldeck.html` (`UPCOMING_CARDS_FALLBACK`) for offline use. That copy updates only when the app is rebuilt. Until then, a device that can reach the live URL uses the file. A device that cannot uses the last saved copy, then the bundled one.
+The app also ships a snapshot inside `src/paldeck.html` (`UPCOMING_CARDS_FALLBACK`) for offline use. Refresh this snapshot from the JSON when preparing a new app release. At launch and on resume the app checks the live feed. It compares `updated_at` across the bundle, the saved copy and the live feed so older data cannot overwrite a newer snapshot.
 
 ## Document
 
@@ -34,14 +34,43 @@ The app also ships a copy inside `src/paldeck.html` (`UPCOMING_CARDS_FALLBACK`) 
 | `card_number` | entry | string or null | Printed number when official, such as `EBP02-049`. `null` when unknown. |
 | `source_url` | entry | string | Absolute `https` URL of the official post or page. |
 | `revealed_at` | entry | string | ISO 8601 timestamp of that post. |
+| `art` | entry | optional object | `media` identifies the official image and `frame` locates the printed card within it. Omit until the art is verified. |
 
 A row is a duplicate when `pal`, `set_code`, `card_number` (empty when null) and `source_url` are all the same. Two reveals of the same Pal are two rows when the post or the card number differs.
 
 Leave out anything that is not a Pal. Do not add rumours. The app ignores a row that breaks this table.
 
+## Pal picture
+
+A PalDex tile always pictures the Pal, never the card. The card face shows on the small reveal button and in the sheet it opens. A Pal new to the feed therefore needs its render: run `python tools/fetch_pal_art.py`, size the new files with `python tools/normalise_pal_art.py PAL_<Name>.webp`, look at them, then add the new names to `PAL_ART` in `src/paldeck.html`. If the wiki has no render yet, list the Pal in `UPCOMING_WITHOUT_RENDER` in `tools/test_pal_art.cjs`, and its tile shows the set, date and card name as text.
+
+## Reveal artwork
+
+Use the official English announcement linked by `source_url`. Verify the name, number and parallel suffix on the image itself. A single post can show multiple Pals or several prints, so check which photo belongs to each row. Preserve the original Pocketpair / Bushiroad image and the link back to the post.
+
+For example, the Shadowbeak standard print is the second photo of [the 24 December announcement](https://x.com/PalworldOCG_EN/status/2135918387318739001).
+
+```json
+{
+  "art": {
+    "media": "HaIUzWPbgAA8zDx",
+    "frame": [1920, 1080, 270, 178, 518, 724]
+  }
+}
+```
+
+1. Store the original JPEG from the official photo URL at `docs/app/img/REVEAL_<media>.jpg`. The media ID is the filename stem of the attached photo, for example `HaIUzWPbgAA8zDx`. Keep it separate from the released card catalogue and scanner data.
+2. Record the image width and height, followed by the left edge, top edge, width and height of the card face, all in pixels. Keep the full card in view, including the printed code. If the image or its frame is unknown, omit `art` and keep the text and source.
+3. Refresh `UPCOMING_CARDS_FALLBACK` in `src/paldeck.html` with the updated JSON on one line. Run `python tools/rebuild.py` and commit the original and mirrored images with the source and bundles. The build checks all three copies.
+4. Run `node --test tools/test_upcoming_cards.cjs`. In PalDex open Upcoming and check the face, print number and original link for every variant.
+
+The app uses bundled images for the offline snapshot. An earlier build with artwork support can load new images from the SphereDex site after a feed update. The app never needs to load the image from X directly.
+
 ## How the tile uses it
 
-The phrase `Card upcoming in <set>` is shown only when that Pal has no cards in the app catalogue and `release_date` is today or later. The soonest such set is the one named on the tile. After the date, or once a real card for that Pal is in the card data, the tile goes back to the ordinary "not printed yet" wording. Pals that already have cards are unchanged, even if this file mentions them.
+The Upcoming filter lists Pals with a reveal whose `release_date` is today or later in UTC. The label `Card upcoming in <set>` names the soonest set. If the Pal has older cards, tapping this label opens its reveals while tapping the tile still opens missing cards. A Pal with no older cards opens its reveals directly. When a reveal has artwork, its card face shows on that label and in the sheet; the tile still pictures the Pal. If the reveals on screen have different dates, the label carries the date too. Selecting a print in the detail sheet changes the picture, card number and source link together.
+
+The app retires the reveal after its release date or when that specific number enters the catalogue. If the number is unknown, it checks for the Pal in that set. A reveal never adds to catalogue, wishlist, ownership or completion totals.
 
 # Winning tournament decks
 

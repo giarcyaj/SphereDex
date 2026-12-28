@@ -199,6 +199,57 @@ test('Android uses the Play review library and a market:// listing with an https
   assert.match(kotlin, /window\.SDScanClosed && window\.SDScanClosed/);
 });
 
+test('the fifth distinct daily silhouette claim can ask, and the same day does not count twice', () => {
+  const web = boot({ bridge: false });
+  sessions(web, 3);
+  web.reviewNoteDailyClaim('2026-12-01');
+  assert.deepEqual(web._calls, []);
+  assert.deepEqual(web._store, {}, 'the web build writes no review record');
+
+  const early = boot();
+  sessions(early, 2);
+  ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].forEach((day) => early.reviewNoteDailyClaim(day));
+  early.reviewNoteDailyClaim('2026-12-04');
+  assert.equal(JSON.parse(early._store['palvault-review']).claimDays.length, 4, 'a second claim on the same day is not a new day');
+  assert.deepEqual(early._calls, [], 'four distinct days is not enough');
+
+  const first = boot();
+  sessions(first, 1);
+  ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'].forEach((day) => first.reviewNoteDailyClaim(day));
+  assert.equal(JSON.parse(first._store['palvault-review']).claimDays.length, 5);
+  assert.deepEqual(first._calls, [], 'the fifth day on the first launch does not ask');
+
+  const ready = boot();
+  sessions(ready, 2);
+  ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].forEach((day) => ready.reviewNoteDailyClaim(day));
+  ready.reviewNoteDailyClaim('2026-12-05');
+  assert.deepEqual(ready._calls, ['request'], 'the fifth distinct day asks');
+  ready._calls.length = 0;
+  ready.reviewNoteDailyClaim('2026-12-05');
+  assert.deepEqual(ready._calls, [], 'claiming the same day again does not ask inside the cooldown');
+
+  const cool = boot();
+  sessions(cool, 2);
+  cool._store['palvault-review'] = JSON.stringify({
+    sessions: 2, scans: 0, asked: cool._now.t, mileDue: 0,
+    claimDays: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'],
+  });
+  cool.reviewNoteDailyClaim('2026-12-05');
+  assert.deepEqual(cool._calls, [], 'a fifth day inside 90 days does not ask');
+
+  const busy = boot({ busy: true });
+  sessions(busy, 2);
+  ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'].forEach((day) => busy.reviewNoteDailyClaim(day));
+  assert.deepEqual(busy._calls, [], 'not over the open check sheet');
+  busy._scrim.hidden = true;
+  busy.reviewQuiet();
+  assert.deepEqual(busy._calls, ['request']);
+
+  const win = source.slice(source.indexOf('if(won){ renderSphereThemes()'), source.indexOf('function renderRewards'));
+  assert.match(win, /reviewNoteDailyClaim\(day\)/);
+  assert.doesNotMatch(win, /enjoying/i);
+});
+
 test('card detail Add buttons count toward a collection milestone', () => {
   const raw = source.slice(source.indexOf('$("addRawBtn").onclick'), source.indexOf('$("addGradedBtn").onclick'));
   const graded = source.slice(source.indexOf('$("addGradedBtn").onclick'), source.indexOf('$("mClose").onclick'));

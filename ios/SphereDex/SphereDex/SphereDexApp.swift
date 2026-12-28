@@ -9,10 +9,19 @@ struct SphereDexApp: App {
     // Owns push registration and notification-tap routing. Push is entirely inert until the user
     // grants permission and the backend has the APNs key, so this changes nothing until then.
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @State private var preferredScheme: ColorScheme?
 
     var body: some Scene {
         WindowGroup {
-            WebHost()
+            WebHost { mode in
+                // Let System follow the device, including future appearance changes.
+                switch mode {
+                case "dark": preferredScheme = .dark
+                case "light": preferredScheme = .light
+                default: preferredScheme = nil
+                }
+            }
+                .preferredColorScheme(preferredScheme)
                 .ignoresSafeArea()      // the web app draws full-screen and handles insets via env(safe-area-inset-*)
         }
     }
@@ -20,7 +29,13 @@ struct SphereDexApp: App {
 
 /// Bridges the UIKit WebViewController (which owns the WKWebView and presents the scanner) into SwiftUI.
 struct WebHost: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> WebViewController { WebViewController() }
+    let onAppearance: (String) -> Void
+
+    func makeUIViewController(context: Context) -> WebViewController {
+        let controller = WebViewController()
+        controller.onAppearance = onAppearance
+        return controller
+    }
     func updateUIViewController(_ vc: WebViewController, context: Context) {}
 }
 

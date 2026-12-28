@@ -23,6 +23,7 @@ holds back anything that would need more than LIMIT, so nothing is blown up beyo
 
 Run:  python tools/normalise_pal_art.py            (rewrites docs/app/img/PAL_*.webp in place)
       python tools/normalise_pal_art.py --check    (reports, writes nothing)
+      python tools/normalise_pal_art.py PAL_Lunaris.webp    (only the files named, after adding new ones)
 """
 import argparse
 import collections
@@ -117,9 +118,10 @@ def normalise(path, write):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="report only, write nothing")
+    ap.add_argument("files", nargs="*", help="file names in docs/app/img; default is every PAL_*.webp")
     args = ap.parse_args()
 
-    files = sorted(glob.glob(os.path.join(ART, "PAL_*.webp")))
+    files = [os.path.join(ART, f) for f in args.files] or sorted(glob.glob(os.path.join(ART, "PAL_*.webp")))
     if not files:
         print("no PAL_*.webp found in %s" % ART)
         return 1

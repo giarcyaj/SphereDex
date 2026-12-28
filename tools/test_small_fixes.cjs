@@ -258,12 +258,109 @@ test('a version check that never lands gives its hour back instead of going quie
   assert.match(body.slice(end), /\.catch\(function\(\)\{\}\)/, 'the worker nudge is still allowed to fail quietly');
 });
 
-test('the Home collection weave can never climb over the card count above it', () => {
-  // It was absolute against a 55px band, so a bigger catalogue (Legends Awaken going to 164 cards) drew it
-  // over the title and the percentage. It now sits in the band's flow, and the band may not shrink below it.
-  const rule = (sel) => { const at = source.indexOf('  ' + sel + ' {'); assert.ok(at > 0, sel); return source.slice(at, source.indexOf('}', at)); };
-  assert.doesNotMatch(rule('.sdx-weave'), /position:absolute/);
-  assert.match(rule('.sdx-wband'), /justify-content:flex-end/);
-  assert.match(rule('.sdx-wband'), /flex-shrink:0/);
-  assert.match(appFunction('homeWeave'), /class="sdx-band sdx-wband"/);
+test('Home collection progress stays independent of catalogue size and colour settings', () => {
+  // The old grid grew with the catalogue and could overlap the total. The summary
+  // and set breakdown now show one bar apiece, even for returning users.
+  const home = source.slice(source.indexOf('id="page-home"'), source.indexOf('id="page-missing"'));
+  assert.doesNotMatch(home, /id="homeColours"|Show card colours/);
+  assert.doesNotMatch(source, /sdx-weave|sdx-wband|sdx-wset|function homeWeave\(/);
+  for (const render of ['renderHomeBinder', 'homeSetRows']) {
+    assert.doesNotMatch(appFunction(render), /SETTINGS\.homeCardColours/, render);
+  }
+});
+
+// ---- 3.0.4 ---------------------------------------------------------------------------------------
+const CSS = source.slice(source.indexOf('<style>'), source.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('styles older WebViews cannot read have a plain version that still applies', () => {
+  assert.doesNotMatch(CSS, /(^|[\s;{])inset:/, 'inset needs Chrome 87: write top, right, bottom and left');
+  // With var() inside, an unsupported color-mix is dropped only when it is used, and takes the plain value above it along.
+  const dead = [];
+  CSS.replace(/([^{}]+)\{([^{}]*)\}/g, (_, sel, body) => {
+    const seen = {};
+    body.split(/;(?![^(]*\))/).forEach((d) => {
+      const i = d.indexOf(':'), k = d.slice(0, i).trim();
+      if (i > 0) { if (seen[k] && /color-mix/.test(d) && /var\(/.test(d)) dead.push(sel.trim() + ' ' + k); seen[k] = 1; }
+    });
+  });
+  assert.deepEqual(dead, [], 'move the color-mix version into an @supports block');
+  assert.match(CSS, /\.card \.art::before, \.martflo::before, \.reveal-face::before \{ content:""; display:block; padding-top:139\.68%; \}/);
+  assert.match(CSS, /\.scanbox\{[^}]*max-height:calc\(100vh - 40px\); max-height:calc\(100dvh - 40px\)/);
+  assert.match(CSS, /\.noov \.card \.landrare/, 'hiding number and rarity hides the caption pill too');
+});
+
+test('the saved theme is on the page before it is drawn', () => {
+  const code = /<script id="earlyTheme">([\s\S]*?)<\/script>/.exec(source);
+  assert.ok(code && code.index < source.indexOf('<style>'));
+  es5(code[1], 'early theme');
+  const theme = (saved) => { let got = null;
+    vm.runInNewContext(code[1], { localStorage: { getItem: () => saved }, document: { documentElement: { setAttribute: (k, v) => { got = v; } } } });
+    return got; };
+  assert.equal(theme(null), 'dark'); assert.equal(theme('{"theme":"light"}'), 'light');
+  assert.equal(theme('{"theme":"system"}'), null); assert.equal(theme('not json'), null);
+});
+
+test('Back from a Sealed category returns to the category tiles', () => {
+  const entries = [{ sd: 'home' }, { sd: 'sealed' }], shown = [];
+  const sb = vm.createContext({ sealCat: '', sealQ: '', _navDepth: 1, _histReady: true, _curPage: 'sealed', _pxSkipPop: 0, _ovStack: [], window: { scrollTo() {} },
+    $: () => null, closeTopOverlay: () => false, renderSealed: () => shown.push(sb.sealCat), showPage: (p) => { shown.push(p + ':' + sb.sealCat); },
+    history: { get state() { return entries[entries.length - 1]; }, pushState: (s) => entries.push(s), back() { entries.pop(); sb.onAppPopState({ state: entries[entries.length - 1] }); } } });
+  vm.runInContext(['pushAppEntry', 'openSealCat', 'closeSealCat', 'onAppPopState'].map(appFunction).join('\n'), sb);
+  sb.openSealCat('boxes');
+  assert.equal(shown.pop(), 'boxes'); assert.equal(entries.length, 3);
+  sb.history.back();
+  assert.equal(shown.pop(), 'sealed:', 'the tiles, not the page before');
+  sb.openSealCat('packs'); sb.closeSealCat();
+  assert.equal(shown.pop(), 'sealed:'); assert.equal(entries.length, 2, 'the on screen button uses up the same step');
+  const box = { value: 'palpagos' }; sb.$ = (id) => id === 'sealSearch' ? box : null;
+  sb.openSealCat('packs'); sb.sealQ = 'palpagos'; sb.history.back();
+  assert.deepEqual([sb.sealQ, box.value, shown.pop()], ['', '', 'sealed:'], 'a search typed inside a category ends with it');
+  sb.sealQ = 'box';
+  sb.history.back();
+  assert.equal(shown.pop(), 'home:');
+  assert.equal(sb.sealQ, 'box', 'a search made on the tiles is kept');
+  assert.match(source, /if \(p==="sealed"\)\{ if\(!_pop\) sealCat=""; renderSealed\(\); \}/);
+});
+
+test('settings saved in another tab are taken in, so this tab does not undo them', () => {
+  const m = /if\(e && e\.key==="palvault-settings" && !OTHER_TAB\)\{([\s\S]*?)\n        return;/.exec(source);
+  assert.ok(m, 'the storage listener reads settings');
+  let reloads = 0;
+  const sb = vm.createContext({ SETTINGS: { theme: 'dark', noFade: true }, OTHER_TAB: false, location: { reload() { reloads++; } }, ebayReg() { return sb.SETTINGS.ebayRegion || 'com'; }, valueBasis: '', basisOf: () => 'sold', applyTheme() {}, applyTextScale() {}, applySettings() {},
+    plainObj: (v) => !!v && typeof v === 'object' && !Array.isArray(v), e: { newValue: '{"theme":"light"}' } });
+  const hear = (newValue) => { sb.e = { newValue }; vm.runInContext('(function(){' + m[1] + '})()', sb); };
+  hear('{"theme":"light"}');
+  assert.deepEqual({ ...sb.SETTINGS }, { theme: 'light', noFade: true });
+  hear(null); hear('not json');
+  assert.equal(sb.SETTINGS.theme, 'light');
+  assert.equal(reloads, 0);
+  hear('{"theme":"light","ebayRegion":"co.uk"}');
+  assert.equal(reloads, 1, 'another market means another currency: this tab starts again');
+  assert.equal(sb.OTHER_TAB, true, 'and writes nothing on the way out');
+  hear('{"theme":"light","ebayRegion":"co.uk","mode":"collector"}');
+  assert.equal(reloads, 2, 'hiding prices takes pages away, so this tab starts again too');
+});
+
+test('a scan that comes back while Android reloads the page is held, and the scanner survives a resize', () => {
+  assert.match(ACTIVITY, /private fun runScanJs\(js: String\) \{\s*if \(pageLoaded\) web\.evaluateJavascript\(js, null\) else pendingScanJs \+= js/);
+  assert.match(ACTIVITY, /pageLoaded = true[\s\S]{0,300}pendingScanJs\.forEach \{ web\.evaluateJavascript\(it, null\) \}\s*pendingScanJs\.clear\(\)/);
+  assert.doesNotMatch(ACTIVITY.replace(/runScanJs\([^\n]*/g, ''), /window\.SDScan(Add|Mode)/);
+  // Recreating is what rebinds the camera to the new shape, so the scanner must not opt out of it; it keeps its mode instead.
+  const manifest = fs.readFileSync(path.join(root, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  assert.doesNotMatch(/<activity\s+android:name="\.ScannerActivity"[^>]*>/.exec(manifest)[0], /configChanges/);
+  const scanner = fs.readFileSync(path.join(root, 'app', 'src', 'main', 'java', 'app', 'spheredex', 'ScannerActivity.kt'), 'utf8');
+  assert.match(scanner, /outState\.putString\("mode", mode\)/);
+  assert.match(scanner, /savedInstanceState\?\.getString\("mode"\) \?: intent\.getStringExtra\("mode"\)/);
+});
+
+test('the web cache holds every picture with room for another set', () => {
+  const max = +/const MAX_ASSETS = (\d+);/.exec(fs.readFileSync(path.join(root, 'docs', 'app', 'sw.js'), 'utf8'))[1];
+  assert.ok(max >= fs.readdirSync(path.join(root, 'docs', 'app', 'img')).length + 200);
+});
+
+test('a store build waits for the same checks as every push', () => {
+  const flow = (f) => fs.readFileSync(path.join(root, '.github', 'workflows', f), 'utf8');
+  assert.match(flow('release.yml'), /uses: \.\/\.github\/workflows\/tests\.yml/);
+  assert.match(flow('release.yml'), /needs: guards/);
+  assert.match(flow('tests.yml'), /make_native_catalog\.py --check/);
 });

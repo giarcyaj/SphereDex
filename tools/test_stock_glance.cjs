@@ -536,11 +536,12 @@ test('the pre order wording follows the release date, so it agrees with the push
   const sb = { _MONIX: { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 },
     RELEASE_OVERRIDES: {}, Date, isNaN };
   vm.createContext(sb);
-  vm.runInContext(['sweepOwnsDisplayedDay', 'sealDate', 'sealShipped', 'stockPre'].map(appFunction).join('\n'), sb);
+  vm.runInContext(['sweepOwnsDisplayedDay', 'sealDate', 'monthOverTime', 'sealShipped', 'stockPre'].map(appFunction).join('\n'), sb);
 
   assert.equal(sb.stockPre({ pre: true, date: 'Jan 29, 2027' }), true, 'a future date is still a pre order');
   assert.equal(sb.stockPre({ pre: true, date: 'Oct 16, 2024' }), false, 'a date that has passed is not');
-  assert.equal(sb.stockPre({ pre: true, date: 'late Oct 2026' }), true, 'no day means no opinion, the flag stands');
+  assert.equal(sb.stockPre({ pre: true, date: 'late Oct 2099' }), true, 'a month still to come is still a pre order');
+  assert.equal(sb.stockPre({ pre: true, date: 'late Oct 2026' }), false, 'a month that is over is not');
   assert.equal(sb.stockPre({ pre: true }), true, 'no date at all, the flag stands');
   assert.equal(sb.stockPre({ pre: false, date: 'Jan 29, 2027' }), false, 'a released product never reads as a pre order');
 
@@ -561,7 +562,7 @@ function releaseSandbox(sealed, overrides) {
     Date, isNaN,
   };
   vm.createContext(sb);
-  vm.runInContext(['sweepOwnsDisplayedDay', 'sealDate', 'sealShipped', 'sealPreRaw', 'applyReleased', 'stockPre']
+  vm.runInContext(['sweepOwnsDisplayedDay', 'sealDate', 'monthOverTime', 'sealShipped', 'sealPreRaw', 'applyReleased', 'stockPre']
     .map(appFunction).join('\n'), sb);
   return sb;
 }
@@ -574,11 +575,13 @@ test('a date that has passed turns a pre order into a released product', () => {
   assert.equal(sealed[1].pre, true, 'the one still to come is untouched');
 });
 
-test('a date with no day leaves the declared flag alone', () => {
-  // "late Oct 2026" is not a date we can act on, so guessing from it would be worse than waiting.
-  const sealed = [{ id: 'vague', pre: true, date: 'late Oct 2026' }];
+test('a date with no day counts as passed only once its month is over', () => {
+  // The 2nd Edition box said "late Oct 2026" and was still sold as a preorder at Christmas.
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], now = new Date();
+  const sealed = ['late Oct 2026', 'October 2026', 'late ' + months[now.getMonth()] + ' ' + now.getFullYear(), 'late Oct 2099', 'soon', '2027']
+    .map((date, i) => ({ id: 'v' + i, pre: true, date }));
   releaseSandbox(sealed).applyReleased();
-  assert.equal(sealed[0].pre, true);
+  assert.deepEqual(sealed.map((p) => p.pre), [false, false, true, true, true, true]);
 });
 
 test('a released product that gets delayed becomes a pre order again', () => {
@@ -711,7 +714,7 @@ function releaseDaySandbox(sealed, todayIso) {
   FakeDate.prototype = RealDate.prototype;
   const sb = { SEALED: sealed, RELEASE_OVERRIDES: {}, _MONIX: MONIX, Date: FakeDate, isNaN, Number, Math, String };
   vm.createContext(sb);
-  vm.runInContext(['sweepOwnsDisplayedDay', 'monDateTime', 'sealDate', 'sealShipped', 'sealPreRaw', 'applyReleased', 'releaseDaysUntil', 'preOrToday']
+  vm.runInContext(['sweepOwnsDisplayedDay', 'monDateTime', 'sealDate', 'monthOverTime', 'sealShipped', 'sealPreRaw', 'applyReleased', 'releaseDaysUntil', 'preOrToday']
     .map(appFunction).join('\n'), sb);
   sb.applyReleased();
   return sb;
@@ -753,7 +756,7 @@ function newsSandbox(sealed, todayIso, items, remembered) {
     MONTHS: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     decodeEntities: (x) => String(x == null ? '' : x), Date: FakeDate, isNaN, isFinite, Number, Math, String };
   vm.createContext(sb);
-  vm.runInContext(['sweepOwnsDisplayedDay', 'monDateTime', 'sealDate', 'sealShipped', 'sealPreRaw', 'applyReleased', 'parseNewsDate',
+  vm.runInContext(['sweepOwnsDisplayedDay', 'monDateTime', 'sealDate', 'monthOverTime', 'sealShipped', 'sealPreRaw', 'applyReleased', 'parseNewsDate',
     'releaseDayTime', 'buildReleaseOverrides'].map(appFunction).join('\n'), sb);
   sb.applyReleased();
   sb.buildReleaseOverrides(items);
@@ -814,11 +817,18 @@ test('a product still on pre order follows the newest dated news, as before', ()
     'the flag is brought up to date before the news is read');
 });
 
-test('"is out now" opens Sealed, which still lists the product after its day', () => {
-  // Releases only lists a product until its release day, so the old View releases button led nowhere.
-  const away = appFunction('awayRows');
-  assert.match(away, /rows\.push\(\{ line:esc\(nm\)\+" is out now", go:"sealed" \}\)/);
-  assert.match(source, /var AWAY_GO = \{[^}]*sealed:"View sealed"/);
+test('a released product is announced once in the Home digest and points to sealed products', () => {
+  const sb = vm.createContext({
+    PREVIOUS_VISIT: 10, APP_OPENED_AT: 20,
+    SEALED: [{set:'Pack & Box', day:15}, {set:'Pack & Box', day:15}, {set:'Soon', day:21}],
+    sealDate: p => p.day, sealPreRaw: () => true, sealDayKnown: () => true, monDateTime: d => d,
+    esc: text => text.replace(/&/g, '&amp;'), SETTINGS: {mode:'collector'},
+    lsGet: () => null, RELNEWS_KEY: 'news', _upcomingEntries: []
+  });
+  vm.runInContext(['awayRows', 'releaseName'].map(appFunction).join('\n'), sb);
+  const rows = sb.awayRows();
+  assert.deepEqual(Array.from(rows, row => row.line), ['Pack &amp; Box is out now']);
+  assert.equal(rows[0].go, 'sealed', 'a released box no longer belongs to upcoming releases');
 });
 
 test('the 2nd Edition box is announced as the 2nd Edition, not as the July set', () => {

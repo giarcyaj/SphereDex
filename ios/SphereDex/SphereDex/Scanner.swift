@@ -1,16 +1,39 @@
 import UIKit
 import AVFoundation
 import Vision
+import ImageIO
 import QuartzCore
 
 // Card numbers: E + set-code letters + optional set digits + optional hyphen + 3 digits + optional rarity letters.
 // e.g. EBP01-001, EBP01001, EBP01-001OSR, ETD01-001TSR, EPR-001.
 private let cardNumberRegex = try! NSRegularExpression(pattern: "E[A-Z]{1,4}\\d{0,2}-?\\d{3}[A-Z]{0,3}")
 
+// OCR often prints the hyphen as a unicode dash, or as a slash. Fold those to an ASCII hyphen first.
+private let scanDashScalars: [String] = ["\u{2010}", "\u{2011}", "\u{2012}", "\u{2013}", "\u{2014}", "\u{2015}", "\u{2212}", "\u{FE58}", "\u{FE63}", "\u{FF0D}"]
+private let scanBreakRegex = try! NSRegularExpression(pattern: "(?<=[A-Z0-9])[/_|](?=[A-Z0-9])")
+
+func normalizeScanText(_ text: String) -> String {
+    var t = text.uppercased()
+    t = t.replacingOccurrences(of: "[\\r\\n\\t\\u{00A0}]+", with: " ", options: .regularExpression)
+    for dash in scanDashScalars { t = t.replacingOccurrences(of: dash, with: "-") }
+    let range = NSRange(t.startIndex..., in: t)
+    return scanBreakRegex.stringByReplacingMatches(in: t, range: range, withTemplate: "-")
+}
+
 func extractCardNumber(from text: String) -> String? {
-    let t = text.uppercased().replacingOccurrences(of: " ", with: "")
+    let t = normalizeScanText(text).replacingOccurrences(of: " ", with: "")
     let range = NSRange(t.startIndex..., in: t)
     guard let m = cardNumberRegex.firstMatch(in: t, range: range),
+          let r = Range(m.range, in: t) else { return nil }
+    return String(t[r])
+}
+
+private let looseNumberRegex = try! NSRegularExpression(pattern: "E[A-Z]{1,4}[0-9OIL]{0,2}-?[0-9OIL]{3}[A-Z]{0,3}")
+
+func extractLooseCardNumber(from text: String) -> String? {
+    let t = normalizeScanText(text).replacingOccurrences(of: " ", with: "")
+    let range = NSRange(t.startIndex..., in: t)
+    guard let m = looseNumberRegex.firstMatch(in: t, range: range),
           let r = Range(m.range, in: t) else { return nil }
     return String(t[r])
 }
@@ -23,13 +46,79 @@ func extractCardNumber(from text: String) -> String? {
 private let jpCardNumberRegex = try! NSRegularExpression(pattern: "(?<![A-Z0-9])(?:BP\\d{2}|TD\\d{2}|SS\\d{2}|PR|SOUL)-?\\d{3}(?!\\d)[A-Z]{0,3}")
 
 func extractJapaneseCardNumber(from text: String) -> String? {
-    let t = text.uppercased()
+    let t = normalizeScanText(text)
         .replacingOccurrences(of: " *- *", with: "-", options: .regularExpression)
         .replacingOccurrences(of: "(?<=\\d) +(?=[A-Z]{1,3}(?![A-Z0-9]))", with: "", options: .regularExpression)
     let range = NSRange(t.startIndex..., in: t)
     guard let m = jpCardNumberRegex.firstMatch(in: t, range: range),
           let r = Range(m.range, in: t) else { return nil }
     return String(t[r])
+}
+
+private let looseJpNumberRegex = try! NSRegularExpression(pattern: "(?<![A-Z0-9])(?:BP[0-9OIL]{2}|TD[0-9OIL]{2}|SS[0-9OIL]{2}|PR|SOUL)-?[0-9OIL]{3}(?![0-9OIL])[A-Z]{0,3}")
+
+func extractLooseJapaneseCardNumber(from text: String) -> String? {
+    let t = normalizeScanText(text)
+        .replacingOccurrences(of: " *- *", with: "-", options: .regularExpression)
+        .replacingOccurrences(of: "(?<=\\d) +(?=[A-Z]{1,3}(?![A-Z0-9]))", with: "", options: .regularExpression)
+    let range = NSRange(t.startIndex..., in: t)
+    guard let m = looseJpNumberRegex.firstMatch(in: t, range: range),
+          let r = Range(m.range, in: t) else { return nil }
+    return String(t[r])
+}
+
+/// Indexes of O, I or L that sit next to a digit or a hyphen. A letter that starts a rarity tail
+/// (the O in OSR) is left alone, even when it sits against the last digit of the collector number.
+private let rarityTails = ["OSR", "SSP", "TSR", "TSP", "SP", "SR"]
+func confusableSlots(_ raw: String) -> [Int] {
+    let s = Array(raw.uppercased())
+    var out: [Int] = []
+    func digitish(_ ch: Character) -> Bool { ch.isNumber || ch == "-" }
+    for i in s.indices {
+        let c = s[i]
+        if c != "O" && c != "I" && c != "L" { continue }
+        let prev: Character = i > 0 ? s[i - 1] : " "
+        let next: Character = i + 1 < s.count ? s[i + 1] : " "
+        if !(digitish(prev) || digitish(next)) { continue }
+        let tail = String(s[i...])
+        if rarityTails.contains(where: { tail.hasPrefix($0) }) { continue }
+        out.append(i)
+    }
+    return out
+}
+
+/// Lookalike repairs of a number that did not resolve. Skips the original. At most 4 slots.
+func confusableVariants(_ raw: String) -> [String] {
+    let slots = confusableSlots(raw)
+    if slots.isEmpty || slots.count > 4 { return [] }
+    let chars = Array(raw.uppercased())
+    var out: [String] = []
+    let n = 1 << slots.count
+    for mask in 1..<n {
+        var copy = chars
+        for b in slots.indices {
+            if (mask >> b) & 1 == 1 {
+                copy[slots[b]] = chars[slots[b]] == Character("O") ? Character("0") : Character("1")
+            }
+        }
+        out.append(String(copy))
+    }
+    return out
+}
+
+/// Each OCR line, plus each adjacent pair joined, because the number is often split across two lines.
+func scanPieces(_ texts: [String]) -> [String] {
+    var lines: [String] = []
+    for t in texts {
+        for part in t.split(whereSeparator: { $0 == "\n" || $0 == "\r" }) {
+            if !part.isEmpty { lines.append(String(part)) }
+        }
+    }
+    var out = lines
+    if lines.count >= 2 {
+        for i in 0..<(lines.count - 1) { out.append(lines[i] + " " + lines[i + 1]) }
+    }
+    return out
 }
 
 /// Everything the redesigned confirm popup needs from one scan.
@@ -66,6 +155,13 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     private var processing = false          // finalising a candidate (edition); blocks new work
     private var forceCapture = false        // set on tap (camera queue); next frame is a deliberate capture
     private var lastFullMatch: TimeInterval = 0   // throttle full-mode live image matching (camera queue only)
+    // How far Vision has to turn the frames arriving now so it sees the card the right way up, worked out
+    // from the interface orientation by applyOrientation(). Camera queue only, like the two flags above:
+    // applyOrientation hands a new value over with queue.async and captureOutput reads it once per frame,
+    // so no frame can ever see a half written value and nothing is shared across queues. It starts at
+    // .right, the portrait value this scanner has always used, so a device whose interface orientation
+    // cannot be read behaves exactly as it does today rather than guessing.
+    private var visionOrientation: CGImagePropertyOrientation = .right
 
     // Overlay pieces
     private let reticle = UIView()
@@ -115,10 +211,21 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         tap.cancelsTouchesInView = false
         tap.delegate = self
         view.addGestureRecognizer(tap)
+
+        // Turning an iPad straight from one side to the other keeps the same bounds, so no layout pass follows.
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        NotificationCenter.default.addObserver(self, selector: #selector(deviceTurned),
+                                               name: UIDevice.orientationDidChangeNotification, object: nil)
+    }
+
+    @objc private func deviceTurned() {
+        // The interface follows the device after its turning animation.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.applyOrientation() }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        UIDevice.current.endGeneratingDeviceOrientationNotifications()
         queue.async { if self.session.isRunning { self.session.stopRunning() } }
     }
 
@@ -128,6 +235,7 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         overlay.frame = view.bounds
         flashView.frame = view.bounds
         layoutReticle()
+        applyOrientation()
     }
 
     // Don't let the full-screen tap gesture swallow taps meant for the close button or mode toggle.
@@ -156,8 +264,60 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         preview.frame = view.bounds
         view.layer.insertSublayer(preview, at: 0)
         previewLayer = preview
+        // Apply it here as well as from viewDidLayoutSubviews. On the first run camera permission path
+        // configureSession is called from the access callback, which is after the last layout pass, and
+        // inserting a sublayer does not ask the view controller to lay out again, so this preview would
+        // otherwise keep whatever orientation it was created with. The frame above is set twice for
+        // exactly the same reason.
+        applyOrientation()
 
         queue.async { self.session.startRunning() }
+    }
+
+    // MARK: - Orientation
+
+    /// The interface orientation this screen is laid out in right now.
+    private func currentInterfaceOrientation() -> UIInterfaceOrientation {
+        if let window = view.window, let scene = window.windowScene {
+            return scene.interfaceOrientation
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            if scene.activationState == .foregroundActive { return scene.interfaceOrientation }
+        }
+        return .portrait
+    }
+
+    /// How far Vision has to turn an arriving frame when the interface sits in `interface`.
+    private static func imageOrientation(for interface: UIInterfaceOrientation) -> CGImagePropertyOrientation {
+        switch interface {
+        case .portrait:           return .right   // the row that ships today on every iPhone
+        case .landscapeRight:     return .up      // home button on the right: the raw buffer is upright
+        case .landscapeLeft:      return .down    // home button on the left
+        case .portraitUpsideDown: return .left
+        default:                  return .right
+        }
+    }
+
+    /// The preview layer's orientation for `interface`.
+    private static func videoOrientation(for interface: UIInterfaceOrientation) -> AVCaptureVideoOrientation {
+        switch interface {
+        case .portrait:           return .portrait
+        case .portraitUpsideDown: return .portraitUpsideDown
+        case .landscapeLeft:      return .landscapeLeft
+        case .landscapeRight:     return .landscapeRight
+        default:                  return .portrait
+        }
+    }
+
+    /// Point the preview and Vision at the orientation the interface is in now.
+    private func applyOrientation() {
+        let interface = currentInterfaceOrientation()
+        if let preview = previewLayer, let connection = preview.connection,
+           connection.isVideoOrientationSupported {
+            connection.videoOrientation = Self.videoOrientation(for: interface)
+        }
+        let orientation = Self.imageOrientation(for: interface)
+        queue.async { self.visionOrientation = orientation }
     }
 
     // MARK: - Overlay
@@ -262,16 +422,22 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     }
 
     private func layoutReticle() {
-        let w = view.bounds.width
-        let cardW = w * 0.82
-        let rw = cardW
+        let b = view.bounds
+        var rw = min(b.width, b.height) * 0.82
         let rh: CGFloat
         if mode == "code" {
             rh = rw * 0.22                                            // a wide, short strip for the number
         } else {
-            rh = min(rw / (400.0 / 559.0), view.bounds.height * 0.7) // a full portrait card frame
+            let aspect: CGFloat = 400.0 / 559.0                       // printed card width over height
+            var h = rw / aspect
+            let maxH = b.height * 0.7
+            if h > maxH {
+                h = maxH
+                rw = h * aspect
+            }
+            rh = h
         }
-        reticle.frame = CGRect(x: (w - rw) / 2, y: view.bounds.midY - rh / 2, width: rw, height: rh)
+        reticle.frame = CGRect(x: b.midX - rw / 2, y: b.midY - rh / 2, width: rw, height: rh)
     }
 
     private func updateHint() {
@@ -331,16 +497,19 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let tapped = forceCapture
         forceCapture = false
-        if mode == "code" { runOCR(pixelBuffer, forced: tapped) }
-        else { runFull(pixelBuffer, forced: tapped) }
+        // Read the orientation once for this frame and pass it down the whole path as a value.
+        let orientation = visionOrientation
+        if mode == "code" { runOCR(pixelBuffer, orientation: orientation, forced: tapped) }
+        else { runFull(pixelBuffer, orientation: orientation, forced: tapped) }
     }
 
     /// OCR path: read the printed number, resolve, and finalise. The slab probe runs on the same frame
     /// only once a number resolves (same as Android), so a slabbed card scanned by its code still
     /// reports its grade without paying for the probe on every frame.
-    private func runOCR(_ pixelBuffer: CVPixelBuffer, forced: Bool) {
-        guard let card = recogniseText(pixelBuffer, byName: false) else { return }
-        identify(card, lowConfidence: false, buffer: pixelBuffer, slab: probeSlab(pixelBuffer))
+    private func runOCR(_ pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation, forced: Bool) {
+        guard let card = recogniseText(pixelBuffer, orientation: orientation, byName: false) else { return }
+        identify(card, lowConfidence: false, buffer: pixelBuffer, orientation: orientation,
+                 slab: probeSlab(pixelBuffer, orientation: orientation))
     }
 
     /// Full mode recognition order (most reliable first):
@@ -354,17 +523,17 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     ///  3) throttled image match for cards whose text is not legible (glare, a slab) - it drives the live
     ///     English overlay and only auto-accepts a confident card; a tap accepts the best current match,
     ///     flagged low-confidence when weak.
-    private func runFull(_ pixelBuffer: CVPixelBuffer, forced: Bool) {
-        let slab = probeSlab(pixelBuffer)
+    private func runFull(_ pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation, forced: Bool) {
+        let slab = probeSlab(pixelBuffer, orientation: orientation)
         if let slab = slab {
             if let card = numberFromLines(slab.labelLines) ?? resolver.resolveByName(slab.labelLines) {
-                identify(card, lowConfidence: false, buffer: pixelBuffer, slab: slab)
+                identify(card, lowConfidence: false, buffer: pixelBuffer, orientation: orientation, slab: slab)
                 return
             }
         }
 
-        if let card = recogniseText(pixelBuffer, byName: true) {
-            identify(card, lowConfidence: false, buffer: pixelBuffer, slab: slab)
+        if let card = recogniseText(pixelBuffer, orientation: orientation, byName: true) {
+            identify(card, lowConfidence: false, buffer: pixelBuffer, orientation: orientation, slab: slab)
             return
         }
         if finished || processing { return }
@@ -374,7 +543,7 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         guard shouldMatch, CardImageMatcher.shared.isReady else { return }
         lastFullMatch = now
 
-        CardImageMatcher.shared.match(pixelBuffer, orientation: .right) { [weak self] number, confidence in
+        CardImageMatcher.shared.match(pixelBuffer, orientation: orientation) { [weak self] number, confidence in
             guard let self = self, !self.finished, !self.processing else { return }
             guard let number = number, let card = self.resolver.resolve(number) else {
                 if !forced { DispatchQueue.main.async { self.overlay.hide() } }
@@ -387,9 +556,9 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
                 }
             }
             if confidence >= Self.autoAcceptConfidence {
-                self.identify(card, lowConfidence: false, buffer: pixelBuffer, slab: slab)
+                self.identify(card, lowConfidence: false, buffer: pixelBuffer, orientation: orientation, slab: slab)
             } else if forced {
-                self.identify(card, lowConfidence: true, buffer: pixelBuffer, slab: slab)   // tap accepted a weak match
+                self.identify(card, lowConfidence: true, buffer: pixelBuffer, orientation: orientation, slab: slab)   // tap accepted a weak match
             }
         }
     }
@@ -398,8 +567,8 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     /// one shot, so a stale result would either let a slab finish as raw (stale nil) or hand the previous
     /// slab's cert to a different card (stale positive). Camera queue only; the Vision perform inside
     /// SlabReader.probe is synchronous on this queue, never on main.
-    private func probeSlab(_ pixelBuffer: CVPixelBuffer) -> SlabInfo? {
-        SlabReader.probe(pixelBuffer, orientation: .right)
+    private func probeSlab(_ pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) -> SlabInfo? {
+        SlabReader.probe(pixelBuffer, orientation: orientation)
     }
 
     /// First card number in a list of OCR lines (the slab label) that resolves to a catalogue card.
@@ -408,9 +577,22 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     /// First printed number in these texts that resolves, English (E) numbers first across all of them, so
     /// a frame that shows both never reads as Japanese and English scans behave exactly as before.
     private func firstCardNumber(_ texts: [String]) -> String? {
-        for t in texts { if let raw = extractCardNumber(from: t), let num = scannedNumber(raw) { return num } }
-        for t in texts { if let raw = extractJapaneseCardNumber(from: t), let num = scannedNumber(raw) { return num } }
+        let pieces = scanPieces(texts)
+        for t in pieces { if let raw = extractCardNumber(from: t) ?? extractLooseCardNumber(from: t), let num = readResolved(raw) { return num } }
+        for t in pieces { if let raw = extractJapaneseCardNumber(from: t) ?? extractLooseJapaneseCardNumber(from: t), let num = readResolved(raw) { return num } }
         return nil
+    }
+
+    /// The printed number if it resolves, else the one lookalike repair that resolves to a single card.
+    private func readResolved(_ raw: String) -> String? {
+        if let hit = scannedNumber(raw) { return hit }
+        var hit: String?
+        for v in confusableVariants(raw) {
+            guard let got = scannedNumber(v) else { continue }
+            if hit == nil { hit = got }
+            else if hit != got { return nil }
+        }
+        return hit
     }
 
     /// The number handed to the web app for a scanned number, or nil when it is not a card. A Japanese read
@@ -425,7 +607,8 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     /// `byName` (full mode), the printed card NAME matched against the catalogue. The name is large and
     /// clear even when the number is not, so it is far more reliable than image feature-prints. Nil when
     /// neither reads, or when a result has already been returned.
-    private func recogniseText(_ pixelBuffer: CVPixelBuffer, byName: Bool) -> String? {
+    private func recogniseText(_ pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation,
+                               byName: Bool) -> String? {
         var lines: [String] = []
         let request = VNRecognizeTextRequest { req, _ in
             lines = (req.results as? [VNRecognizedTextObservation] ?? [])
@@ -436,7 +619,7 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
         request.usesLanguageCorrection = false          // card codes are not words
         request.minimumTextHeight = 0.015               // the number is small in-frame
         request.recognitionLanguages = ["en-US"]
-        try? VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: .right).perform([request])
+        try? VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: orientation).perform([request])
         if finished || processing { return nil }
         if let card = firstCardNumber(lines) { return card }
         if byName, let card = resolver.resolveByName(lines) { return card }
@@ -446,12 +629,13 @@ final class ScannerViewController: UIViewController, AVCaptureVideoDataOutputSam
     /// A card number was identified. Read the 2nd-edition "II" mark from the frame and attach the slab
     /// (if any) that the caller already probed on this frame, then return the whole outcome. Guarded so
     /// it only ever fires once.
-    private func identify(_ number: String, lowConfidence: Bool, buffer: CVPixelBuffer, slab: SlabInfo? = nil) {
+    private func identify(_ number: String, lowConfidence: Bool, buffer: CVPixelBuffer,
+                          orientation: CGImagePropertyOrientation, slab: SlabInfo? = nil) {
         if finished || processing { return }
         processing = true
         DispatchQueue.main.async { self.overlay.hide() }
 
-        EditionDetector.detect(buffer, orientation: .right) { [weak self] edition in   // called exactly once
+        EditionDetector.detect(buffer, orientation: orientation) { [weak self] edition in   // called exactly once
             self?.finish(ScanOutcome(number: number, edition: edition, slab: slab, lowConfidence: lowConfidence))
         }
     }

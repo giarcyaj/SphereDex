@@ -34,6 +34,33 @@ const sb = {
   RARE_NAME: { C: 'Common', U: 'Uncommon', R: 'Rare', SR: 'Super Rare' },
   icon: (n) => '<i data-ic="' + n + '"></i>',
 };
+test('set and goal shortcuts clear unrelated filters without changing the artwork preference', () => {
+  const field = { value: 'previous' }, chips = {querySelector: () => null, querySelectorAll: () => []};
+  const g = {
+    filters: {q:'previous', staples:{active:true}}, SETTINGS:{noFade:true},
+    $: id => id === 'search' ? field : chips, document:{querySelectorAll:() => []},
+    clearSinceVisit(){}, syncSetChips(){}, showPage(){}, showCollGrid(){}, render(){},
+    filterSetOf: () => ({key:'set', products:['EBP01','ETD01']})
+  };
+  vm.createContext(g);
+  vm.runInContext(['resetCardQuery','openSet','openMissingCollection','openAllCards'].map(appFunction).join('\n'),g);
+  g.openSet('EBP01','missing');
+  assert.equal(g.filters.q, '');
+  assert.equal(field.value, '');
+  assert.equal(g.filters.sets.EBP01, true);
+  assert.equal(g.filters.view, 'missing');
+  assert.equal(g.SETTINGS.noFade, true);
+  assert.equal(Object.keys(g.filters.staples).length, 0);
+  g.openMissingCollection('Lyleen');
+  assert.equal(g.filters.q, 'Lyleen');
+  assert.equal(field.value, 'Lyleen');
+  assert.equal(g.SETTINGS.noFade, true);
+  g.openAllCards();
+  assert.equal(g.filters.q, '');
+  assert.equal(field.value, '');
+  assert.equal(g.filters.view, 'all');
+  assert.equal(g.SETTINGS.noFade, true);
+});
 vm.createContext(sb);
 vm.runInContext(names.map(appFunction).join('\n'), sb);
 names.forEach((n) => es5(appFunction(n), n));
@@ -61,7 +88,7 @@ test('the stepper is in the foot at 0 and at 3, and + stays the same control', (
   assert.equal(three.includes('wishbtn'), false);
   assert.match(source, /cardFootHTML\(owned, s\.qty, wished, hl\)/);
   assert.doesNotMatch(source, /s\.qty>0\?'<div class="qty"/);
-  assert.match(source, /if\(!\(s\.qty>0\) && !has\(s\)\)\{ addToChosen\(c\); return; \}/);
+  assert.match(source, /if\(!\(s\.qty>0\) && !has\(s\)\)\{ addToChosen\(c, lens\); return; \}/);
 });
 
 test('a graded card at 0 still has the stepper, with the collected tick in the side slot', () => {
@@ -78,7 +105,7 @@ test('the count box and the list side slot do not change width with the count', 
   assert.match(source, /\.qty button \{[^}]*flex:1 1 28px;[^}]*min-width:0;/);
   assert.match(source, /\.qty span \{[^}]*width:2ch; min-width:2ch; flex:0 0 2ch;/);
   assert.doesNotMatch(source, /\.qty \.plus::before/);
-  assert.match(source, /\.card \.dateline \{[^}]*height:1\.05em;/);
+  assert.match(source, /\.card \.dateline \{[^}]*height:1\.3em;[^}]*line-height:1\.3em;/);
   assert.match(source, /<div class="dateline">'\+\(dateTag\|\|''\)\+'<\/div>/);
   assert.match(source, /\.card \.datetag \{[^}]*white-space:nowrap;/);
   assert.match(source, /\.grid\.list \.card \.ownbtn, \.grid\.list \.card \.wishbtn \{ flex:none; width:38px;/);

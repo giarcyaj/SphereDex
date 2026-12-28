@@ -26,10 +26,6 @@
     <true/>
     <key>NSCameraUsageDescription</key>
     <string>SphereDex uses the camera to recognise a card or a grading label and add it to your collection. Recognition happens on your device and images are never uploaded.</string>
-    <key>UIViewControllerBasedStatusBarAppearance</key>
-    <false/>
-    <key>UIStatusBarStyle</key>
-    <string>UIStatusBarStyleLightContent</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>

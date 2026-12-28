@@ -31,7 +31,7 @@ function make(deckList, own, tools) {
     copiesOf: (s) => (+s.qty || 0) + (Array.isArray(s.graded) ? s.graded.length : 0),
   };
   vm.createContext(sb);
-  vm.runInContext(['decks', 'deckBuilt', 'deckLockedQty', 'deckFreeQty', 'extraCopies', 'deckNeedCount', 'deckNeedLabel', 'deckNeedFirstCount', 'mostWantedOwnQty', 'mostWantedRows']
+  vm.runInContext(['decks', 'deckBuilt', 'deckLockedQty', 'deckFreeQty', 'deckStock', 'deckMeter', 'setDeckMode', 'extraCopies', 'deckNeedCount', 'deckNeedLabel', 'deckNeedFirstCount', 'mostWantedOwnQty', 'mostWantedRows']
     .map(appFunction).join('\n'), sb);
   return sb;
 }
@@ -39,6 +39,39 @@ function make(deckList, own, tools) {
 const own = { CHILLET: { qty: 4 } };
 const A = () => ({ id: 'a', name: 'A', cards: { CHILLET: 4 } });
 const B = () => ({ id: 'b', name: 'B', cards: { CHILLET: 4 } });
+
+test('search and the deck list distinguish owned copies from those free to use', () => {
+  const sb = make([{ id: 'a', built: true, cards: { CHILLET: 2 } }, B()], own);
+  assert.equal(sb.deckStock(own, 'CHILLET', 'a'), '4 owned');
+  assert.equal(sb.deckStock(own, 'CHILLET', 'b'), '4 owned · 2 available');
+  assert.equal(sb.deckStock(own, 'LAMBALL', 'b'), '0 owned');
+  assert.match(appFunction('renderDecks'), /deckStock\(/);
+  assert.match(source, /deckStock\(ownMap,c.id,deck&&deck.id\)/);
+});
+
+test('deck counters display the real quantity and never overflow the track', () => {
+  const sb = make([], own);
+  assert.match(sb.deckMeter('Main deck', 0, 50), /width:0%/);
+  assert.match(sb.deckMeter('Main deck', 25, 50), /width:50%/);
+  assert.match(sb.deckMeter('Souls', 11, 10), /deckmeter over.*11 .*10.*width:100%/);
+});
+
+test('Build, Practice and Events each reveal exactly one workspace and reflect its selection', () => {
+  const sb = make([], own);
+  const modes = Array.from(source.matchAll(/<button[^>]+aria-controls="(deckBuild|deckPractice|deckPlay)"/g), m => m[1]);
+  assert.deepEqual(modes, ['deckBuild', 'deckPractice', 'deckPlay']);
+  const panels = Object.fromEntries(modes.map(id => [id, {}]));
+  const buttons = modes.map(id => ({ getAttribute: () => id, setAttribute(k, v) { this[k] = v; } }));
+  sb.$ = id => panels[id];
+  sb.document = { querySelectorAll: () => buttons };
+  for (const selected of modes) {
+    sb.setDeckMode(selected);
+    modes.forEach((id, i) => {
+      assert.equal(panels[id].hidden, id !== selected);
+      assert.equal(buttons[i]['aria-pressed'], String(id === selected));
+    });
+  }
+});
 
 test('without a built deck, two decks both say Ready to build on 4 copies', () => {
   const sb = make([A(), B()], own);

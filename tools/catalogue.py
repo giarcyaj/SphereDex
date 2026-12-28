@@ -14,10 +14,12 @@ Then, with the admin key:
   curl -X POST -H "X-Admin-Key: KEY" -H "Content-Type: application/json" \
        --data-binary @payload.json https://spheredex-backend.craigjayedit.workers.dev/api/admin/catalogue
 
-Release step: when new cards are baked into a build, bump CATALOGUE_VERSION in src/paldeck.html AND
-upload a payload carrying the same version, so older builds catch up and newer ones ignore it.
+Release step: when new cards are baked into a build, bump CATALOGUE_VERSION in src/paldeck.html, record it with
+  python tools/catalogue.py --stamp
+AND upload a payload carrying the same version (the Publish cards workflow), so older builds catch up and newer
+ones ignore it. tools/test_catalogue_version.py fails when cards change and the version does not.
 """
-import argparse, io, json, os, re, sys
+import argparse, hashlib, io, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "src", "paldeck.html")
@@ -115,7 +117,51 @@ def art_map(ids):
     return out
 
 
+# Which cards each catalogue version stands for. An installed app only asks for a version newer than its own, so
+# adding cards without raising the number hides them from every phone (it happened with six promos at version 8).
+VERSIONS = os.path.join(HERE, "catalogue-versions.json")
+
+
+def baked_version(src):
+    return int(re.search(r"var CATALOGUE_VERSION = (\d+);", src).group(1))
+
+
+def fingerprint(src):
+    """Every card id in the app, in one short value that changes when a card is added or removed."""
+    ids = sorted(str(r[0]) for r in js_array(src, "RAW") + js_array(src, "RAW2"))
+    return {"cards": len(ids), "ids": hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()[:16]}
+
+
+def version_problem(src, known):
+    """Why the card list and the version do not agree, or "" when they do."""
+    v, now = str(baked_version(src)), fingerprint(src)
+    if v in known and known[v] != now:
+        return ("the card list changed (%d cards, version %s stands for %d) but CATALOGUE_VERSION is still %s. Raise it in "
+                "src/paldeck.html, then run: python tools/catalogue.py --stamp" % (now["cards"], v, known[v]["cards"], v))
+    if v not in known:
+        return "CATALOGUE_VERSION %s is not recorded yet. Run: python tools/catalogue.py --stamp" % v
+    if int(v) != max(int(k) for k in known):
+        return "CATALOGUE_VERSION went back to %s, below one that is already recorded" % v
+    return ""
+
+
+def stamp():
+    src = io.open(SRC, encoding="utf-8").read()
+    known = json.load(io.open(VERSIONS, encoding="utf-8")) if os.path.exists(VERSIONS) else {}
+    v = str(baked_version(src))
+    if v not in known:   # a recorded version is never rewritten: that would hide the very mistake this is for
+        known[v] = fingerprint(src)
+    why = version_problem(src, known)
+    if why:
+        sys.exit(why)
+    with io.open(VERSIONS, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(known, indent=1, sort_keys=True) + "\n")
+    print("version %s: %d cards" % (v, known[v]["cards"]))
+
+
 def main():
+    if sys.argv[1:] == ["--stamp"]:
+        return stamp()
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", type=int, required=True, help="catalogue version; must match CATALOGUE_VERSION in the build that bakes these cards in")
     ap.add_argument("--sets", default="", help="comma separated set codes to include, e.g. EBP02,ETD03")
