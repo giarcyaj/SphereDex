@@ -5880,9 +5880,11 @@ label.acctsetrow { align-items:center; }
   }
   function reviewUiBusy(){
     try{
-      var s=$("scanScrim"), r=$("scanReviewScrim");
+      var s=$("scanScrim"), r=$("scanReviewScrim"), m=$("multiScanScrim"), d=$("scrim");
       if(s && !s.hidden) return true;
       if(r && !r.hidden) return true;
+      if(m && !m.hidden) return true;
+      if(d && d.classList && d.classList.contains("open")) return true;
     }catch(e){}
     return false;
   }
@@ -8944,6 +8946,7 @@ label.acctsetrow { align-items:center; }
     if(_curPage==="home") renderHome();
     else if(_curPage==="missing") renderMissing();
     else if(_curPage==="paldex") renderPaldex();
+    try{ reviewQuiet(); }catch(e){}
   }
   // Every sheet shares one .modal, which keeps its old scroll offset: start a newly opened sheet at the top
   // (a re-render of the same sheet, like a qty step or stock alert tap, keeps its place). Call after adding "open".
@@ -22198,6 +22201,7 @@ label.acctsetrow { align-items:center; }
       afterClose=null;
       if(next) next();
       else if(opener) opener.focus();
+      try{ reviewQuiet(); }catch(e){}
     }
     function closePhoto(next){
       if(scrim.hidden || closing) return;
@@ -22886,7 +22890,7 @@ label.acctsetrow { align-items:center; }
     // that closes that window lives beside scanState, and is cleared when the sheet opens and closes: as a
     // local here it was set once and never cleared, so from the second card of a session onwards Add and
     // Cancel silently did nothing and the sheet looked frozen.
-    $("scanCancel").onclick=function(){ if(scanBusy) return; scanBusy=true; if(reviewLoopOn()) reviewHold=true; finishScan(); };
+    $("scanCancel").onclick=function(){ if(scanBusy) return; scanBusy=true; if(reviewLoopOn() && !resumePhotoScan) reviewHold=true; finishScan(); };
     var scanReviewBtn=$("scanReviewBtn"); if(scanReviewBtn) scanReviewBtn.onclick=function(){ SCAN_REVIEW.open(); };
     var sw=$("scanWrong"); if(sw) sw.onclick=function(){
       var vs=$("scanVariants");
@@ -22951,7 +22955,7 @@ label.acctsetrow { align-items:center; }
         if(paidMark) scanItem.paid=paidMark;
         SCAN_REVIEW.record(scanItem);
       }
-      if(noted){ if(reviewLoopOn()) reviewHold=true; try{ reviewNoteScans(1); }catch(e){} }
+      if(noted){ if(reviewLoopOn() && !resumePhotoScan) reviewHold=true; try{ reviewNoteScans(1); }catch(e){} }
       SCAN_REVIEW.refresh();
       finishScan();
     };

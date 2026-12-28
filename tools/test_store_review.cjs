@@ -33,6 +33,9 @@ function boot(opts) {
   const now = { t: opts.now || 1700000000000 };
   const owned = { n: opts.owned || 0 };
   const scrim = { hidden: opts.busy ? false : true };
+  const photo = { hidden: opts.photo ? false : true };
+  const detailOpen = { open: !!opts.detail };
+  const detail = { classList: { contains(name) { return name === 'open' && detailOpen.open; } } };
   const bridge = opts.bridge === false ? undefined : {
     requestReview() { calls.push('request'); },
     openListing() { calls.push('listing'); },
@@ -41,7 +44,12 @@ function boot(opts) {
     window: bridge ? { AndroidReview: bridge } : {},
     lsGet(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
     lsSet(k, v) { store[k] = String(v); },
-    $(id) { return id === 'scanScrim' || id === 'scanReviewScrim' ? scrim : null; },
+    $(id) {
+      if (id === 'scanScrim' || id === 'scanReviewScrim') return scrim;
+      if (id === 'multiScanScrim') return photo;
+      if (id === 'scrim') return detail;
+      return null;
+    },
     SETTINGS: { scanLoop: false },
     collectionMilestoneCount() { return owned.n; },
     JSON,
@@ -51,6 +59,8 @@ function boot(opts) {
     _now: now,
     _owned: owned,
     _scrim: scrim,
+    _photo: photo,
+    _detail: detailOpen,
   };
   vm.createContext(sb);
   vm.runInContext(slice, sb);
@@ -248,6 +258,39 @@ test('the fifth distinct daily silhouette claim can ask, and the same day does n
   const win = source.slice(source.indexOf('if(won){ renderSphereThemes()'), source.indexOf('function renderRewards'));
   assert.match(win, /reviewNoteDailyClaim\(day\)/);
   assert.doesNotMatch(win, /enjoying/i);
+});
+
+test('a photo confirmation does not leave the camera hold stuck, and the photo sheet holds the ask', () => {
+  const confirm = source.slice(source.indexOf('$("scanConfirm").onclick'), source.indexOf('var reviewClose='));
+  const cancel = source.slice(source.indexOf('$("scanCancel").onclick'), source.indexOf('$("scanConfirm").onclick'));
+  assert.match(confirm, /reviewLoopOn\(\) && !resumePhotoScan/);
+  assert.match(cancel, /reviewLoopOn\(\) && !resumePhotoScan/);
+  assert.doesNotMatch(confirm, /if\(reviewLoopOn\(\)\) reviewHold=true/);
+
+  const photo = boot({ photo: true });
+  sessions(photo, 2);
+  for (let i = 0; i < 10; i++) photo.reviewNoteScans(1);
+  assert.deepEqual(photo._calls, [], 'not over the open photo sheet');
+  photo._photo.hidden = true;
+  photo.reviewQuiet();
+  assert.deepEqual(photo._calls, ['request'], 'closing the photo sheet releases the waiting ask');
+
+  const hide = source.slice(source.indexOf('function hideMulti'), source.indexOf('function closePhoto'));
+  assert.match(hide, /reviewQuiet\(\)/);
+  const closeScan = source.slice(source.indexOf('function closeScanModal'), source.indexOf('function finishScan'));
+  assert.ok(closeScan.indexOf('resume()') < closeScan.indexOf('reviewQuiet'), 'the photo sheet is back before the ask is considered');
+});
+
+test('a milestone add waits until the card detail sheet closes', () => {
+  const detail = boot({ detail: true, owned: 25 });
+  sessions(detail, 2);
+  detail.reviewWatchOwned(24);
+  assert.deepEqual(detail._calls, [], 'not over the open card sheet');
+  detail._detail.open = false;
+  detail.reviewQuiet();
+  assert.deepEqual(detail._calls, ['request'], 'closing the card sheet releases the waiting ask');
+  const close = source.slice(source.indexOf('function closeModal'), source.indexOf('var _sheetKey'));
+  assert.match(close, /reviewQuiet\(\)/);
 });
 
 test('card detail Add buttons count toward a collection milestone', () => {
