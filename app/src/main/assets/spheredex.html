@@ -5973,8 +5973,26 @@ label.acctsetrow { align-items:center; }
     try{ if(typeof isWished!=="function" || !isWished(id)) return; }catch(e){ return; }
     reviewNoteOnce("wishDue");
   }
-  function reviewWasOwned(col, id){
-    try{ var e=col && col.own && col.own[id]; return !!(e && typeof has==="function" && has(e)); }catch(err){ return false; }
+  function reviewWasOwned(id){
+    try{
+      var cols=(typeof STATE==="object" && STATE && STATE.cols) || [], i, e;
+      for(i=0;i<cols.length;i++){
+        e=cols[i] && cols[i].own && cols[i].own[id];
+        if(e && typeof has==="function" && has(e)) return true;
+      }
+    }catch(err){}
+    return false;
+  }
+  function reviewOwnedSphere(){
+    try{
+      var cols=(typeof STATE==="object" && STATE && STATE.cols) || [], i, map, k;
+      for(i=0;i<cols.length;i++){
+        map=cols[i] && cols[i].setSpheres;
+        if(!map) continue;
+        for(k in map){ if(map[k]) return true; }
+      }
+    }catch(err){}
+    return false;
   }
   function openStoreListing(){ var b=nativeReview(); if(!b) return; try{ b.openListing(); }catch(e){} }
   // The camera activity finished. A delivered card is about to open the check sheet, so this is not
@@ -8706,7 +8724,7 @@ label.acctsetrow { align-items:center; }
       var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
       var n=rawCount($("addQty").value), cond=$("fCond").value, colId=addTargetCol();
       var col=scanColById(colId); if(!col || !n) return;
-      var wasOwned=false; try{ wasOwned=reviewWasOwned(col, c.id); }catch(e){}
+      var wasOwned=false; try{ wasOwned=reviewWasOwned(c.id); }catch(e){}
       var changes=beforeAdd(col,[c.id]);
       var paid=paidNumber(($("addPaid")||{}).value);
       function applyPaid(e){ if(paid==null || !trackPaidOn()) return; if(!e.paidRaw || typeof e.paidRaw!=="object") e.paidRaw={}; e.paidRaw[rawEditionKey(detailEdition())]=paid; }
@@ -8720,7 +8738,7 @@ label.acctsetrow { align-items:center; }
       var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
       var n=Math.max(1,parseInt($("addGQty").value,10)||1), gr=$("fGrader").value, gd=$("fGradeSel").value, colId=addTargetCol();
       var col=scanColById(colId); if(!col) return;
-      var wasOwned=false; try{ wasOwned=reviewWasOwned(col, c.id); }catch(e){}
+      var wasOwned=false; try{ wasOwned=reviewWasOwned(c.id); }catch(e){}
       var changes=beforeAdd(col,[c.id]), guess=(s.gradeGuide&&s.gradeGuide[gd])||0;
       function newSlab(){ var g={grader:gr,grade:gd,value:guess}, ed=detailEdition(); if(ed!=="unknown") g.edition=ed; var paid=paidNumber(($("addGPaid")||{}).value); if(paid!=null && trackPaidOn()) g.paid=paid; return g; }
       if(colId===STATE.active){ for(var i=0;i<n;i++) gwork.push(newSlab()); renderGrades(); updateSum(); persist(); paintBubbles(); paintOwn(); }
@@ -18077,7 +18095,9 @@ label.acctsetrow { align-items:center; }
     showPage("collection"); showCollGrid(true); render();
   }
   function checkRewards(){
-    var col=activeCol(), first=(col.setSpheres==null), changed=false; if(!col.setSpheres) col.setSpheres={};
+    var col=activeCol(), first=(col.setSpheres==null), changed=false, hadSphere=false;
+    try{ hadSphere=reviewOwnedSphere(); }catch(e){}
+    if(!col.setSpheres) col.setSpheres={};
     SET_SPHERE_TRACKS.forEach(function(track){
       if(!track.available || col.setSpheres[track.id]) return;
       var cards=setSphereCards(track);
@@ -18089,7 +18109,8 @@ label.acctsetrow { align-items:center; }
     });
     // The last copy may have been added before this app update. Persist a new award immediately.
     if(changed) save();
-    if(changed && !first) try{ reviewNoteSphere(); }catch(e){}
+    // Only the first Set Sphere is a rating moment. Baseline awards on first check are backfill, not a live success.
+    if(changed && !first && !hadSphere) try{ reviewNoteSphere(); }catch(e){}
     checkSphereUnlock();
   }
   function celebrateRarity(r){
@@ -21288,7 +21309,7 @@ label.acctsetrow { align-items:center; }
   function addToCollection(colId, cardId, prep, edition){
     var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
     var col=STATE.cols.filter(function(x){return x.id===colId;})[0]; if(!col) return;
-    var wasOwned=false; try{ wasOwned=reviewWasOwned(col, cardId); }catch(e){}
+    var wasOwned=false; try{ wasOwned=reviewWasOwned(cardId); }catch(e){}
     var card=byNumberIdx[(cardId||"").toUpperCase()]||null;
     if(card && canEdition(card) && (edition===undefined || edition===null || String(edition)==="unknown")){
       var def=addEditionFor(card); if(def) edition=def;
@@ -22973,7 +22994,7 @@ label.acctsetrow { align-items:center; }
         if(scanState.type==="graded"){
           var col=scanColById(colId);
           var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
-          var wasOwned=false; try{ wasOwned=reviewWasOwned(col, card.id); }catch(e){}
+          var wasOwned=false; try{ wasOwned=reviewWasOwned(card.id); }catch(e){}
           if(col){
             var e=col.own[card.id]; if(!e){ e=col.own[card.id]={qty:0,wish:false,cond:"Near Mint",notes:"",mkt:0,last:0,avg:0,graded:[]}; }
             if(!e.graded) e.graded=[];

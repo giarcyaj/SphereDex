@@ -380,8 +380,20 @@ test('marking a wishlisted card as owned can ask, and a second copy does not', (
   assert.deepEqual(ready._calls, ['request']);
 
   const add = source.slice(source.indexOf('function addToCollection'), source.indexOf('// ---- Rich scan confirmation'));
-  assert.match(add, /reviewWasOwned\(col, cardId\)/);
+  assert.match(add, /reviewWasOwned\(cardId\)/);
   assert.match(add, /reviewNoteWishOwned\(cardId, wasOwned\)/);
+  assert.match(slice, /STATE\.cols/);
+  const ownedElsewhere = boot({ wished: { 'EBP01-001': true } });
+  sessions(ownedElsewhere, 2);
+  ownedElsewhere.STATE = {
+    cols: [
+      { own: { 'EBP01-001': { qty: 1 } } },
+      { own: {} },
+    ],
+  };
+  assert.equal(ownedElsewhere.reviewWasOwned('EBP01-001'), true, 'owned in another collection still counts as already owned');
+  ownedElsewhere.reviewNoteWishOwned('EBP01-001', ownedElsewhere.reviewWasOwned('EBP01-001'));
+  assert.deepEqual(ownedElsewhere._calls, [], 'a wishlisted card already owned elsewhere is not a new find');
 });
 
 test('earning a first Set Sphere can ask', () => {
@@ -398,7 +410,11 @@ test('earning a first Set Sphere can ask', () => {
 
   const rewards = source.slice(source.indexOf('function checkRewards()'), source.indexOf('function celebrateRarity'));
   assert.match(rewards, /reviewNoteSphere\(\)/);
-  assert.match(rewards, /changed && !first/, 'the baseline award on first check is not a success moment');
+  assert.match(rewards, /changed && !first && !hadSphere/, 'only the first live Set Sphere asks, and baseline backfill does not');
+  const laterSphere = boot();
+  sessions(laterSphere, 2);
+  laterSphere.STATE = { cols: [{ setSpheres: { EBP01: { earnedAt: 1 } } }] };
+  assert.equal(laterSphere.reviewOwnedSphere(), true);
 });
 
 test('iOS uses StoreKit on the 15 deployment target and the write-review page from Settings', () => {
