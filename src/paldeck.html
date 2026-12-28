@@ -5860,18 +5860,19 @@ label.acctsetrow { align-items:center; }
     return out;
   }
   function reviewRec(){
-    var o={sessions:0,scans:0,asked:0,mileDue:0,deckDue:0,wishDue:0,sphereDue:0,claimDays:[]};
+    var o={sessions:0,scans:0,asked:0,mileDue:0,deckDue:0,wishDue:0,sphereDue:0,sphereNoted:0,claimDays:[]};
     try{
       var d=JSON.parse(lsGet(REVIEW_KEY)||"null");
       if(d && typeof d==="object"){
         o.sessions=+d.sessions||0; o.scans=+d.scans||0; o.asked=+d.asked||0;
         o.mileDue=+d.mileDue||0; o.deckDue=+d.deckDue||0; o.wishDue=+d.wishDue||0; o.sphereDue=+d.sphereDue||0;
+        o.sphereNoted=+d.sphereNoted||0;
         o.claimDays=reviewClaimDays(d);
       }
     }catch(e){}
     return o;
   }
-  function reviewSave(o){ try{ lsSet(REVIEW_KEY, JSON.stringify({sessions:o.sessions|0, scans:o.scans|0, asked:+o.asked||0, mileDue:o.mileDue?1:0, deckDue:o.deckDue?1:0, wishDue:o.wishDue?1:0, sphereDue:o.sphereDue?1:0, claimDays:reviewClaimDays(o)})); }catch(e){} }
+  function reviewSave(o){ try{ lsSet(REVIEW_KEY, JSON.stringify({sessions:o.sessions|0, scans:o.scans|0, asked:+o.asked||0, mileDue:o.mileDue?1:0, deckDue:o.deckDue?1:0, wishDue:o.wishDue?1:0, sphereDue:o.sphereDue?1:0, sphereNoted:o.sphereNoted?1:0, claimDays:reviewClaimDays(o)})); }catch(e){} }
   function reviewDue(o){ return !!(o && (o.mileDue || o.deckDue || o.wishDue || o.sphereDue)); }
   function reviewClearFlags(){ reviewOwed=false; reviewMile=false; reviewDaily=false; reviewDeck=false; reviewWish=false; reviewSphere=false; }
   function reviewGates(o){
@@ -5966,7 +5967,13 @@ label.acctsetrow { align-items:center; }
     reviewQuiet();
   }
   function reviewNoteDeck(){ reviewNoteOnce("deckDue"); }
-  function reviewNoteSphere(){ reviewNoteOnce("sphereDue"); }
+  function reviewNoteSphere(){
+    if(!nativeReview()) return;
+    var o=reviewRec();
+    if(o.sphereNoted) return;
+    o.sphereNoted=1; reviewSave(o);
+    reviewNoteOnce("sphereDue");
+  }
   // Adding a wishlisted card the person did not already own is a find, not a second copy.
   function reviewNoteWishOwned(id, wasOwned){
     if(wasOwned) return;
@@ -5979,17 +5986,6 @@ label.acctsetrow { align-items:center; }
       for(i=0;i<cols.length;i++){
         e=cols[i] && cols[i].own && cols[i].own[id];
         if(e && typeof has==="function" && has(e)) return true;
-      }
-    }catch(err){}
-    return false;
-  }
-  function reviewOwnedSphere(){
-    try{
-      var cols=(typeof STATE==="object" && STATE && STATE.cols) || [], i, map, k;
-      for(i=0;i<cols.length;i++){
-        map=cols[i] && cols[i].setSpheres;
-        if(!map) continue;
-        for(k in map){ if(map[k]) return true; }
       }
     }catch(err){}
     return false;
@@ -9253,7 +9249,7 @@ label.acctsetrow { align-items:center; }
       }
       if(hasCards){
         var nm=(d&&typeof d.name==="string"&&d.name)?d.name+" (imported)":"Imported collection";
-        var id="c"+Date.now(), nc={id:id,name:nm,own:map,sealed:sealedMap(d&&d.sealed)}; STATE.cols.push(nc);
+        var id="c"+Date.now(), nc={id:id,name:nm,own:map,sealed:sealedMap(d&&d.sealed)}; STATE.cols.push(nc); try{ baselineSetSpheres(nc); }catch(e){}
         if(Object.keys(map).some(function(k){ return map[k].addAt; })) baseCol(nc);   // a backup with add times keeps them
         switchCol(id);
         if(_curPage==="decks") renderDecks();
@@ -9815,7 +9811,7 @@ label.acctsetrow { align-items:center; }
       }
       var nm=importName(f&&f.name);
       openCsvPreview(res, nm, function(){ try{
-        var id="c"+Date.now(); STATE.cols.push({ id:id, name:nm, own:res.own, sealed:res.sealed||{} }); switchCol(id);
+        var id="c"+Date.now(), nc={ id:id, name:nm, own:res.own, sealed:res.sealed||{} }; STATE.cols.push(nc); try{ baselineSetSpheres(nc); }catch(e){} switchCol(id);
         toast(importToast(res));
       }catch(e){ toast("That file couldn't be read"); } });
     }catch(e){ toast("That file couldn't be read"); } });
@@ -18094,10 +18090,34 @@ label.acctsetrow { align-items:center; }
     });
     showPage("collection"); showCollGrid(true); render();
   }
+  function colOwnsCard(col, card){
+    var entry=card && col && col.own && col.own[card.id];
+    return !!(entry && has(entry));
+  }
+  // Record already complete sets without a toast or a rating ask. Used on load and import so a
+  // pre upgrade collection is not treated as a live Set Sphere.
+  function baselineSetSpheres(col){
+    var changed=false, i, track, cards;
+    if(!col || col.setSpheres!=null) return false;
+    col.setSpheres={};
+    for(i=0;i<SET_SPHERE_TRACKS.length;i++){
+      track=SET_SPHERE_TRACKS[i];
+      if(!track.available || col.setSpheres[track.id]) continue;
+      cards=setSphereCards(track);
+      if(cards.length && cards.every(function(c){ return colOwnsCard(col, c); })){
+        col.setSpheres[track.id]={earnedAt:Date.now()};
+        changed=true;
+      }
+    }
+    return changed;
+  }
+  function baselineAllSetSpheres(){
+    var cols=(STATE && STATE.cols) || [], i, changed=false;
+    for(i=0;i<cols.length;i++){ if(baselineSetSpheres(cols[i])) changed=true; }
+    if(changed) save();
+  }
   function checkRewards(){
-    var col=activeCol(), first=(col.setSpheres==null), changed=false, hadSphere=false;
-    try{ hadSphere=reviewOwnedSphere(); }catch(e){}
-    if(!col.setSpheres) col.setSpheres={};
+    var col=activeCol(), first=(col.setSpheres==null), changed=false; if(!col.setSpheres) col.setSpheres={};
     SET_SPHERE_TRACKS.forEach(function(track){
       if(!track.available || col.setSpheres[track.id]) return;
       var cards=setSphereCards(track);
@@ -18109,8 +18129,9 @@ label.acctsetrow { align-items:center; }
     });
     // The last copy may have been added before this app update. Persist a new award immediately.
     if(changed) save();
-    // Only the first Set Sphere is a rating moment. Baseline awards on first check are backfill, not a live success.
-    if(changed && !first && !hadSphere) try{ reviewNoteSphere(); }catch(e){}
+    // Load and import already baseline older collections. A sphere awarded here is a live success,
+    // including a set finished on Cards before Home or Rewards first ran checkRewards.
+    if(changed) try{ reviewNoteSphere(); }catch(e){}
     checkSphereUnlock();
   }
   function celebrateRarity(r){
@@ -21261,7 +21282,7 @@ label.acctsetrow { align-items:center; }
     menu.querySelectorAll("button").forEach(function(b){
       b.onclick=function(){
         var act=b.getAttribute("data-act"); menu.hidden=true; var col=activeCol();
-        if(act==="new"){ openAsk({title:"New collection", value:"Collection "+(STATE.cols.length+1), okText:"Create", onOk:function(n){ var id="c"+Date.now(); STATE.cols.push({id:id,name:n,own:{}}); switchCol(id); toast("Collection “"+n+"” created"); }}); }
+        if(act==="new"){ openAsk({title:"New collection", value:"Collection "+(STATE.cols.length+1), okText:"Create", onOk:function(n){ var id="c"+Date.now(); STATE.cols.push({id:id,name:n,own:{},setSpheres:{}}); switchCol(id); toast("Collection “"+n+"” created"); }}); }
         else if(act==="rename"){ openAsk({title:"Rename collection", value:col.name, okText:"Rename", onOk:function(r){ col.name=r; save(); buildColSel(); render(); }}); }
         else if(act==="dupe"){
           // Copy the WHOLE collection, not just the cards: sealed holdings and the value history used to be
@@ -23920,6 +23941,7 @@ label.acctsetrow { align-items:center; }
     saveAuth();
     if(acct) setAcctBase(acct);
     if(mAcct) applyAccountSettings(mAcct);
+    try{ baselineAllSetSpheres(); }catch(e){}
     repaintAll(); alertsChanged();
     if(ok && ahead && !opts.merged) pushCloud(true);
     return ok;
@@ -24147,7 +24169,7 @@ label.acctsetrow { align-items:center; }
   }
   // An account that has never been on this device starts here. Never reads paldeck-ebp01-v2: that is the
   // previous owner's oldest data.
-  function freshState(){ var id="c"+Date.now(); return {cols:[{id:id, name:"My Collection", own:{}}], active:id, wishlist:{}, wishlistAt:{}, fav:{}}; }
+  function freshState(){ var id="c"+Date.now(); return {cols:[{id:id, name:"My Collection", own:{}, setSpheres:{}}], active:id, wishlist:{}, wishlistAt:{}, fav:{}}; }
   function readStash(em){ var s=null; try{ s=JSON.parse(localStorage.getItem(STASH_PRE+em)||"null"); }catch(e){ s=null; } return plainObj(s) ? s : null; }
   function writeStash(em, obj){ if(OTHER_TAB) return false; try{ localStorage.setItem(STASH_PRE+em, JSON.stringify(obj)); return true; }catch(e){ return false; } }
   function stashKeys(){ var out=[], i, k; try{ for(i=0;i<localStorage.length;i++){ k=localStorage.key(i); if(k && k.indexOf(STASH_PRE)===0) out.push(k); } }catch(e){} return out; }
@@ -24216,6 +24238,7 @@ label.acctsetrow { align-items:center; }
     var was=STATE; STATE=next;
     if(!writeStateRaw()){ STATE=was; return false; }
     own=activeCol().own; addBaseline();   // at once: nothing between STATE=next and here may reach save()
+    try{ baselineAllSetSpheres(); }catch(e){}
     // W3: what belonged to the outgoing person and is not part of their copy.
     try{ localStorage.removeItem(STASH_PRE+em); }catch(e){}
     try{ localStorage.removeItem(LS_KEY+"-prepull"); }catch(e){}
@@ -24315,6 +24338,7 @@ label.acctsetrow { align-items:center; }
     cleanCols(st);
     var m=mergeStates(STATE, st); m._local=keep;
     STATE=m; cleanCols(STATE); normTop(STATE); own=activeCol().own; addBaseline();
+    try{ baselineAllSetSpheres(); }catch(e){}
     if(writeStateRaw()){
       // Proven to be this account's own copy (it shares a collection id), so its personal settings come back too,
       // without overwriting any the person has changed since signing in. Not for the manual button.
@@ -24867,6 +24891,7 @@ label.acctsetrow { align-items:center; }
   applySettings();
   render();
   try{ shareListOpenFromHash(); window.addEventListener("hashchange", shareListOpenFromHash); }catch(e){}
+  try{ baselineAllSetSpheres(); }catch(e){}
   renderHome(); renderReleases();   // populate Home (the default page) and Releases once at startup
   animateHomeBars();
   try{ localStorage.setItem("palvault-last-visit", String(APP_OPENED_AT)); }catch(e){}

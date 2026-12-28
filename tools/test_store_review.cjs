@@ -410,11 +410,75 @@ test('earning a first Set Sphere can ask', () => {
 
   const rewards = source.slice(source.indexOf('function checkRewards()'), source.indexOf('function celebrateRarity'));
   assert.match(rewards, /reviewNoteSphere\(\)/);
-  assert.match(rewards, /changed && !first && !hadSphere/, 'only the first live Set Sphere asks, and baseline backfill does not');
-  const laterSphere = boot();
-  sessions(laterSphere, 2);
-  laterSphere.STATE = { cols: [{ setSpheres: { EBP01: { earnedAt: 1 } } }] };
-  assert.equal(laterSphere.reviewOwnedSphere(), true);
+  assert.match(rewards, /if\(changed\) try\{ reviewNoteSphere\(\); \}/, 'a live Set Sphere award can ask');
+  assert.doesNotMatch(rewards, /!hadSphere/, 'a skipped baseline award must not block the next live sphere');
+  assert.match(source, /setSpheres:\{\}/, 'a new empty collection starts with an empty sphere map');
+  assert.ok(source.indexOf('baselineAllSetSpheres()') < source.indexOf('renderHome(); renderReleases();'), 'load baselines older collections before Home checks rewards');
+
+  const once = boot();
+  sessions(once, 2);
+  once.reviewNoteSphere();
+  assert.deepEqual(once._calls, ['request']);
+  once._calls.length = 0;
+  once._now.t += 31 * 24 * 60 * 60 * 1000;
+  once.reviewNoteSphere();
+  assert.deepEqual(once._calls, [], 'a later Set Sphere does not ask again');
+  assert.equal(JSON.parse(once._store['palvault-review']).sphereNoted, 1);
+});
+
+function extractFn(name) {
+  const match = new RegExp('\\bfunction\\s+' + name + '\\s*\\(').exec(source);
+  assert.ok(match, 'App function exists: ' + name);
+  for (let end = source.indexOf('}', match.index); end >= 0; end = source.indexOf('}', end + 1)) {
+    const declaration = source.slice(match.index, end + 1);
+    try { new vm.Script('(' + declaration + ')'); } catch (_) { continue; }
+    return declaration;
+  }
+  throw new Error('Could not extract ' + name);
+}
+
+function bootSpheres(opts) {
+  opts = opts || {};
+  const sb = boot(opts);
+  const cards = [{ id: 'S1', set: 'EBP01' }, { id: 'S2', set: 'EBP01' }];
+  const col = {
+    id: 'c1',
+    own: opts.complete ? { S1: { qty: 1 }, S2: { qty: 1 } } : {},
+  };
+  if (opts.setSpheres !== undefined) col.setSpheres = opts.setSpheres;
+  sb.STATE = { cols: [col], active: 'c1' };
+  sb.own = col.own;
+  sb.CARDS = cards;
+  sb.SET_SPHERE_TRACKS = [{ id: 'EBP01', available: true }];
+  sb.activeCol = () => col;
+  sb.setSphereCards = (track) => cards.filter((c) => track && c.set === track.id);
+  sb.ownsForCompletion = (card) => !!(card && col.own[card.id] && sb.has(col.own[card.id]));
+  sb.save = () => {};
+  sb.rewardToast = () => {};
+  sb.checkSphereUnlock = () => {};
+  vm.runInContext([
+    extractFn('colOwnsCard'),
+    extractFn('baselineSetSpheres'),
+    extractFn('baselineAllSetSpheres'),
+    extractFn('checkRewards'),
+  ].join('\n'), sb);
+  sessions(sb, 2);
+  return { sb, col };
+}
+
+test('a set finished before checkRewards still asks, and pre upgrade backfill stays quiet', () => {
+  const live = bootSpheres({ complete: true });
+  assert.equal(live.col.setSpheres, undefined, 'the new collection starts with no sphere map');
+  live.sb.checkRewards();
+  assert.deepEqual(live.sb._calls, ['request'], 'a set completed before Home or Rewards still asks');
+  assert.ok(live.col.setSpheres.EBP01, 'the live award is recorded');
+
+  const upgraded = bootSpheres({ complete: true });
+  upgraded.sb.baselineAllSetSpheres();
+  assert.ok(upgraded.col.setSpheres.EBP01, 'load records the already complete set');
+  assert.deepEqual(upgraded.sb._calls, [], 'pre upgrade backfill does not prompt');
+  upgraded.sb.checkRewards();
+  assert.deepEqual(upgraded.sb._calls, [], 'Home after backfill still does not prompt');
 });
 
 test('iOS uses StoreKit on the 15 deployment target and the write-review page from Settings', () => {
