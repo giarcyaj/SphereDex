@@ -95,6 +95,7 @@ function renderGrid(opts) {
     icon: () => '<svg class="tick"></svg>',
     esc: (t) => String(t),
     storeUrl: () => opts.store || '',
+    reviewStoreUrl: () => opts.reviewStore || opts.store || '',
     isIosApp: () => opts.ios === true,
     toast: (m) => { box._toast = m; },
     copyPlainText: (text, msg) => { box._copied = text; box._toast = msg; },
@@ -146,9 +147,14 @@ test('sharing earns the statue on both paths, and earns it only once', () => {
 
 test('the rating ask lives apart from the statue, and only where there is a store to rate in', () => {
   assert.equal(renderGrid().cap.innerHTML, '', 'the web app has no store, so it says nothing');
-  const ios = renderGrid({ store: 'https://apps.apple.com/app/id6804377686', ios: true }).cap.innerHTML;
+  const ios = renderGrid({
+    store: 'https://apps.apple.com/app/id6804377686',
+    reviewStore: 'https://apps.apple.com/app/id6804377686?action=write-review',
+    ios: true,
+  }).cap.innerHTML;
   assert.match(ios, /App Store/);
-  assert.match(ios, /apps\.apple\.com/);
+  assert.match(ios, /apps\.apple\.com\/app\/id6804377686\?action=write-review/);
+  assert.match(ios, /Built solo and free with no ads/);
   assert.match(renderGrid({ store: 'https://play.google.com/store/apps/details?id=app.spheredex' }).cap.innerHTML, /Play Store/);
   // It must not read as a trade. No reward, no unlock, no statue in the same breath.
   assert.doesNotMatch(ios, /statue|unlock|reward|earn/i, 'the ask offers nothing in return');

@@ -4614,7 +4614,7 @@ label.acctsetrow { align-items:center; }
       </details>
       <details class="settings-group"><summary data-icon="info">About</summary>
       <div class="setrow" id="rateSetRow" hidden>
-        <div class="setinfo"><div class="stitle">Rate SphereDex</div><div class="sdesc">Opens the store page so you can leave a rating.</div></div>
+        <div class="setinfo"><div class="stitle">Rate SphereDex</div><div class="sdesc">Built solo and free with no ads. A quick rating helps other Palworld TCG players find it.</div></div>
         <div style="display:flex;flex:0 0 auto"><button class="btn sec" id="setRate" type="button">Rate</button></div>
       </div>
       <div class="setrow">
@@ -5825,17 +5825,24 @@ label.acctsetrow { align-items:center; }
   function isIosApp(){ return !!window.IS_IOS; }
   // "" on the web, which has no store: there the newest build is simply the next load.
   function storeUrl(){ return isIosApp() ? STORE_IOS : (isAndroidApp() ? STORE_ANDROID : ""); }
+  // Manual Rate actions. iOS opens the write review composer. Update slides keep storeUrl().
+  function reviewStoreUrl(){
+    if(isIosApp()) return STORE_IOS+"?action=write-review";
+    if(isAndroidApp()) return STORE_ANDROID;
+    return "";
+  }
   // Store review. Both shells expose window.AndroidReview (Android JavascriptInterface, iOS shim).
   // requestReview() asks the store for its own rating sheet. openListing() is the Settings row, a
   // direct store page, because a button that might do nothing reads as broken and both stores ban a
   // "are you enjoying this?" step that only forwards the happy answers. The web build has neither
   // method and every function here returns without doing anything.
   // The sheet is asked for after a real success: the 10th scan the person kept, a collection
-  // milestone from 25 cards up, or the daily Pal silhouette claimed on 5 distinct days. Never on
-  // the first launch, never when a scan is cancelled, and at most once per 90 days. The stores cap
-  // how often the sheet actually appears on top of that.
-  var REVIEW_KEY="palvault-review", REVIEW_GAP=90*24*60*60*1000, REVIEW_SCANS=10, REVIEW_CLAIMS=5;
-  var reviewOwed=false, reviewHold=false, reviewMile=false, reviewDaily=false;
+  // milestone from 10 cards up, the first Set Sphere, the first deck, a wishlisted card marked
+  // owned, or the daily Pal silhouette claimed on 3 distinct days. Never on the first launch,
+  // never when a scan is cancelled, and at most once per 30 days. The stores cap how often the
+  // sheet actually appears on top of that. Nothing is gated on a rating, and no reward is tied to one.
+  var REVIEW_KEY="palvault-review", REVIEW_GAP=30*24*60*60*1000, REVIEW_SCANS=10, REVIEW_CLAIMS=3;
+  var reviewOwed=false, reviewHold=false, reviewMile=false, reviewDaily=false, reviewDeck=false, reviewWish=false, reviewSphere=false;
   function nativeReview(){
     try{
       var b=window.AndroidReview;
@@ -5853,14 +5860,21 @@ label.acctsetrow { align-items:center; }
     return out;
   }
   function reviewRec(){
-    var o={sessions:0,scans:0,asked:0,mileDue:0,claimDays:[]};
+    var o={sessions:0,scans:0,asked:0,mileDue:0,deckDue:0,wishDue:0,sphereDue:0,sphereNoted:0,claimDays:[]};
     try{
       var d=JSON.parse(lsGet(REVIEW_KEY)||"null");
-      if(d && typeof d==="object"){ o.sessions=+d.sessions||0; o.scans=+d.scans||0; o.asked=+d.asked||0; o.mileDue=+d.mileDue||0; o.claimDays=reviewClaimDays(d); }
+      if(d && typeof d==="object"){
+        o.sessions=+d.sessions||0; o.scans=+d.scans||0; o.asked=+d.asked||0;
+        o.mileDue=+d.mileDue||0; o.deckDue=+d.deckDue||0; o.wishDue=+d.wishDue||0; o.sphereDue=+d.sphereDue||0;
+        o.sphereNoted=+d.sphereNoted||0;
+        o.claimDays=reviewClaimDays(d);
+      }
     }catch(e){}
     return o;
   }
-  function reviewSave(o){ try{ lsSet(REVIEW_KEY, JSON.stringify({sessions:o.sessions|0, scans:o.scans|0, asked:+o.asked||0, mileDue:o.mileDue?1:0, claimDays:reviewClaimDays(o)})); }catch(e){} }
+  function reviewSave(o){ try{ lsSet(REVIEW_KEY, JSON.stringify({sessions:o.sessions|0, scans:o.scans|0, asked:+o.asked||0, mileDue:o.mileDue?1:0, deckDue:o.deckDue?1:0, wishDue:o.wishDue?1:0, sphereDue:o.sphereDue?1:0, sphereNoted:o.sphereNoted?1:0, claimDays:reviewClaimDays(o)})); }catch(e){} }
+  function reviewDue(o){ return !!(o && (o.mileDue || o.deckDue || o.wishDue || o.sphereDue)); }
+  function reviewClearFlags(){ reviewOwed=false; reviewMile=false; reviewDaily=false; reviewDeck=false; reviewWish=false; reviewSphere=false; }
   function reviewGates(o){
     if(!o) o=reviewRec();
     if(!nativeReview()) return false;
@@ -5874,9 +5888,24 @@ label.acctsetrow { align-items:center; }
   }
   function reviewAsk(o){
     if(!reviewGates(o)) return false;
-    o.asked=Date.now(); reviewSave(o); reviewOwed=false; reviewMile=false; reviewDaily=false;
+    o.asked=Date.now(); o.mileDue=0; o.deckDue=0; o.wishDue=0; o.sphereDue=0; reviewSave(o); reviewClearFlags();
     try{ nativeReview().requestReview(); }catch(e){ return false; }
     return true;
+  }
+  // A one shot success (first deck, wishlist find, first Set Sphere) is remembered on the first
+  // launch and asked on a later quiet moment, never at launch itself.
+  function reviewNoteOnce(dueKey){
+    if(!nativeReview()) return;
+    var o=reviewRec(); o[dueKey]=1; reviewSave(o);
+    if((+o.sessions||0)<2) return;
+    if(!reviewGates(o)) return;
+    reviewOwed=true;
+    if(dueKey==="deckDue") reviewDeck=true;
+    if(dueKey==="wishDue") reviewWish=true;
+    if(dueKey==="sphereDue") reviewSphere=true;
+    if(dueKey==="mileDue") reviewMile=true;
+    if(reviewHold || reviewUiBusy()) return;
+    reviewQuiet();
   }
   function reviewUiBusy(){
     try{
@@ -5894,9 +5923,10 @@ label.acctsetrow { align-items:center; }
   // Ask only once the check sheet and the camera are both out of the way.
   function reviewQuiet(){
     if(reviewHold || reviewUiBusy()) return;
-    if(!reviewOwed) return;
     var o=reviewRec(), scans=(+o.scans||0)>=REVIEW_SCANS, mile=!!reviewMile, daily=!!reviewDaily;
-    if(!scans && !mile && !daily){ reviewOwed=false; reviewMile=false; reviewDaily=false; return; }
+    var extra=!!reviewDeck || !!reviewWish || !!reviewSphere || reviewDue(o);
+    if(!reviewOwed && !extra) return;
+    if(!scans && !mile && !daily && !extra){ reviewClearFlags(); return; }
     reviewAsk(o);
   }
   function reviewNoteScans(n){
@@ -5908,11 +5938,11 @@ label.acctsetrow { align-items:center; }
     if(reviewHold || reviewUiBusy()) return;
     reviewQuiet();
   }
-  // 25, 50, 75, 100, 150 match the effigy milestones past the very first card. Crossing one is a
-  // success. The first card is not: that is still the opening minute of the app.
+  // 10, 25, 50, 75, 100, 150. Crossing one is a success. The first card is not: that is still
+  // the opening minute of the app, and the first Effigy lights at that same first card.
   function reviewWatchOwned(before){
     if(!nativeReview()) return;
-    var after=0, marks=[25,50,75,100,150], i, crossed=false, o=reviewRec();
+    var after=0, marks=[10,25,50,75,100,150], i, crossed=false, o=reviewRec();
     try{ after=collectionMilestoneCount(); }catch(e){ return; }
     before=+before||0;
     for(i=0;i<marks.length;i++){ if(before<marks[i] && after>=marks[i]){ crossed=true; break; } }
@@ -5924,7 +5954,7 @@ label.acctsetrow { align-items:center; }
     reviewMile=true; reviewOwed=true; reviewQuiet();
   }
   // A winning daily guess claims that day's Pal silhouette. The same calendar day counts once.
-  // The fifth distinct day may ask, under the same launch, cooldown and sheet rules as the other asks.
+  // The third distinct day may ask, under the same launch, cooldown and sheet rules as the other asks.
   function reviewNoteDailyClaim(day){
     if(!nativeReview()) return;
     day=String(day||"");
@@ -5935,6 +5965,30 @@ label.acctsetrow { align-items:center; }
     reviewDaily=true; reviewOwed=true;
     if(reviewHold || reviewUiBusy()) return;
     reviewQuiet();
+  }
+  function reviewNoteDeck(){ reviewNoteOnce("deckDue"); }
+  function reviewNoteSphere(){
+    if(!nativeReview()) return;
+    var o=reviewRec();
+    if(o.sphereNoted) return;
+    o.sphereNoted=1; reviewSave(o);
+    reviewNoteOnce("sphereDue");
+  }
+  // Adding a wishlisted card the person did not already own is a find, not a second copy.
+  function reviewNoteWishOwned(id, wasOwned){
+    if(wasOwned) return;
+    try{ if(typeof isWished!=="function" || !isWished(id)) return; }catch(e){ return; }
+    reviewNoteOnce("wishDue");
+  }
+  function reviewWasOwned(id){
+    try{
+      var cols=(typeof STATE==="object" && STATE && STATE.cols) || [], i, e;
+      for(i=0;i<cols.length;i++){
+        e=cols[i] && cols[i].own && cols[i].own[id];
+        if(e && typeof has==="function" && has(e)) return true;
+      }
+    }catch(err){}
+    return false;
   }
   function openStoreListing(){ var b=nativeReview(); if(!b) return; try{ b.openListing(); }catch(e){} }
   // The camera activity finished. A delivered card is about to open the check sheet, so this is not
@@ -8666,6 +8720,7 @@ label.acctsetrow { align-items:center; }
       var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
       var n=rawCount($("addQty").value), cond=$("fCond").value, colId=addTargetCol();
       var col=scanColById(colId); if(!col || !n) return;
+      var wasOwned=false; try{ wasOwned=reviewWasOwned(c.id); }catch(e){}
       var changes=beforeAdd(col,[c.id]);
       var paid=paidNumber(($("addPaid")||{}).value);
       function applyPaid(e){ if(paid==null || !trackPaidOn()) return; if(!e.paidRaw || typeof e.paidRaw!=="object") e.paidRaw={}; e.paidRaw[rawEditionKey(detailEdition())]=paid; }
@@ -8673,17 +8728,20 @@ label.acctsetrow { align-items:center; }
       else { var e=addEntry(col,c.id); changeRaw(e,n,detailEdition()); applyPaid(e); e.cond=cond; save(); render(); buildColSel(); }
       afterDetailAdd(col,changes,n,keepEdition());
       try{ reviewWatchOwned(ownedBefore); }catch(e){}
+      try{ reviewNoteWishOwned(c.id, wasOwned); }catch(e){}
     };
     $("addGradedBtn").onclick=function(){
       var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
       var n=Math.max(1,parseInt($("addGQty").value,10)||1), gr=$("fGrader").value, gd=$("fGradeSel").value, colId=addTargetCol();
       var col=scanColById(colId); if(!col) return;
+      var wasOwned=false; try{ wasOwned=reviewWasOwned(c.id); }catch(e){}
       var changes=beforeAdd(col,[c.id]), guess=(s.gradeGuide&&s.gradeGuide[gd])||0;
       function newSlab(){ var g={grader:gr,grade:gd,value:guess}, ed=detailEdition(); if(ed!=="unknown") g.edition=ed; var paid=paidNumber(($("addGPaid")||{}).value); if(paid!=null && trackPaidOn()) g.paid=paid; return g; }
       if(colId===STATE.active){ for(var i=0;i<n;i++) gwork.push(newSlab()); renderGrades(); updateSum(); persist(); paintBubbles(); paintOwn(); }
       else { var e=addEntry(col,c.id); if(!e.graded) e.graded=[]; for(var j=0;j<n;j++) e.graded.push(newSlab()); save(); render(); buildColSel(); }
       afterDetailAdd(col,changes,n,keepEdition());
       try{ reviewWatchOwned(ownedBefore); }catch(e){}
+      try{ reviewNoteWishOwned(c.id, wasOwned); }catch(e){}
     };
     $("mClose").onclick = dismissOverlay;
     var mf=$("mMain").querySelector(".martflo");
@@ -9191,7 +9249,7 @@ label.acctsetrow { align-items:center; }
       }
       if(hasCards){
         var nm=(d&&typeof d.name==="string"&&d.name)?d.name+" (imported)":"Imported collection";
-        var id="c"+Date.now(), nc={id:id,name:nm,own:map,sealed:sealedMap(d&&d.sealed)}; STATE.cols.push(nc);
+        var id="c"+Date.now(), nc={id:id,name:nm,own:map,sealed:sealedMap(d&&d.sealed)}; STATE.cols.push(nc); try{ baselineSetSpheres(nc); }catch(e){}
         if(Object.keys(map).some(function(k){ return map[k].addAt; })) baseCol(nc);   // a backup with add times keeps them
         switchCol(id);
         if(_curPage==="decks") renderDecks();
@@ -9753,7 +9811,7 @@ label.acctsetrow { align-items:center; }
       }
       var nm=importName(f&&f.name);
       openCsvPreview(res, nm, function(){ try{
-        var id="c"+Date.now(); STATE.cols.push({ id:id, name:nm, own:res.own, sealed:res.sealed||{} }); switchCol(id);
+        var id="c"+Date.now(), nc={ id:id, name:nm, own:res.own, sealed:res.sealed||{} }; STATE.cols.push(nc); try{ baselineSetSpheres(nc); }catch(e){} switchCol(id);
         toast(importToast(res));
       }catch(e){ toast("That file couldn't be read"); } });
     }catch(e){ toast("That file couldn't be read"); } });
@@ -13876,7 +13934,7 @@ label.acctsetrow { align-items:center; }
       wrap.appendChild(row);
     });
   }
-  function newDeck(){ var id="d"+Date.now(); decks().push({id:id,name:"Deck "+(decks().length+1),cards:{}}); STATE.activeDeck=id; return id; }
+  function newDeck(){ var first=!decks().length, id="d"+Date.now(); decks().push({id:id,name:"Deck "+(decks().length+1),cards:{}}); STATE.activeDeck=id; if(first) try{ reviewNoteDeck(); }catch(e){} return id; }
 
   /* EVENT LOG BEGIN */
   // Manual event results. They live on STATE beside decks, so save(), cloud sync and the JSON backup
@@ -18009,8 +18067,8 @@ label.acctsetrow { align-items:center; }
     // answers onward. The web app has no store, so it says nothing. Nothing here is unlocked by rating.
     var cap=$("rateCap");
     if(cap){
-      var su=""; try{ su=storeUrl(); }catch(e){}
-      cap.innerHTML = su ? '<a href="'+esc(su)+'" target="_blank" rel="noopener" style="color:var(--accent-ink)">Rate SphereDex on the '+(isIosApp()?'App Store':'Play Store')+' \u2197</a>' : '';
+      var su=""; try{ su=(typeof reviewStoreUrl==="function") ? reviewStoreUrl() : ""; }catch(e){}
+      cap.innerHTML = su ? '<p>Built solo and free with no ads. A quick rating helps other Palworld TCG players find it.</p><a href="'+esc(su)+'" target="_blank" rel="noopener" style="color:var(--accent-ink)">Rate SphereDex on the '+(isIosApp()?'App Store':'Play Store')+' \u2197</a>' : '';
     }
   }
   // openSet chooses the set as well as its product (a product pick alone is ignored by setFilterCodes) and
@@ -18032,6 +18090,32 @@ label.acctsetrow { align-items:center; }
     });
     showPage("collection"); showCollGrid(true); render();
   }
+  function colOwnsCard(col, card){
+    var entry=card && col && col.own && col.own[card.id];
+    return !!(entry && has(entry));
+  }
+  // Record already complete sets without a toast or a rating ask. Used on load and import so a
+  // pre upgrade collection is not treated as a live Set Sphere.
+  function baselineSetSpheres(col){
+    var changed=false, i, track, cards;
+    if(!col || col.setSpheres!=null) return false;
+    col.setSpheres={};
+    for(i=0;i<SET_SPHERE_TRACKS.length;i++){
+      track=SET_SPHERE_TRACKS[i];
+      if(!track.available || col.setSpheres[track.id]) continue;
+      cards=setSphereCards(track);
+      if(cards.length && cards.every(function(c){ return colOwnsCard(col, c); })){
+        col.setSpheres[track.id]={earnedAt:Date.now()};
+        changed=true;
+      }
+    }
+    return changed;
+  }
+  function baselineAllSetSpheres(){
+    var cols=(STATE && STATE.cols) || [], i, changed=false;
+    for(i=0;i<cols.length;i++){ if(baselineSetSpheres(cols[i])) changed=true; }
+    if(changed) save();
+  }
   function checkRewards(){
     var col=activeCol(), first=(col.setSpheres==null), changed=false; if(!col.setSpheres) col.setSpheres={};
     SET_SPHERE_TRACKS.forEach(function(track){
@@ -18045,6 +18129,9 @@ label.acctsetrow { align-items:center; }
     });
     // The last copy may have been added before this app update. Persist a new award immediately.
     if(changed) save();
+    // Load and import already baseline older collections. A sphere awarded here is a live success,
+    // including a set finished on Cards before Home or Rewards first ran checkRewards.
+    if(changed) try{ reviewNoteSphere(); }catch(e){}
     checkSphereUnlock();
   }
   function celebrateRarity(r){
@@ -21195,7 +21282,7 @@ label.acctsetrow { align-items:center; }
     menu.querySelectorAll("button").forEach(function(b){
       b.onclick=function(){
         var act=b.getAttribute("data-act"); menu.hidden=true; var col=activeCol();
-        if(act==="new"){ openAsk({title:"New collection", value:"Collection "+(STATE.cols.length+1), okText:"Create", onOk:function(n){ var id="c"+Date.now(); STATE.cols.push({id:id,name:n,own:{}}); switchCol(id); toast("Collection “"+n+"” created"); }}); }
+        if(act==="new"){ openAsk({title:"New collection", value:"Collection "+(STATE.cols.length+1), okText:"Create", onOk:function(n){ var id="c"+Date.now(); STATE.cols.push({id:id,name:n,own:{},setSpheres:{}}); switchCol(id); toast("Collection “"+n+"” created"); }}); }
         else if(act==="rename"){ openAsk({title:"Rename collection", value:col.name, okText:"Rename", onOk:function(r){ col.name=r; save(); buildColSel(); render(); }}); }
         else if(act==="dupe"){
           // Copy the WHOLE collection, not just the cards: sealed holdings and the value history used to be
@@ -21243,6 +21330,7 @@ label.acctsetrow { align-items:center; }
   function addToCollection(colId, cardId, prep, edition){
     var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
     var col=STATE.cols.filter(function(x){return x.id===colId;})[0]; if(!col) return;
+    var wasOwned=false; try{ wasOwned=reviewWasOwned(cardId); }catch(e){}
     var card=byNumberIdx[(cardId||"").toUpperCase()]||null;
     if(card && canEdition(card) && (edition===undefined || edition===null || String(edition)==="unknown")){
       var def=addEditionFor(card); if(def) edition=def;
@@ -21252,6 +21340,7 @@ label.acctsetrow { align-items:center; }
     if(prep) prep(e);
     save(); render(); refreshAddViews();
     try{ reviewWatchOwned(ownedBefore); }catch(e){}
+    try{ reviewNoteWishOwned(cardId, wasOwned); }catch(e){}
   }
   // ---- Rich scan confirmation: card image → Wishlist/Collection → Raw/Graded → which collection.
   var scanScrim=$("scanScrim");
@@ -22926,6 +23015,7 @@ label.acctsetrow { align-items:center; }
         if(scanState.type==="graded"){
           var col=scanColById(colId);
           var ownedBefore=0; try{ ownedBefore=collectionMilestoneCount(); }catch(e){}
+          var wasOwned=false; try{ wasOwned=reviewWasOwned(card.id); }catch(e){}
           if(col){
             var e=col.own[card.id]; if(!e){ e=col.own[card.id]={qty:0,wish:false,cond:"Near Mint",notes:"",mkt:0,last:0,avg:0,graded:[]}; }
             if(!e.graded) e.graded=[];
@@ -22940,6 +23030,7 @@ label.acctsetrow { align-items:center; }
             e.graded.push(gobj); added=gobj.value;
             save(); render();
             try{ reviewWatchOwned(ownedBefore); }catch(e){}
+            try{ reviewNoteWishOwned(card.id, wasOwned); }catch(e){}
             noted=true;
             addedNotice(card.name+" · "+gr+" "+gd+(ed==="2"?" · 2nd Ed":(ed==="jp"?" · Japanese":""))+" → "+colName(colId),colName(colId));
           }
@@ -23850,6 +23941,7 @@ label.acctsetrow { align-items:center; }
     saveAuth();
     if(acct) setAcctBase(acct);
     if(mAcct) applyAccountSettings(mAcct);
+    try{ baselineAllSetSpheres(); }catch(e){}
     repaintAll(); alertsChanged();
     if(ok && ahead && !opts.merged) pushCloud(true);
     return ok;
@@ -24077,7 +24169,7 @@ label.acctsetrow { align-items:center; }
   }
   // An account that has never been on this device starts here. Never reads paldeck-ebp01-v2: that is the
   // previous owner's oldest data.
-  function freshState(){ var id="c"+Date.now(); return {cols:[{id:id, name:"My Collection", own:{}}], active:id, wishlist:{}, wishlistAt:{}, fav:{}}; }
+  function freshState(){ var id="c"+Date.now(); return {cols:[{id:id, name:"My Collection", own:{}, setSpheres:{}}], active:id, wishlist:{}, wishlistAt:{}, fav:{}}; }
   function readStash(em){ var s=null; try{ s=JSON.parse(localStorage.getItem(STASH_PRE+em)||"null"); }catch(e){ s=null; } return plainObj(s) ? s : null; }
   function writeStash(em, obj){ if(OTHER_TAB) return false; try{ localStorage.setItem(STASH_PRE+em, JSON.stringify(obj)); return true; }catch(e){ return false; } }
   function stashKeys(){ var out=[], i, k; try{ for(i=0;i<localStorage.length;i++){ k=localStorage.key(i); if(k && k.indexOf(STASH_PRE)===0) out.push(k); } }catch(e){} return out; }
@@ -24146,6 +24238,7 @@ label.acctsetrow { align-items:center; }
     var was=STATE; STATE=next;
     if(!writeStateRaw()){ STATE=was; return false; }
     own=activeCol().own; addBaseline();   // at once: nothing between STATE=next and here may reach save()
+    try{ baselineAllSetSpheres(); }catch(e){}
     // W3: what belonged to the outgoing person and is not part of their copy.
     try{ localStorage.removeItem(STASH_PRE+em); }catch(e){}
     try{ localStorage.removeItem(LS_KEY+"-prepull"); }catch(e){}
@@ -24245,6 +24338,7 @@ label.acctsetrow { align-items:center; }
     cleanCols(st);
     var m=mergeStates(STATE, st); m._local=keep;
     STATE=m; cleanCols(STATE); normTop(STATE); own=activeCol().own; addBaseline();
+    try{ baselineAllSetSpheres(); }catch(e){}
     if(writeStateRaw()){
       // Proven to be this account's own copy (it shares a collection id), so its personal settings come back too,
       // without overwriting any the person has changed since signing in. Not for the manual button.
@@ -24797,6 +24891,7 @@ label.acctsetrow { align-items:center; }
   applySettings();
   render();
   try{ shareListOpenFromHash(); window.addEventListener("hashchange", shareListOpenFromHash); }catch(e){}
+  try{ baselineAllSetSpheres(); }catch(e){}
   renderHome(); renderReleases();   // populate Home (the default page) and Releases once at startup
   animateHomeBars();
   try{ localStorage.setItem("palvault-last-visit", String(APP_OPENED_AT)); }catch(e){}
