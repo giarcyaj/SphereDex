@@ -18255,10 +18255,10 @@ label.acctsetrow { align-items:center; }
       '<path d="M73 28 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 z" fill="#ffffff" opacity="0.9"/>'+
       '</svg></span>';
   }
-  var _nyRaf = 0, _nyParts = [], _nyLastBurst = 0;
+  var _nyRaf = 0, _nyParts = [], _nyLastBurst = 0, _nyCanvas = null;
   function featNewYearStop(){
     if(_nyRaf && typeof cancelAnimationFrame==="function") cancelAnimationFrame(_nyRaf);
-    _nyRaf=0; _nyParts=[];
+    _nyRaf=0; _nyParts=[]; _nyCanvas=null;
   }
   function featNewYearBurst(w, h){
     var colors=["#ffe6a0","#7af0ff","#ff7ad4","#ffffff","#f0c14d"];
@@ -18301,14 +18301,16 @@ label.acctsetrow { align-items:center; }
     ctx.shadowBlur=0; ctx.globalAlpha=1;
   }
   function featNewYearRun(){
-    featNewYearStop();
-    var host=$("homeFeatured"); if(!host || host.hidden) return;
-    var slide=host.querySelector ? host.querySelector(".featslide.newyear.on") : null;
-    if(!slide || document.hidden || !featVisible()) return;
-    var canvas=slide.querySelector ? slide.querySelector("canvas.nyfx") : null;
-    if(!canvas) return;
+    var host=$("homeFeatured");
+    var slide=host && !host.hidden && host.querySelector ? host.querySelector(".featslide.newyear.on") : null;
+    var canvas=slide && slide.querySelector ? slide.querySelector("canvas.nyfx") : null;
+    if(!canvas || document.hidden || !featVisible()){ featNewYearStop(); return; }
     var reduce=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if(reduce || typeof requestAnimationFrame!=="function"){ featNewYearDraw(canvas, true); return; }
+    if(reduce || typeof requestAnimationFrame!=="function"){ featNewYearStop(); featNewYearDraw(canvas, true); return; }
+    // Home re-renders often while the greeting stays on screen. Keep in-flight bursts going.
+    if(_nyRaf && _nyCanvas===canvas) return;
+    featNewYearStop();
+    _nyCanvas=canvas;
     _nyLastBurst=0;
     function tick(now){
       if(!slide.classList.contains("on") || document.hidden || !featVisible()){ featNewYearStop(); return; }
