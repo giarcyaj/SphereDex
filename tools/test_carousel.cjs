@@ -968,6 +968,7 @@ test('the Happy New Year slide leads during its window and hides itself after th
   assert.match(logic, /function featNewYearArm/);
   assert.match(logic, /function featNewYearRun/);
   assert.match(logic, /visibilitychange/);
+  assert.match(logic, /if\(sig===_featSig && !host\.hidden\)\{ featStart\(\); featNewYearRun\(\); return; \}/);
 });
 
 test('a Home left open rebuilds the carousel when the New Year window ends', () => {

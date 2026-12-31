@@ -18762,7 +18762,7 @@ label.acctsetrow { align-items:center; }
     var sig=slides.map(function(s){ return s.kind+"|"+s.title+"|"+s.meta+"|"+(s.art||"")+"|"+(s.releaseArt?1:0)+"|"+(s.notes?s.notes.join("|"):"")+"|"+(s.rows?s.rows.map(function(r){ return r.date+" "+r.name; }).join("/"):""); }).join("~");
     // renderHome runs on every collection change; rebuilding identical slides would restart the scroll
     // animation mid-way, so only repaint when the content itself has moved on.
-    if(sig===_featSig && !host.hidden){ featStart(); return; }
+    if(sig===_featSig && !host.hidden){ featStart(); featNewYearRun(); return; }
     _featSig=sig;
     if(_featIndex>=slides.length) _featIndex=0;
         function isCardArt(s){ var u=String(s.art||s.image||"").toLowerCase(); return s.kind==="reveal" || s.kind==="ximage" || s.kind==="movers" || /cardlist|pbs\.twimg\.com/i.test(u) || /card reveal|\breveal\b|jormuntide|savage lava/i.test(String(s.title||"")); }
