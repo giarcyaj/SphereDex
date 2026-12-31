@@ -924,18 +924,25 @@ test('the Happy New Year slide leads during its window and hides itself after th
   assert.equal(during.api.newYearOn(), true);
   const live = during.api.slides();
   assert.equal(live[0].kind, 'newyear');
-  assert.equal(live[0].title, 'Happy New Year from SphereDex \uD83C\uDF86');
+  assert.equal(live[0].title, 'Happy New Year from SphereDex');
+  assert.equal(live[0].hero, '2027');
+  assert.equal(live[0].sub, 'Happy New Year from SphereDex');
   assert.equal(live[0].meta, "Thank you for an amazing first year. Here's to 2027 \uD83E\uDD42");
   assert.equal(live[0].link, 'https://x.com/SphereDex/status/2138694786856927666');
-  assert.equal(live[0].art, 'img/SPHEREDEX_ICON.png');
   assert.equal(live[1].kind, 'news', 'latest news stays the next slide, unchanged');
   assert.ok(live.length <= 6);
-  for (const text of [live[0].badge, live[0].title, live[0].meta]) {
+  for (const text of [live[0].hero, live[0].sub, live[0].title, live[0].meta]) {
     assert.equal(/[-–—]/.test(text), false, 'no dashes in New Year copy: ' + text);
   }
   during.api.render();
   assert.match(during.host.innerHTML, /class="featslide[^"]*\bnewyear\b/);
   assert.match(during.host.innerHTML, /Happy New Year from SphereDex/);
+  assert.match(during.host.innerHTML, /class="nyhero">2027</);
+  assert.match(during.host.innerHTML, /<canvas class="nyfx"/);
+  const nyHtml = (during.host.innerHTML.split('featslide newyear')[1] || '').split('</button>')[0];
+  assert.doesNotMatch(nyHtml, /featbadge/);
+  assert.doesNotMatch(nyHtml, /SPHEREDEX_ICON/);
+  assert.match(nyHtml, /nylogo/);
   during.api.open(live[0]);
   assert.deepEqual(during.opened, ['https://x.com/SphereDex/status/2138694786856927666']);
 
@@ -952,20 +959,15 @@ test('the Happy New Year slide leads during its window and hides itself after th
   assert.equal(expired.api.slides().some((s) => s.kind === 'newyear'), false);
   assert.equal(expired.api.slides()[0].kind, 'news', 'after expiry the usual news slide is first again');
 
-  const copies = [
-    'docs/app/img/SPHEREDEX_ICON.png',
-    'app/src/main/assets/img/SPHEREDEX_ICON.png',
-    'ios/SphereDex/SphereDex/Resources/img/SPHEREDEX_ICON.png',
-  ].map((rel) => {
-    const file = path.join(REPO, rel);
-    assert.equal(fs.existsSync(file), true, rel + ' is in the built output');
-    return fs.readFileSync(file);
-  });
-  for (const copy of copies.slice(1)) assert.equal(copy.equals(copies[0]), true, 'native bundles mirror the SphereDex icon');
+  const styles = srcSection('style');
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+  assert.match(styles, /\.featslide\.newyear\.on \.nyhero/);
   const logic = srcSection('logic');
   assert.match(logic, /FEAT_NY_START = "2026-12-31T18:30:00Z"/);
   assert.match(logic, /FEAT_NY_END = "2027-01-02T18:30:00Z"/);
   assert.match(logic, /function featNewYearArm/);
+  assert.match(logic, /function featNewYearRun/);
+  assert.match(logic, /visibilitychange/);
 });
 
 test('a Home left open rebuilds the carousel when the New Year window ends', () => {
