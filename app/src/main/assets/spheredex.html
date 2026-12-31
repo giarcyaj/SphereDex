@@ -1101,6 +1101,64 @@
     object-position:center center; filter:none; }
   .featslide.release .featbg::after { content:none; }   /* no scrim: nothing is written over the art */
   .featslide.release .featart, .featslide.release .featbody { display:none; }
+  /* Timed New Year slide: full bleed night sky, fireworks, and a floating SphereDex mark. Same height as the other slides. */
+  .featslide.newyear { overflow:hidden; background:#070b1c; }
+  .featslide.newyear .featbg, .featslide.newyear .featart, .featslide.newyear .featbadge { display:none; }
+  .featslide.newyear .nysky { position:absolute; top:0; right:0; bottom:0; left:0; display:block;
+    background:
+      radial-gradient(90% 80% at 78% 18%, rgba(255,214,120,.28), rgba(255,214,120,0) 42%),
+      radial-gradient(70% 90% at 12% 88%, rgba(92,48,168,.45), rgba(92,48,168,0) 58%),
+      linear-gradient(145deg, #070b1c 0%, #14143a 42%, #2a1458 72%, #1a0f38 100%); }
+  .featslide.newyear .nyfx { position:absolute; top:0; right:0; bottom:0; left:0; width:100%; height:100%;
+    display:block; pointer-events:none; }
+  .featslide.newyear .nyspark { position:absolute; top:0; right:0; bottom:0; left:0; pointer-events:none; }
+  .featslide.newyear .nyspark i { position:absolute; width:3px; height:3px; border-radius:50%; background:#fff6d2;
+    box-shadow:0 0 6px 1px rgba(255,230,160,.85); opacity:.35; }
+  .featslide.newyear.on .nyspark i { animation:nytwinkle 2.4s ease-in-out infinite; }
+  .featslide.newyear .nyspark i:nth-child(1) { left:8%; top:18%; animation-delay:0s; }
+  .featslide.newyear .nyspark i:nth-child(2) { left:22%; top:62%; width:2px; height:2px; animation-delay:.4s; background:#9ef0ff; }
+  .featslide.newyear .nyspark i:nth-child(3) { left:41%; top:14%; animation-delay:.8s; }
+  .featslide.newyear .nyspark i:nth-child(4) { left:58%; top:72%; animation-delay:1.1s; background:#ff8ad4; }
+  .featslide.newyear .nyspark i:nth-child(5) { left:73%; top:28%; width:2px; height:2px; animation-delay:.2s; }
+  .featslide.newyear .nyspark i:nth-child(6) { left:86%; top:58%; animation-delay:1.5s; background:#9ef0ff; }
+  .featslide.newyear .nyspark i:nth-child(7) { left:14%; top:40%; width:2px; height:2px; animation-delay:1.8s; }
+  .featslide.newyear .nyspark i:nth-child(8) { left:49%; top:48%; animation-delay:.6s; background:#ffe6a0; }
+  @keyframes nytwinkle { 0%,100% { opacity:.2; transform:scale(.7); } 50% { opacity:1; transform:scale(1.25); } }
+  .featslide.newyear .nybody { right:30%; padding:8px 4px 28px 16px; gap:1px; z-index:2; }
+  .featslide.newyear .nyhero { display:block; font-family:var(--font-brand); font-weight:800; font-size:2.7rem;
+    line-height:.9; letter-spacing:-.03em; color:#f6d56a;
+    background-image:linear-gradient(105deg, #c9922a 0%, #ffe9a0 28%, #fff8dc 46%, #f0c14d 62%, #fff4c4 78%, #d4a017 100%);
+    background-size:220% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 10px rgba(255,206,96,.35)); }
+  .featslide.newyear.on .nyhero { animation:nyshimmer 3.4s linear infinite; }
+  @keyframes nyshimmer { to { background-position:220% 0; } }
+  .featslide.newyear .nysub { display:block; margin-top:4px; font-family:var(--font-display); font-weight:700;
+    font-size:.84rem; line-height:1.15; color:#fff6e4; text-shadow:0 1px 8px rgba(8,6,24,.65); }
+  .featslide.newyear .featmeta { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical;
+    -webkit-line-clamp:2; line-height:1.28; margin-top:3px; font-size:.72rem; color:rgba(255,244,220,.92);
+    text-shadow:0 1px 6px rgba(8,6,24,.7); }
+  .featslide.newyear .nylogo { position:absolute; right:10px; top:50%; width:74px; height:74px; margin-top:-44px;
+    z-index:2; filter:drop-shadow(0 0 12px rgba(255,206,96,.7)) drop-shadow(0 0 26px rgba(255,184,64,.35)); }
+  .featslide.newyear .nylogo svg { display:block; width:100%; height:100%; }
+  .featslide.newyear .nydotscrim { position:absolute; left:0; right:0; bottom:0; height:34px; pointer-events:none; z-index:1;
+    background:linear-gradient(180deg, rgba(7,11,28,0), rgba(7,11,28,.55)); }
+  @media (max-width:370px) {
+    .featslide.newyear .nyhero { font-size:2.35rem; }
+    .featslide.newyear .nysub { font-size:.78rem; }
+    .featslide.newyear .nylogo { width:64px; height:64px; right:8px; margin-top:-40px; }
+    .featslide.newyear .nybody { right:28%; padding-left:14px; }
+  }
+  @media (min-width:760px) {
+    .featslide.newyear .nyhero { font-size:3.6rem; }
+    .featslide.newyear .nysub { font-size:1.2rem; }
+    .featslide.newyear .featmeta { font-size:.92rem; }
+    .featslide.newyear .nybody { right:180px; padding:18px 12px 36px 28px; }
+    .featslide.newyear .nylogo { width:124px; height:124px; right:32px; margin-top:-70px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .featslide.newyear.on .nyspark i, .featslide.newyear.on .nyhero { animation:none; }
+    .featslide.newyear .nyspark i { opacity:.7; }
+  }
   /* Only the daily card has a known art window. Frame the illustration between the
      corner symbols and the card name, even on tall slides at larger text sizes.
      News images and banners above must always retain their own lettering. */
@@ -1175,11 +1233,6 @@
   @media (prefers-reduced-motion:reduce) {
     .featslide.cotd.on .cotdhud::before { animation:none; }
   }
-  /* Timed New Year slide: same frame as the other headliners, with a gold badge and wrapping thank you. */
-  .featslide.newyear .featbadge { color:#f5d76e; }
-  .featslide.newyear .featmeta { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical;
-    -webkit-line-clamp:2; line-height:1.3; }
-  .featslide.newyear .featbg { background:linear-gradient(135deg,#1a2744,#0b3a4a 55%,#3a2a12); }
   /* ==== FEATURED CAROUSEL END (styles) ==== */
   .pallegend { display:flex; gap:13px; flex-wrap:wrap; margin:0 0 13px; color:var(--ink-faint); font-size:.68rem; }
   .pallegend i { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:5px; vertical-align:-1px; }
@@ -18179,9 +18232,98 @@ label.acctsetrow { align-items:center; }
   }
   function featNewYearSlide(){
     if(!featNewYearOn()) return null;
-    return { kind:"newyear", badge:"Happy New Year", title:"Happy New Year from SphereDex \uD83C\uDF86",
+    return { kind:"newyear", badge:"", title:"Happy New Year from SphereDex",
+             hero:"2027", sub:"Happy New Year from SphereDex",
              meta:"Thank you for an amazing first year. Here's to 2027 \uD83E\uDD42",
-             art:"img/SPHEREDEX_ICON.png", link:FEAT_NY_LINK };
+             link:FEAT_NY_LINK };
+  }
+  function featNewYearLogo(){
+    return '<span class="nylogo" aria-hidden="true"><svg viewBox="0 0 100 100">'+
+      '<defs><radialGradient id="nyOrb" cx="37%" cy="30%" r="80%">'+
+      '<stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>'+
+      '<stop offset="34%" stop-color="#3f9fe0"/><stop offset="100%" stop-color="#3f9fe0"/>'+
+      '</radialGradient><linearGradient id="nyGold" x1="0" y1="0" x2="0" y2="1">'+
+      '<stop offset="0" stop-color="#ffe6a0"/><stop offset="0.5" stop-color="#e3a63a"/><stop offset="1" stop-color="#a2691a"/>'+
+      '</linearGradient></defs>'+
+      '<path d="M50 3 l6.5 6 -6.5 6 -6.5 -6 z" fill="url(#nyGold)" stroke="#8f5c12" stroke-width="0.6"/>'+
+      '<path d="M50 85 l6.5 6 -6.5 6 -6.5 -6 z" fill="url(#nyGold)" stroke="#8f5c12" stroke-width="0.6"/>'+
+      '<circle cx="50" cy="50" r="33" fill="url(#nyOrb)"/>'+
+      '<circle cx="50" cy="50" r="33" fill="none" stroke="url(#nyGold)" stroke-width="4.5"/>'+
+      '<ellipse cx="40" cy="36" rx="8.5" ry="5.5" fill="#ffffff" opacity="0.32"/>'+
+      '<path d="M50 34 C34 34 34 50 50 50 C66 50 66 66 50 66" fill="none" stroke="#0e131c" stroke-opacity="0.4" stroke-width="6" stroke-linecap="round"/>'+
+      '<path d="M50 34 C34 34 34 50 50 50 C66 50 66 66 50 66" fill="none" stroke="url(#nyGold)" stroke-width="4.5" stroke-linecap="round"/>'+
+      '<path d="M73 28 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 z" fill="#ffffff" opacity="0.9"/>'+
+      '</svg></span>';
+  }
+  var _nyRaf = 0, _nyParts = [], _nyLastBurst = 0, _nyCanvas = null;
+  function featNewYearStop(){
+    if(_nyRaf && typeof cancelAnimationFrame==="function") cancelAnimationFrame(_nyRaf);
+    _nyRaf=0; _nyParts=[]; _nyCanvas=null;
+  }
+  function featNewYearBurst(w, h){
+    var colors=["#ffe6a0","#7af0ff","#ff7ad4","#ffffff","#f0c14d"];
+    var cx=w*(0.40+Math.random()*0.42), cy=h*(0.14+Math.random()*0.40);
+    var n=28+Math.floor(Math.random()*10);
+    for(var i=0;i<n;i++){
+      var a=(Math.PI*2*i)/n + Math.random()*0.18;
+      var sp=1.15+Math.random()*2.4;
+      _nyParts.push({ x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:1,
+        color:colors[i%colors.length], size:1.8+Math.random()*2.2 });
+    }
+  }
+  function featNewYearDraw(canvas, still){
+    var ctx=canvas.getContext && canvas.getContext("2d"); if(!ctx) return;
+    var dpr=Math.min(2, window.devicePixelRatio||1);
+    var w=canvas.clientWidth||canvas.width, h=canvas.clientHeight||canvas.height;
+    if(canvas.width!==Math.floor(w*dpr) || canvas.height!==Math.floor(h*dpr)){
+      canvas.width=Math.floor(w*dpr); canvas.height=Math.floor(h*dpr);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    if(still){
+      var sparks=[[0.16,0.22,"#ffe6a0"],[0.38,0.18,"#7af0ff"],[0.62,0.3,"#ff7ad4"],[0.8,0.2,"#ffffff"],[0.28,0.58,"#f0c14d"],[0.7,0.52,"#ffe6a0"]];
+      for(var s=0;s<sparks.length;s++){
+        ctx.globalAlpha=.85; ctx.fillStyle=sparks[s][2];
+        ctx.beginPath(); ctx.arc(w*sparks[s][0], h*sparks[s][1], 1.6, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.globalAlpha=1;
+      return;
+    }
+    for(var i=_nyParts.length-1;i>=0;i--){
+      var p=_nyParts[i];
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.016; p.vx*=0.994; p.life-=0.011;
+      if(p.life<=0){ _nyParts.splice(i,1); continue; }
+      ctx.globalAlpha=Math.max(0, p.life);
+      ctx.fillStyle=p.color;
+      ctx.shadowColor=p.color; ctx.shadowBlur=8;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.shadowBlur=0; ctx.globalAlpha=1;
+  }
+  function featNewYearRun(){
+    var host=$("homeFeatured");
+    var slide=host && !host.hidden && host.querySelector ? host.querySelector(".featslide.newyear.on") : null;
+    var canvas=slide && slide.querySelector ? slide.querySelector("canvas.nyfx") : null;
+    if(!canvas || document.hidden || !featVisible()){ featNewYearStop(); return; }
+    var reduce=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(reduce || typeof requestAnimationFrame!=="function"){ featNewYearStop(); featNewYearDraw(canvas, true); return; }
+    // Home re-renders often while the greeting stays on screen. Keep in-flight bursts going.
+    if(_nyRaf && _nyCanvas===canvas) return;
+    featNewYearStop();
+    _nyCanvas=canvas;
+    _nyLastBurst=0;
+    function tick(now){
+      if(!slide.classList.contains("on") || document.hidden || !featVisible()){ featNewYearStop(); return; }
+      if(!_nyLastBurst || now-_nyLastBurst>480){
+        var bw=canvas.clientWidth||320, bh=canvas.clientHeight||176;
+        featNewYearBurst(bw, bh);
+        if(bw>700) featNewYearBurst(bw, bh);
+        _nyLastBurst=now;
+      }
+      featNewYearDraw(canvas, false);
+      _nyRaf=requestAnimationFrame(tick);
+    }
+    _nyRaf=requestAnimationFrame(tick);
   }
   // Autoplay only rotates the slides already on screen, so a Home left open across the end of the
   // window would keep the greeting until something else rebuilt the carousel. This local timer
@@ -18531,6 +18673,7 @@ label.acctsetrow { align-items:center; }
       var im=s.querySelector(".featart-img.zoom"); if(im && on){ im.style.animation="none"; void im.offsetWidth; im.style.animation=""; }
     });
     Array.prototype.forEach.call(host.querySelectorAll(".featdot"), function(d,i){ d.setAttribute("aria-current", String(i===_featIndex)); });
+    featNewYearRun();
   }
   function featStop(){ if(_featTimer){ clearInterval(_featTimer); _featTimer=null; } }
   // Is the featured window actually on screen? Deliberately not based on _curPage: showPage() assigns
@@ -18571,7 +18714,7 @@ label.acctsetrow { align-items:center; }
     _featTimer=setInterval(function(){
       // Self-healing: nothing else has to remember to cancel this timer when the user leaves Home or
       // backgrounds the app - the next tick notices and stops.
-      if(host.hidden || !featVisible()){ featStop(); return; }
+      if(host.hidden || !featVisible()){ featStop(); featNewYearStop(); return; }
       var n=host.querySelectorAll(".featslide").length; if(n<2){ featStop(); return; }
       _featIndex=(_featIndex+1)%n; featPaint();
     }, FEAT_MS);
@@ -18621,13 +18764,26 @@ label.acctsetrow { align-items:center; }
     var sig=slides.map(function(s){ return s.kind+"|"+s.title+"|"+s.meta+"|"+(s.art||"")+"|"+(s.releaseArt?1:0)+"|"+(s.notes?s.notes.join("|"):"")+"|"+(s.rows?s.rows.map(function(r){ return r.date+" "+r.name; }).join("/"):""); }).join("~");
     // renderHome runs on every collection change; rebuilding identical slides would restart the scroll
     // animation mid-way, so only repaint when the content itself has moved on.
-    if(sig===_featSig && !host.hidden){ featStart(); return; }
+    if(sig===_featSig && !host.hidden){ featStart(); featNewYearRun(); return; }
     _featSig=sig;
     if(_featIndex>=slides.length) _featIndex=0;
         function isCardArt(s){ var u=String(s.art||s.image||"").toLowerCase(); return s.kind==="reveal" || s.kind==="ximage" || s.kind==="movers" || /cardlist|pbs\.twimg\.com/i.test(u) || /card reveal|\breveal\b|jormuntide|savage lava/i.test(String(s.title||"")); }
     var cells=slides.map(function(s,i){
       var on=(i===_featIndex);
       // Keep the full card name available when prices are hidden.
+      if(s.kind==="newyear"){
+        return '<button class="featslide newyear'+(on?" on":"")+'" type="button" data-i="'+i+'"'+(on?"":' tabindex="-1" aria-hidden="true"')+'>'+
+          '<span class="nysky" aria-hidden="true"></span>'+
+          '<canvas class="nyfx" aria-hidden="true"></canvas>'+
+          '<span class="nyspark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>'+
+          '<span class="nydotscrim" aria-hidden="true"></span>'+
+          featNewYearLogo()+
+          '<span class="featbody nybody">'+
+            '<span class="nyhero">'+esc(s.hero||"2027")+'</span>'+
+            '<span class="nysub">'+esc(s.sub||s.title)+'</span>'+
+            '<span class="featmeta">'+esc(s.meta)+'</span>'+
+          '</span></button>';
+      }
       if(s.kind==="cotd" && s.cotd){
         var cd=s.cotd, cid=esc(cd.id||"");
         var subtitle=String(cd.name||"").split(" \u2013 ").slice(1).join(" ");
@@ -18695,6 +18851,7 @@ label.acctsetrow { align-items:center; }
     featSyncBanner();
     bindFeatured();
     featStart();
+    featNewYearRun();
   }
   // The slides currently on screen, so one delegated listener can resolve a tap without keeping a live
   // handler on every rebuilt node.
@@ -18759,6 +18916,9 @@ label.acctsetrow { align-items:center; }
     keys: featKeys, open: openFeatured, render: renderFeatured, bind: bindFeatured
   };
   if(typeof window!=="undefined") window.FEATURED_CAROUSEL = FEATURED_CAROUSEL;
+  if(typeof document!=="undefined" && document.addEventListener){
+    document.addEventListener('visibilitychange', function(){ if(document.hidden) featNewYearStop(); else featNewYearRun(); });
+  }
   // ==== FEATURED CAROUSEL END (logic) ====
 
   // Home catch-up for this person. A card counts as missed only when its add time falls after the
