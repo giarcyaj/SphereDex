@@ -83,7 +83,7 @@ test('the FEATURED_CAROUSEL API seam stays intact', () => {
   const a = app();
   assert.deepEqual(
     Object.keys(a.window.FEATURED_CAROUSEL).sort(),
-    ['art', 'bind', 'intervalMs', 'keys', 'leads', 'newsBanner', 'newsFrom', 'newsSet', 'open', 'paint', 'pause',
+    ['art', 'bind', 'intervalMs', 'keys', 'leads', 'newYearOn', 'newsBanner', 'newsFrom', 'newsSet', 'open', 'paint', 'pause',
      'render', 'slides', 'snapshot', 'start', 'stop', 'target', 'time', 'visible'].sort()
   );
   assert.equal(a.window.FEATURED_CAROUSEL.intervalMs, 5200);
@@ -547,7 +547,7 @@ test('slides cap at five', () => {
   })) });
   assert.ok(a.api.slides().length <= 5, 'extra news items do not become extra slides');
   assert.equal(a.api.slides().filter((s) => s.kind === 'news').length, 1, 'one news slide however many stories');
-  assert.match(srcSection('logic'), /return out\.slice\(0,\s*5\)/, 'the cap is five');
+  assert.match(srcSection('logic'), /return out\.slice\(0,\s*ny \? 6 : 5\)/, 'the cap is five, or six while the New Year slide is in window');
 });
 
 // Today's feed, in miniature: the website last posted a week ago, the English account posted an
@@ -906,6 +906,64 @@ test('openFeatured routes each slide kind to its destination', () => {
   // features leaves for the roadmap rather than toasting the version back at the reader.
   assert.deepEqual(a.opened, ['https://spheredex.app/roadmap#v1-11']);
   assert.deepEqual(a.toasts, []);
+});
+
+function clockAt(iso) {
+  const t = Date.parse(iso);
+  class D extends Date {
+    constructor(...a) { if (a.length) super(...a); else super(t); }
+    static now() { return t; }
+  }
+  return D;
+}
+
+test('the Happy New Year slide leads during its window and hides itself after the end timestamp', () => {
+  const newsFeed = { visibleNews: () => [news({ title: 'Official update', source: 'Official site' })] };
+  const during = app({ ...newsFeed, Date: clockAt('2026-12-31T18:30:00Z') });
+  assert.equal(during.api.newYearOn(), true);
+  const live = during.api.slides();
+  assert.equal(live[0].kind, 'newyear');
+  assert.equal(live[0].title, 'Happy New Year from SphereDex \uD83C\uDF86');
+  assert.equal(live[0].meta, "Thank you for an amazing first year. Here's to 2027 \uD83E\uDD42");
+  assert.equal(live[0].link, 'https://x.com/SphereDex/status/2138694786856927666');
+  assert.equal(live[0].art, 'img/SPHEREDEX_ICON.png');
+  assert.equal(live[1].kind, 'news', 'latest news stays the next slide, unchanged');
+  assert.ok(live.length <= 6);
+  for (const text of [live[0].badge, live[0].title, live[0].meta]) {
+    assert.equal(/[-–—]/.test(text), false, 'no dashes in New Year copy: ' + text);
+  }
+  during.api.render();
+  assert.match(during.host.innerHTML, /class="featslide[^"]*\bnewyear\b/);
+  assert.match(during.host.innerHTML, /Happy New Year from SphereDex/);
+  during.api.open(live[0]);
+  assert.deepEqual(during.opened, ['https://x.com/SphereDex/status/2138694786856927666']);
+
+  const before = app({ ...newsFeed, Date: clockAt('2026-12-31T18:29:59Z') });
+  assert.equal(before.api.newYearOn(), false);
+  assert.equal(before.api.slides().some((s) => s.kind === 'newyear'), false);
+
+  const lastMs = app({ ...newsFeed, Date: clockAt('2027-01-02T18:29:59Z') });
+  assert.equal(lastMs.api.newYearOn(), true);
+  assert.equal(lastMs.api.slides()[0].kind, 'newyear');
+
+  const expired = app({ ...newsFeed, Date: clockAt('2027-01-02T18:30:00Z') });
+  assert.equal(expired.api.newYearOn(), false);
+  assert.equal(expired.api.slides().some((s) => s.kind === 'newyear'), false);
+  assert.equal(expired.api.slides()[0].kind, 'news', 'after expiry the usual news slide is first again');
+
+  const copies = [
+    'docs/app/img/SPHEREDEX_ICON.png',
+    'app/src/main/assets/img/SPHEREDEX_ICON.png',
+    'ios/SphereDex/SphereDex/Resources/img/SPHEREDEX_ICON.png',
+  ].map((rel) => {
+    const file = path.join(REPO, rel);
+    assert.equal(fs.existsSync(file), true, rel + ' is in the built output');
+    return fs.readFileSync(file);
+  });
+  for (const copy of copies.slice(1)) assert.equal(copy.equals(copies[0]), true, 'native bundles mirror the SphereDex icon');
+  const logic = srcSection('logic');
+  assert.match(logic, /FEAT_NY_START = "2026-12-31T18:30:00Z"/);
+  assert.match(logic, /FEAT_NY_END = "2027-01-02T18:30:00Z"/);
 });
 
 test('swiping horizontally changes the slide without breaking taps', () => {
