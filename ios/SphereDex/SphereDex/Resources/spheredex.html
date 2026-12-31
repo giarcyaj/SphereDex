@@ -18183,6 +18183,23 @@ label.acctsetrow { align-items:center; }
              meta:"Thank you for an amazing first year. Here's to 2027 \uD83E\uDD42",
              art:"img/SPHEREDEX_ICON.png", link:FEAT_NY_LINK };
   }
+  // Autoplay only rotates the slides already on screen, so a Home left open across the end of the
+  // window would keep the greeting until something else rebuilt the carousel. This local timer
+  // rebuilds at the boundary even when autoplay is paused or reduced motion is on.
+  var _featNyTimer = null;
+  function featNewYearArm(){
+    if(_featNyTimer){ clearTimeout(_featNyTimer); _featNyTimer=null; }
+    var now=Date.now(), start=Date.parse(FEAT_NY_START), end=Date.parse(FEAT_NY_END), next=0;
+    if(isFinite(start) && now<start) next=start;
+    else if(isFinite(end) && now<end) next=end;
+    if(!next) return;
+    var wait=next-now;
+    if(!(wait>0)) return;
+    _featNyTimer=setTimeout(function(){
+      _featNyTimer=null;
+      try{ renderFeatured(); }catch(e){}
+    }, wait);
+  }
   // The card's own colour, for the card of the day background, so two different cards do not get the
   // same slide. Same source the card tiles use in artHTML: the first element, falling back to the
   // card's TCG colour. Names are restricted to letters before being interpolated into a var() name,
@@ -18596,6 +18613,7 @@ label.acctsetrow { align-items:center; }
     showPage("releases");
   }
   function renderFeatured(){
+    featNewYearArm();
     var host=$("homeFeatured"); if(!host) return;
     var slides=featuredSlides();
     featStop();
