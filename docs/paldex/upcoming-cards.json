@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T10:43:39Z",
+  "updated_at": "2026-12-31T10:44:44Z",
   "entries": [
     {
       "pal": "Jetragon",
@@ -940,6 +940,16 @@
       "card_number": "EBP03-054",
       "source_url": "https://x.com/PalworldOCG_EN/status/2137730332065440057",
       "revealed_at": "2026-12-29T02:00:02.000Z"
+    },
+    {
+      "pal": "Lullu",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Lullu – Glorious Bloom",
+      "card_number": "EBP03-049SP",
+      "source_url": "https://x.com/PalworldOCG_EN/status/2138243730201067611",
+      "revealed_at": "2026-12-30T12:00:06Z"
     }
   ]
 }
