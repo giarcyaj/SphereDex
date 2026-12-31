@@ -175,7 +175,8 @@ function app(opts) {
     document: document_, window: window_, navigator: {}, location: { reload() {} }, Date: FixedDate,
     setInterval(fn) { registry.sets.push(fn); return registry.sets.length; },
     clearInterval() { registry.cleared++; registry.sets.length = 0; },
-    setTimeout() { return 0; }, clearTimeout() {},
+    setTimeout(fn, ms) { registry.timeouts = registry.timeouts || []; registry.timeouts.push({ fn, ms }); return registry.timeouts.length; },
+    clearTimeout() { registry.timeouts = []; },
     $: (id) => document_.getElementById(id),
     esc: (s) => String(s), icon: () => '<i></i>', decodeEntities: (s) => s, dayLabel: (s) => s, monDateTime: appFunction('monDateTime'), pctOf: (n, t) => (t ? Math.round(n / t * 100) : 0), money: (v) => '$' + v,
     imgSrc: (c) => 'img:' + c.id,
@@ -964,6 +965,30 @@ test('the Happy New Year slide leads during its window and hides itself after th
   const logic = srcSection('logic');
   assert.match(logic, /FEAT_NY_START = "2026-12-31T18:30:00Z"/);
   assert.match(logic, /FEAT_NY_END = "2027-01-02T18:30:00Z"/);
+  assert.match(logic, /function featNewYearArm/);
+});
+
+test('a Home left open rebuilds the carousel when the New Year window ends', () => {
+  let now = Date.parse('2027-01-02T18:29:59Z');
+  class Clock extends Date {
+    constructor(...a) { if (a.length) super(...a); else super(now); }
+    static now() { return now; }
+  }
+  const a = app({
+    Date: Clock,
+    visibleNews: () => [news({ title: 'Official update', source: 'Official site' })],
+  });
+  a.api.render();
+  assert.equal(a.api.slides()[0].kind, 'newyear');
+  assert.match(a.host.innerHTML, /Happy New Year from SphereDex/);
+  const armed = (a.registry.timeouts || []).slice();
+  assert.ok(armed.length >= 1, 'render arms a local timer for the window end');
+  assert.equal(armed[armed.length - 1].ms, 1000, 'the timer waits until 2027-01-02T18:30:00Z');
+  now = Date.parse('2027-01-02T18:30:00Z');
+  armed[armed.length - 1].fn();
+  assert.equal(a.api.slides().some((s) => s.kind === 'newyear'), false);
+  assert.equal(a.api.slides()[0].kind, 'news');
+  assert.doesNotMatch(a.host.innerHTML, /Happy New Year from SphereDex/);
 });
 
 test('swiping horizontally changes the slide without breaking taps', () => {
