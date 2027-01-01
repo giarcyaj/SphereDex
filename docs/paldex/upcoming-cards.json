@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31T10:44:44Z",
+  "updated_at": "2027-01-01T10:40:05Z",
   "entries": [
     {
       "pal": "Jetragon",
@@ -950,6 +950,37 @@
       "card_number": "EBP03-049SP",
       "source_url": "https://x.com/PalworldOCG_EN/status/2138243730201067611",
       "revealed_at": "2026-12-30T12:00:06Z"
+    },
+    {
+      "pal": "Lyleen",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Lyleen – Lily's Empress",
+      "card_number": "EBP03-047SSP",
+      "source_url": "https://x.com/PalworldOCG_EN/status/2138817495158964667",
+      "revealed_at": "2027-01-01T02:00:02Z",
+      "art": {
+        "media": "HaRjVIVacAASfmT",
+        "frame": [
+          1920,
+          1080,
+          270,
+          178,
+          518,
+          724
+        ]
+      }
+    },
+    {
+      "pal": "Suzaku",
+      "set": "Eternal Ascent",
+      "set_code": "EBP03",
+      "release_date": "2027-01-30",
+      "card_name": "Suzaku – Red Hot Pursuit",
+      "card_number": "EBP03-002SP",
+      "source_url": "https://x.com/PalworldOCG_EN/status/2138817495158964667",
+      "revealed_at": "2027-01-01T02:00:02Z"
     }
   ]
 }
